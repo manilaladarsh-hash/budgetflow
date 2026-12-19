@@ -409,7 +409,7 @@ export function StoreProvider({ children, onEvent }) {
       subscriptions: {
         ...subscriptions,
         toggle: (id) => update((s) => ({ ...s, subscriptions: s.subscriptions.map((x) => (x.id === id ? { ...x, active: !x.active } : x)) })),
-        markPaid: (id, { log } = {}) => update((s) => {
+        markPaid: (id, { log, amount, categoryId } = {}) => update((s) => {
           const sub = s.subscriptions.find((x) => x.id === id);
           if (!sub) return s;
           const next = {
@@ -418,17 +418,19 @@ export function StoreProvider({ children, onEvent }) {
               ? { ...x, nextDue: advanceDue(x.nextDue || localDayKey(), x.frequency), lastPaid: localDayKey() }
               : x))
           };
-          return log ? logExpense(next, { amount: sub.amount, description: sub.name, categoryId: sub.categoryId, tags: ['bills'] }) : next;
+          const paidAmount = Number.isFinite(amount) && amount > 0 ? roundMoney(amount) : sub.amount;
+          return log ? logExpense(next, { amount: paidAmount, description: sub.name, categoryId: categoryId || sub.categoryId, tags: ['bills'] }) : next;
         })
       },
       bills: {
         ...bills,
-        markPaid: (id, { log } = {}) => update((s) => {
+        markPaid: (id, { log, amount, categoryId } = {}) => update((s) => {
           const d = new Date();
           const bill = s.bills.find((b) => b.id === id);
           if (!bill) return s;
           const next = { ...s, bills: s.bills.map((b) => (b.id === id ? { ...b, lastPaidMonth: `${d.getFullYear()}-${d.getMonth()}` } : b)) };
-          return log ? logExpense(next, { amount: bill.amount, description: bill.name, categoryId: bill.categoryId, tags: ['bills'] }) : next;
+          const paidAmount = Number.isFinite(amount) && amount > 0 ? roundMoney(amount) : bill.amount;
+          return log ? logExpense(next, { amount: paidAmount, description: bill.name, categoryId: categoryId || bill.categoryId, tags: ['bills'] }) : next;
         }),
         markUnpaid: (id) => update((s) => ({ ...s, bills: s.bills.map((b) => (b.id === id ? { ...b, lastPaidMonth: null } : b)) }))
       },

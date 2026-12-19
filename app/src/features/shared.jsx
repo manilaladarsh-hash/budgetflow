@@ -39,7 +39,13 @@ export const CategoryBadge = memo(function CategoryBadge({ category, size = 40, 
   return (
     <span
       className="rounded-2xl flex items-center justify-center shrink-0"
-      style={{ width: size, height: size, background: `color-mix(in srgb, ${tint} 15%, transparent)`, color: tint }}
+      style={{
+        width: size,
+        height: size,
+        background: `color-mix(in srgb, ${tint} 15%, transparent)`,
+        color: tint,
+        boxShadow: 'var(--glass-icon-rim)'
+      }}
       aria-hidden="true"
     >
       <CatIcon name={category?.icon} size={iconSize} />
@@ -57,7 +63,7 @@ export const CategoryRow = memo(function CategoryRow({ category, onOpen, onQuick
   const tone = left < 0 ? 'danger' : ratio < 0.2 ? 'warn' : 'accent';
   return (
     <div className="grid grid-cols-[1fr_auto] items-center contain-card">
-      <button type="button" onClick={onOpen} className="grid grid-cols-[40px_1fr_auto] items-center gap-3 pl-4 pr-2 py-3 text-left min-h-[68px] hover:bg-surface-2 transition rounded-l-3xl">
+      <button type="button" onClick={onOpen} className="grid grid-cols-[40px_1fr_auto] items-center gap-3 pl-4 pr-2 py-3 text-left min-h-[68px] hover:bg-[var(--glass-hover)] transition rounded-l-3xl">
         <CategoryBadge category={category} />
         <span className="min-w-0">
           <span className="flex items-center gap-1.5">
@@ -79,7 +85,7 @@ export const CategoryRow = memo(function CategoryRow({ category, onOpen, onQuick
           type="button"
           onClick={onQuickSpend}
           aria-label={`Add expense to ${category.name}`}
-          className="w-11 h-11 rounded-2xl bg-surface-2 border border-line text-muted hover:text-danger hover:bg-danger-soft inline-flex items-center justify-center transition"
+          className="press w-11 h-11 rounded-2xl glass-btn-secondary text-muted hover:text-danger inline-flex items-center justify-center transition"
         >
           <Minus size={20} />
         </button>
@@ -90,9 +96,9 @@ export const CategoryRow = memo(function CategoryRow({ category, onOpen, onQuick
 
 const txIcon = (tx, category) => {
   const t = txType(tx);
-  if (t === 'transfer') return <span className="w-10 h-10 rounded-2xl bg-info-soft text-info flex items-center justify-center shrink-0"><ArrowLeftRight size={18} /></span>;
-  if (t === 'system' || tx.categoryId === 'system') return <span className="w-10 h-10 rounded-2xl bg-surface-2 text-muted flex items-center justify-center shrink-0"><RefreshCw size={17} /></span>;
-  if (tx.categoryId === 'income') return <span className="w-10 h-10 rounded-2xl bg-accent-soft text-accent-strong flex items-center justify-center shrink-0"><HandCoins size={18} /></span>;
+  if (t === 'transfer') return <span className="w-10 h-10 rounded-2xl bg-info-soft text-info flex items-center justify-center shrink-0" style={{ boxShadow: 'var(--glass-icon-rim)' }}><ArrowLeftRight size={18} /></span>;
+  if (t === 'system' || tx.categoryId === 'system') return <span className="w-10 h-10 rounded-2xl glass-well text-muted flex items-center justify-center shrink-0"><RefreshCw size={17} /></span>;
+  if (tx.categoryId === 'income') return <span className="w-10 h-10 rounded-2xl bg-accent-soft text-accent-strong flex items-center justify-center shrink-0" style={{ boxShadow: 'var(--glass-icon-rim)' }}><HandCoins size={18} /></span>;
   return <CategoryBadge category={category || { name: tx.categoryName, icon: 'circle' }} />;
 };
 
@@ -113,7 +119,7 @@ const TxRowView = memo(function TxRowView({ tx, category, money, onClick, onSele
       type="button"
       onClick={handleClick}
       disabled={isSystem}
-      className={cx('w-full grid grid-cols-[40px_1fr_auto] items-center gap-3 px-4 py-3 min-h-[64px] text-left enabled:hover:bg-surface-2 transition disabled:cursor-default contain-card', className)}
+      className={cx('w-full grid grid-cols-[40px_1fr_auto] items-center gap-3 px-4 py-3 min-h-[64px] text-left enabled:hover:bg-[var(--glass-hover)] transition disabled:cursor-default contain-card', className)}
     >
       {txIcon(tx, category)}
       <span className="min-w-0">
@@ -162,10 +168,14 @@ export const CategoryPicker = memo(function CategoryPicker({ value, onChange, ca
             aria-checked={active}
             onClick={() => onChange(c.id)}
             className={cx(
-              'flex flex-col items-center justify-center gap-1 rounded-2xl border px-1 py-2.5 min-h-[76px] transition',
-              active ? 'border-transparent' : 'border-line bg-surface hover:bg-surface-2'
+              'press flex flex-col items-center justify-center gap-1 rounded-2xl px-1 py-2.5 min-h-[76px] transition',
+              active ? 'border border-transparent' : 'glass-tile'
             )}
-            style={active ? { background: `color-mix(in srgb, ${tint} 16%, transparent)`, boxShadow: `inset 0 0 0 1.5px ${tint}` } : undefined}
+            style={active ? {
+              background: `linear-gradient(158deg, color-mix(in srgb, ${tint} 22%, transparent) 0%, color-mix(in srgb, ${tint} 11%, transparent) 100%)`,
+              borderColor: `color-mix(in srgb, ${tint} 52%, transparent)`,
+              boxShadow: `inset 0 1px 0 rgba(255, 255, 255, 0.42), inset 0 0 0 1px ${tint}, 0 6px 16px -6px color-mix(in srgb, ${tint} 40%, transparent)`
+            } : undefined}
           >
             <span style={{ color: tint }}><CatIcon name={c.icon} size={20} /></span>
             <span className="text-xs font-medium text-ink truncate max-w-full px-1">{c.name}</span>
@@ -180,7 +190,7 @@ export const CategoryPicker = memo(function CategoryPicker({ value, onChange, ca
 export const StatTile = memo(function StatTile({ label, value, sub, tone }) {
   const toneCls = { good: 'text-accent-strong', warn: 'text-warn', bad: 'text-danger' }[tone] || 'text-ink';
   return (
-    <div className="rounded-2xl bg-surface-2 border border-line px-3.5 py-3 min-w-0 contain-card">
+    <div className="rounded-2xl glass-tile px-3.5 py-3 min-w-0">
       <p className="text-xs text-muted truncate">{label}</p>
       <p className={cx('text-lg font-semibold tabular mt-0.5 truncate', toneCls)}>{value}</p>
       {sub && <p className="text-[11px] text-subtle mt-0.5 truncate">{sub}</p>}

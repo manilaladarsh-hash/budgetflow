@@ -51,7 +51,7 @@ export function FeedbackProvider({ children }) {
 
   const value = useMemo(() => ({ notify, ask, celebrate }), [notify, ask, celebrate]);
   const ToneIcon = toast?.tone === 'bad' ? CircleAlert : toast?.tone === 'info' ? Info : CircleCheck;
-  const toneCls = toast?.tone === 'bad' ? 'text-[#fb7185]' : toast?.tone === 'info' ? 'text-[#6aa4ff]' : 'text-[#34d399]';
+  const toneCls = toast?.tone === 'bad' ? 'text-danger' : toast?.tone === 'info' ? 'text-info' : 'text-accent-strong';
   const needsTyping = confirm?.typeToConfirm;
   return (
     <FeedbackContext.Provider value={value}>
@@ -69,13 +69,13 @@ export function FeedbackProvider({ children }) {
           className="fixed left-1/2 z-[80] anim-toast no-print w-[min(92vw,420px)]"
           style={{ bottom: 'calc(env(safe-area-inset-bottom) + 96px)', transform: 'translate3d(-50%, 0, 0)' }}
         >
-          <div className="flex items-center gap-2.5 pl-4 pr-2 py-2 min-h-12 rounded-2xl bg-[#161a23]/95 backdrop-blur-xl text-white border border-white/12 shadow-pop">
+          <div className="flex items-center gap-2.5 pl-4 pr-2 py-2 min-h-12 rounded-2xl glass-toast">
             <ToneIcon size={18} className={cx('shrink-0', toneCls)} />
-            <span className="flex-1 text-sm font-medium leading-snug">{toast.message}</span>
+            <span className="flex-1 text-sm font-medium leading-snug text-ink">{toast.message}</span>
             {toast.actionLabel && (
               <button
                 type="button"
-                className="h-9 px-3 rounded-xl text-sm font-semibold text-[#34d399] hover:bg-white/10 transition shrink-0"
+                className="press h-8 px-3 rounded-full text-xs font-semibold glass-btn-good transition shrink-0"
                 onClick={() => { clearTimeout(timer.current); const fn = toast.onAction; setToast(null); fn?.(); }}
               >
                 {toast.actionLabel}
@@ -85,7 +85,7 @@ export function FeedbackProvider({ children }) {
               type="button"
               aria-label="Dismiss notification"
               onClick={() => { clearTimeout(timer.current); setToast(null); }}
-              className="w-8 h-8 rounded-full inline-flex items-center justify-center text-white/60 hover:text-white hover:bg-white/10 transition shrink-0"
+              className="press w-8 h-8 rounded-full inline-flex items-center justify-center glass-btn-ghost transition shrink-0"
             >
               <X size={15} />
             </button>

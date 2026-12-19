@@ -19,6 +19,52 @@ const CategoryEditor = lazy(loadCategoryEditor);
 const PRESETS = [5, 10, 20, 50];
 const blankLine = () => ({ categoryId: '', amount: '', description: '' });
 
+// Safe, zero-eval arithmetic parser for quick inline math like "12.50 + 3.25" or "15 * 1.13".
+const EXPR_RE = /[+\-*/×÷]/;
+const evalAmountExpr = (raw) => {
+  const s = String(raw ?? '').trim().replace(/,/g, '').replace(/[×x]/gi, '*').replace(/÷/g, '/');
+  if (!s || !EXPR_RE.test(s)) return null;
+  if (!/^[\d.\s+\-*/()]+$/.test(s)) return null;
+  const tokens = s.match(/\d*\.?\d+|[+\-*/()]/g);
+  if (!tokens || tokens.join('') !== s.replace(/\s+/g, '')) return null;
+  let idx = 0;
+  const parseExpr = () => {
+    let val = parseTerm();
+    while (tokens[idx] === '+' || tokens[idx] === '-') {
+      const op = tokens[idx++];
+      const rhs = parseTerm();
+      val = op === '+' ? val + rhs : val - rhs;
+    }
+    return val;
+  };
+  const parseTerm = () => {
+    let val = parseFactor();
+    while (tokens[idx] === '*' || tokens[idx] === '/') {
+      const op = tokens[idx++];
+      const rhs = parseFactor();
+      if (op === '/' && rhs === 0) return Number.NaN;
+      val = op === '*' ? val * rhs : val / rhs;
+    }
+    return val;
+  };
+  const parseFactor = () => {
+    if (tokens[idx] === '+') { idx += 1; return parseFactor(); }
+    if (tokens[idx] === '-') { idx += 1; return -parseFactor(); }
+    if (tokens[idx] === '(') {
+      idx += 1;
+      const val = parseExpr();
+      if (tokens[idx++] !== ')') return Number.NaN;
+      return val;
+    }
+    const tok = tokens[idx++];
+    if (!tok || !/^\d*\.?\d+$/.test(tok)) return Number.NaN;
+    return Number(tok);
+  };
+  const res = parseExpr();
+  if (idx !== tokens.length || !Number.isFinite(res) || res <= 0) return null;
+  return roundMoney(res);
+};
+
 const initAddForm = (open) => {
   const p = open?.prefill || {};
   return {
@@ -31,6 +77,12 @@ const initAddForm = (open) => {
     extra: p.extra || null
   };
 };
+
+const initTransfer = (open) => ({
+  fromId: open?.fromId || (open?.toId ? '' : open?.categoryId) || '',
+  toId: open?.toId || '',
+  amount: open?.amount !== undefined ? String(open.amount) : ''
+});
 
 export default function AddSheet({ state: open, onClose }) {
   const state = useStoreState();
@@ -45,7 +97,7 @@ export default function AddSheet({ state: open, onClose }) {
   const [lines, setLines] = useState(() => [blankLine(), blankLine()]);
   const [splitLabel, setSplitLabel] = useState('');
   const [splitEvenInput, setSplitEvenInput] = useState('');
-  const [transfer, setTransfer] = useState(() => ({ fromId: open?.categoryId || '', toId: '', amount: '' }));
+  const [transfer, setTransfer] = useState(() => initTransfer(open));
   const [newTag, setNewTag] = useState('');
   const [error, setError] = useState('');
   const [aiText, setAiText] = useState('');
@@ -57,6 +109,7 @@ export default function AddSheet({ state: open, onClose }) {
   });
   const [creatingBudget, setCreatingBudget] = useState(false);
   const fileRef = useRef(null);
+  const amountInputRef = useRef(null);
   const nav = useNav();
   const [catTouched, setCatTouched] = useState(() => !!(open?.categoryId || open?.prefill?.categoryId));
   const [suggested, setSuggested] = useState(false);
@@ -78,6 +131,32 @@ export default function AddSheet({ state: open, onClose }) {
     return list;
   }, [open, state.transactions, catMap]);
 
+  // Distinct past notes for instant 1-tap note autocomplete.
+  const pastNotes = useMemo(() => {
+    if (!open) return [];
+    const seen = new Set();
+    const list = [];
+    for (let i = 0; i < state.transactions.length && list.length < 40; i += 1) {
+      const t = state.transactions[i];
+      if (t.type === 'system' || t.type === 'transfer' || !t.description) continue;
+      const clean = t.description.replace(/^🔁\s*/, '').trim();
+      const key = clean.toLowerCase();
+      if (!clean || seen.has(key)) continue;
+      seen.add(key);
+      list.push(clean);
+    }
+    return list;
+  }, [open, state.transactions]);
+
+  const noteMatches = useMemo(() => {
+    const q = (form.description || '').trim().toLowerCase();
+    if (!q || q.length < 2) return [];
+    return pastNotes.filter((n) => {
+      const low = n.toLowerCase();
+      return low !== q && low.includes(q);
+    }).slice(0, 3);
+  }, [form.description, pastNotes]);
+
   useEffect(() => {
     if (didInitRef.current) { didInitRef.current = false; return; }
     if (!open) return;
@@ -89,7 +168,7 @@ export default function AddSheet({ state: open, onClose }) {
     setLines([blankLine(), blankLine()]);
     setSplitLabel('');
     setSplitEvenInput('');
-    setTransfer({ fromId: open.categoryId || '', toId: '', amount: '' });
+    setTransfer(initTransfer(open));
     setError('');
     setAiText('');
     setNewTag('');
@@ -120,7 +199,8 @@ export default function AddSheet({ state: open, onClose }) {
   const yesterday = useMemo(() => localDayKey(addDays(todayDate, -1)), [todayDate]);
   const hasAI = !!state.prefs.geminiKey;
 
-  const amountNum = parseAmount(form.amount);
+  const exprResult = useMemo(() => evalAmountExpr(form.amount), [form.amount]);
+  const amountNum = exprResult !== null ? exprResult : parseAmount(form.amount);
   const selectedCategory = mode === 'expense' ? catMap.get(form.categoryId) : null;
   const afterExpense = selectedCategory && Number.isFinite(amountNum) && amountNum > 0
     ? roundMoney((Number(selectedCategory.balance) || 0) - amountNum)
@@ -147,7 +227,7 @@ export default function AddSheet({ state: open, onClose }) {
     setError('');
   };
 
-  const saveEntry = async () => {
+  const saveEntry = async ({ keepOpen = false } = {}) => {
     const category = mode === 'income' ? INCOME_CATEGORY : catMap.get(form.categoryId);
     if (!Number.isFinite(amountNum) || amountNum <= 0) return setError('Enter an amount above zero.');
     if (!category) return setError('Choose a budget.');
@@ -177,7 +257,14 @@ export default function AddSheet({ state: open, onClose }) {
       extra: form.extra || {}
     });
     actions.addTransactions([tx]);
-    onClose();
+    if (keepOpen) {
+      setForm((f) => ({ ...f, amount: '', description: '', extra: null }));
+      setError('');
+      setSuggested(false);
+      setTimeout(() => amountInputRef.current?.focus(), 40);
+    } else {
+      onClose();
+    }
     notify(isExpense ? `${money(tx.amount)} spent on ${category.name}` : `${money(tx.amount)} income recorded`, {
       actionLabel: 'Undo',
       onAction: () => actions.deleteTransaction(tx.id)
@@ -302,7 +389,28 @@ export default function AddSheet({ state: open, onClose }) {
 
   return (
     <>
-      <Sheet open={!!open} onClose={onClose} title={title} footer={<Button size="lg" className="w-full" onClick={submit}>{cta}</Button>}>
+      <Sheet
+        open={!!open}
+        onClose={onClose}
+        title={title}
+        footer={(mode === 'expense' || mode === 'income') ? (
+          <div className="flex gap-2.5">
+            <Button
+              size="lg"
+              variant="secondary"
+              onClick={() => saveEntry({ keepOpen: true })}
+              aria-label="Save and add another"
+              title="Save and add another"
+              className="px-4 shrink-0"
+            >
+              <Plus size={19} />
+            </Button>
+            <Button size="lg" className="flex-1" onClick={submit}>{cta}</Button>
+          </div>
+        ) : (
+          <Button size="lg" className="w-full" onClick={submit}>{cta}</Button>
+        )}
+      >
         <form onSubmit={submit} className="space-y-5">
           <Segmented
             ariaLabel="Entry type"
@@ -319,7 +427,7 @@ export default function AddSheet({ state: open, onClose }) {
           {(mode === 'expense' || mode === 'income') && (
             <>
               {hasAI && (
-                <div className="rounded-2xl bg-surface-2 border border-line p-2 flex items-center gap-1.5">
+                <div className="rounded-2xl glass-well p-2 flex items-center gap-1.5">
                   <Sparkles size={18} className="text-accent ml-2 shrink-0" aria-hidden="true" />
                   <input
                     value={aiText}
@@ -334,11 +442,11 @@ export default function AddSheet({ state: open, onClose }) {
                   ) : (
                     <>
                       {SpeechRecognition && (
-                        <button type="button" onClick={listen} aria-label="Speak the entry" className={cx('w-10 h-10 rounded-xl inline-flex items-center justify-center', listening ? 'bg-danger-soft text-danger' : 'text-muted hover:text-ink')}>
+                        <button type="button" onClick={listen} aria-label="Speak the entry" className={cx('press w-10 h-10 rounded-xl inline-flex items-center justify-center transition', listening ? 'glass-btn-danger-soft' : 'glass-btn-ghost')}>
                           <Mic size={18} />
                         </button>
                       )}
-                      <button type="button" onClick={() => fileRef.current?.click()} aria-label="Scan a receipt" className="w-10 h-10 rounded-xl inline-flex items-center justify-center text-muted hover:text-ink" disabled={aiBusy}>
+                      <button type="button" onClick={() => fileRef.current?.click()} aria-label="Scan a receipt" className="press w-10 h-10 rounded-xl glass-btn-ghost inline-flex items-center justify-center transition" disabled={aiBusy}>
                         {aiBusy ? <span className="w-4 h-4 rounded-full border-2 border-current border-t-transparent anim-spin" /> : <Camera size={18} />}
                       </button>
                       <input ref={fileRef} type="file" accept="image/*" capture="environment" hidden onChange={scanReceipt} />
@@ -347,16 +455,22 @@ export default function AddSheet({ state: open, onClose }) {
                 </div>
               )}
 
-              <div className="rounded-[24px] p-3 -mx-1 border border-line" style={{ background: `color-mix(in srgb, ${mode === 'income' ? 'var(--accent)' : 'var(--brand)'} 7%, var(--surface-2))` }}>
+              <div
+                className="rounded-[24px] p-3 -mx-1 glass-tile"
+                style={{
+                  backgroundImage: `linear-gradient(160deg, color-mix(in srgb, ${mode === 'income' ? 'var(--accent)' : 'var(--brand)'} 10%, transparent) 0%, transparent 65%), var(--glass-tile-bg)`
+                }}
+              >
                 <div className="relative">
                   <MoneyInput
+                    ref={amountInputRef}
                     symbol={money.symbol}
                     value={form.amount ?? ''}
                     onChange={(e) => set({ amount: e.target.value })}
                     placeholder="0.00"
                     aria-label="Amount"
                     data-autofocus
-                    inputClassName="h-[72px] num text-[40px] font-extrabold bg-transparent border-transparent focus:bg-transparent focus:border-transparent pr-10"
+                    inputClassName="h-[72px] num text-[40px] font-extrabold bg-none bg-transparent border-transparent shadow-none focus:bg-none focus:bg-transparent focus:border-transparent focus:shadow-none pr-10"
                     className="[&>span]:text-3xl [&>span]:font-bold [&>span]:font-display"
                   />
                   {form.amount && (
@@ -364,15 +478,27 @@ export default function AddSheet({ state: open, onClose }) {
                       type="button"
                       aria-label="Clear amount"
                       onClick={() => set({ amount: '' })}
-                      className="absolute right-1.5 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full inline-flex items-center justify-center text-subtle hover:text-ink hover:bg-surface/70 transition"
+                      className="press absolute right-1.5 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full glass-btn-secondary text-muted hover:text-ink inline-flex items-center justify-center transition"
                     >
                       <X size={16} />
                     </button>
                   )}
                 </div>
+                {exprResult !== null && (
+                  <div className="flex justify-end px-1 mb-2 anim-fade">
+                    <button
+                      type="button"
+                      onClick={() => set({ amount: String(exprResult) })}
+                      aria-label={`Apply calculated amount ${money(exprResult)}`}
+                      className="press h-7 px-3 rounded-full glass-btn-soft text-xs font-semibold tabular transition"
+                    >
+                      = {money(exprResult)}
+                    </button>
+                  </div>
+                )}
                 <div className="flex gap-2 mt-1">
                   {PRESETS.map((p) => (
-                    <Chip key={p} active={amountNum === p} onClick={() => set({ amount: String(p) })} className="flex-1 justify-center bg-surface">{money(p)}</Chip>
+                    <Chip key={p} active={amountNum === p} onClick={() => set({ amount: String(p) })} className="flex-1 justify-center">{money(p)}</Chip>
                   ))}
                 </div>
               </div>
@@ -380,7 +506,7 @@ export default function AddSheet({ state: open, onClose }) {
               {mode === 'expense' && recents.length > 0 && (
                 <div>
                   <p className="text-[13px] font-medium text-muted mb-2 flex items-center gap-1.5"><History size={14} /> Repeat a recent one</p>
-                  <div className="flex gap-2 overflow-x-auto no-scrollbar -mx-5 px-5">
+                  <div className="flex gap-2 overflow-x-auto no-scrollbar -mx-5 px-5 py-0.5">
                     {recents.map((t) => {
                       const c = catMap.get(t.categoryId);
                       const tint = tintFor(c);
@@ -390,9 +516,9 @@ export default function AddSheet({ state: open, onClose }) {
                           type="button"
                           onClick={() => repeat(t)}
                           aria-label={`Repeat ${t.description}, ${money(t.amount)} in ${c?.name}`}
-                          className="press shrink-0 h-11 pl-1.5 pr-3.5 rounded-full border border-line bg-surface inline-flex items-center gap-2 text-sm font-medium"
+                          className="press shrink-0 h-11 pl-1.5 pr-3.5 rounded-full glass-btn-secondary inline-flex items-center gap-2 text-sm font-medium transition"
                         >
-                          <span className="w-8 h-8 rounded-full inline-flex items-center justify-center" style={{ background: `color-mix(in srgb, ${tint} 15%, transparent)`, color: tint }}><CatIcon name={c?.icon} size={15} /></span>
+                          <span className="w-8 h-8 rounded-full inline-flex items-center justify-center" style={{ background: `color-mix(in srgb, ${tint} 15%, transparent)`, color: tint, boxShadow: 'var(--glass-icon-rim)' }}><CatIcon name={c?.icon} size={15} /></span>
                           <span className="max-w-32 truncate">{t.description}</span>
                           <span className="num font-bold text-muted">{money(t.amount)}</span>
                         </button>
@@ -402,12 +528,29 @@ export default function AddSheet({ state: open, onClose }) {
                 </div>
               )}
 
-              <Field label="Note">
-                <TextInput value={form.description ?? ''} onChange={(e) => setNote(e.target.value)} placeholder={mode === 'income' ? 'e.g. Paycheque' : 'e.g. Coffee'} maxLength={80} />
-              </Field>
+              <div>
+                <Field label="Note">
+                  <TextInput value={form.description ?? ''} onChange={(e) => setNote(e.target.value)} placeholder={mode === 'income' ? 'e.g. Paycheque' : 'e.g. Coffee'} maxLength={80} />
+                </Field>
+                {noteMatches.length > 0 && (
+                  <div className="flex flex-wrap gap-1.5 mt-2 anim-fade" role="list" aria-label="Note suggestions">
+                    {noteMatches.map((note) => (
+                      <button
+                        key={note}
+                        type="button"
+                        onMouseDown={(e) => e.preventDefault()}
+                        onClick={() => setNote(note)}
+                        className="press h-8 px-3 rounded-full glass-chip text-xs font-medium transition truncate max-w-44"
+                      >
+                        {note}
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
 
               {mode === 'income' ? (
-                <p className="text-sm text-muted rounded-2xl bg-surface-2 border border-line px-4 py-3">Income is recorded for your insights and savings rate. It isn't added to a budget, so it won't change what you have left to spend. To top up a budget, edit the budget or use <b className="text-ink">Move</b>.</p>
+                <p className="text-sm text-muted rounded-2xl glass-tile px-4 py-3">Income is recorded for your insights and savings rate. It isn't added to a budget, so it won't change what you have left to spend. To top up a budget, edit the budget or use <b className="text-ink">Move</b>.</p>
               ) : (
                 <div>
                   <div className="flex items-center justify-between mb-2 gap-2">
@@ -419,7 +562,7 @@ export default function AddSheet({ state: open, onClose }) {
                         onClick={() => setCreatingBudget(true)}
                         onPointerEnter={loadCategoryEditor}
                         onTouchStart={loadCategoryEditor}
-                        className="text-xs font-semibold text-brand hover:underline inline-flex items-center gap-0.5"
+                        className="press h-7 px-2.5 rounded-full glass-btn-soft text-xs font-semibold inline-flex items-center gap-0.5 transition"
                       >
                         <Plus size={13} /> New
                       </button>
@@ -428,12 +571,12 @@ export default function AddSheet({ state: open, onClose }) {
                   <CategoryPicker categories={categories} value={form.categoryId} onChange={pickCategory} />
                   {afterExpense !== null && selectedCategory && (
                     <div className={cx(
-                      'mt-2.5 flex items-center justify-between rounded-2xl px-3.5 py-2 text-xs font-medium border anim-fade',
+                      'mt-2.5 flex items-center justify-between rounded-2xl px-3.5 py-2 text-xs font-medium anim-fade',
                       afterExpense < 0
-                        ? 'bg-danger-soft text-danger border-transparent'
+                        ? 'glass-badge-bad'
                         : selectedCategory.limit > 0 && afterExpense / selectedCategory.limit < 0.2
-                          ? 'bg-warn-soft text-warn border-transparent'
-                          : 'bg-surface-2 text-muted border-line'
+                          ? 'glass-badge-warn'
+                          : 'glass-tile text-muted'
                     )}>
                       <span>{selectedCategory.name} after this</span>
                       <span className="tabular font-semibold">
@@ -455,17 +598,17 @@ export default function AddSheet({ state: open, onClose }) {
                     max={today}
                     onChange={(e) => set({ day: e.target.value || today })}
                     aria-label="Pick a date"
-                    className={cx('flex-1 min-w-0 h-9 px-3 rounded-full border text-sm bg-surface text-ink', form.day !== today && form.day !== yesterday ? 'border-accent' : 'border-line')}
+                    className={cx('flex-1 min-w-0 h-9 px-3 rounded-full glass-input text-sm text-ink transition', form.day !== today && form.day !== yesterday && 'border-accent')}
                   />
                 </div>
               </div>
 
-              <div className="rounded-2xl border border-line bg-surface-2/60 overflow-hidden">
+              <div className="rounded-2xl glass-tile overflow-hidden">
                 <button
                   type="button"
                   onClick={() => setMoreOpen((v) => !v)}
                   aria-expanded={moreOpen}
-                  className="w-full flex items-center justify-between gap-2 px-3.5 py-2.5 text-left hover:bg-surface-2 transition"
+                  className="w-full flex items-center justify-between gap-2 px-3.5 py-2.5 text-left hover:bg-[var(--glass-hover)] transition"
                 >
                   <span className="flex items-center gap-2 min-w-0">
                     <SlidersHorizontal size={15} className="text-subtle shrink-0" />
@@ -475,7 +618,7 @@ export default function AddSheet({ state: open, onClose }) {
                   {moreOpen ? <ChevronDown size={16} className="text-subtle shrink-0" /> : <ChevronRight size={16} className="text-subtle shrink-0" />}
                 </button>
                 {moreOpen && (
-                  <div className="px-3.5 pb-3.5 pt-2 space-y-4 border-t border-line bg-surface">
+                  <div className="px-3.5 pb-3.5 pt-2.5 space-y-4 border-t border-[var(--glass-divider)]">
                     <div>
                       <p className="text-[13px] font-medium text-muted mb-2 flex items-center gap-1.5"><Repeat size={14} /> Repeat each cycle</p>
                       <Segmented
@@ -493,7 +636,7 @@ export default function AddSheet({ state: open, onClose }) {
                         {state.tags.map((tag) => (
                           <Chip key={tag} active={form.tags?.includes(tag)} onClick={() => toggleTag(tag)}>#{tag}</Chip>
                         ))}
-                        <div className="flex items-center h-9 rounded-full border border-dashed border-line-strong pl-3 pr-1">
+                        <div className="flex items-center h-9 rounded-full glass-well border-dashed pl-3 pr-1">
                           <input
                             value={newTag}
                             onChange={(e) => setNewTag(e.target.value)}
@@ -502,7 +645,7 @@ export default function AddSheet({ state: open, onClose }) {
                             aria-label="New tag"
                             className="w-20 bg-transparent outline-none text-sm placeholder:text-subtle"
                           />
-                          <button type="button" onClick={addTag} aria-label="Add tag" className="w-7 h-7 rounded-full inline-flex items-center justify-center text-muted hover:text-ink"><Plus size={16} /></button>
+                          <button type="button" onClick={addTag} aria-label="Add tag" className="press w-7 h-7 rounded-full glass-btn-ghost inline-flex items-center justify-center"><Plus size={16} /></button>
                         </div>
                       </div>
                     </div>
@@ -511,9 +654,9 @@ export default function AddSheet({ state: open, onClose }) {
                       type="button"
                       onClick={() => { onClose(); setTimeout(() => nav.go('import'), 50); }}
                       onPointerEnter={() => nav.prefetch?.('import')}
-                      className="press w-full flex items-center gap-3 rounded-[18px] border border-dashed border-line-strong px-3.5 py-2.5 text-left hover:bg-surface-2 transition"
+                      className="press w-full flex items-center gap-3 rounded-[18px] glass-tile border-dashed px-3.5 py-2.5 text-left transition"
                     >
-                      <span className="w-9 h-9 rounded-[12px] bg-brand-soft text-brand inline-flex items-center justify-center shrink-0"><Upload size={17} /></span>
+                      <span className="w-9 h-9 rounded-[12px] glass-btn-soft inline-flex items-center justify-center shrink-0"><Upload size={17} /></span>
                       <span className="flex-1 min-w-0">
                         <span className="block text-sm font-semibold">Import a bank or card statement</span>
                         <span className="block text-xs text-muted">Add many entries at once, sorted automatically.</span>
@@ -538,7 +681,7 @@ export default function AddSheet({ state: open, onClose }) {
                   onClick={swapTransfer}
                   disabled={!transfer.fromId && !transfer.toId}
                   aria-label="Swap from and to budgets"
-                  className="press h-9 px-3 rounded-full bg-surface-2 border border-line text-xs font-semibold text-muted hover:text-ink inline-flex items-center gap-1.5 disabled:opacity-40 transition"
+                  className="press h-9 px-3.5 rounded-full glass-btn-secondary text-xs font-semibold inline-flex items-center gap-1.5 disabled:opacity-40 transition"
                 >
                   <ArrowUpDown size={14} /> Swap
                 </button>
@@ -554,7 +697,7 @@ export default function AddSheet({ state: open, onClose }) {
                     <button
                       type="button"
                       onClick={() => { setTransfer((t) => ({ ...t, amount: String(roundMoney(fromCat.balance)) })); setError(''); }}
-                      className="text-xs font-semibold text-brand hover:underline tabular"
+                      className="press h-7 px-2.5 rounded-full glass-btn-soft text-xs font-semibold tabular transition"
                     >
                       Move all ({money(fromCat.balance)})
                     </button>
@@ -563,7 +706,7 @@ export default function AddSheet({ state: open, onClose }) {
                 <MoneyInput id="transfer-amount" symbol={money.symbol} value={transfer.amount} onChange={(e) => { setTransfer((t) => ({ ...t, amount: e.target.value })); setError(''); }} placeholder="0.00" />
               </div>
               {fromCat && toCat && Number.isFinite(transferAmt) && transferAmt > 0 && (
-                <div className="rounded-2xl bg-surface-2 border border-line px-3.5 py-2.5 text-xs text-muted flex flex-wrap items-center justify-between gap-2 tabular anim-fade">
+                <div className="rounded-2xl glass-tile px-3.5 py-2.5 text-xs text-muted flex flex-wrap items-center justify-between gap-2 tabular anim-fade">
                   <span>{fromCat.name}: <b className="text-ink">{money(roundMoney(fromCat.balance - transferAmt))}</b></span>
                   <span>{toCat.name}: <b className="text-accent-strong">{money(roundMoney(toCat.balance + transferAmt))}</b></span>
                 </div>
@@ -576,7 +719,7 @@ export default function AddSheet({ state: open, onClose }) {
               <Field label="What was it?">
                 <TextInput value={splitLabel} onChange={(e) => setSplitLabel(e.target.value)} placeholder="e.g. Costco run" maxLength={60} />
               </Field>
-              <div className="flex items-center gap-2 rounded-2xl bg-surface-2 border border-line p-2">
+              <div className="flex items-center gap-2 rounded-2xl glass-well p-2">
                 <MoneyInput
                   symbol={money.symbol}
                   value={splitEvenInput}
@@ -584,7 +727,7 @@ export default function AddSheet({ state: open, onClose }) {
                   placeholder="Total to split"
                   aria-label="Total amount to split evenly"
                   className="flex-1"
-                  inputClassName="h-9 bg-surface text-sm"
+                  inputClassName="h-9 text-sm"
                 />
                 <Button size="sm" variant="secondary" onClick={splitEvenly} disabled={!(parseAmount(splitEvenInput) > 0)}>
                   Split evenly
@@ -592,14 +735,14 @@ export default function AddSheet({ state: open, onClose }) {
               </div>
               <div className="space-y-3">
                 {lines.map((line, i) => (
-                  <div key={i} className="rounded-2xl border border-line p-3 space-y-2.5">
+                  <div key={i} className="rounded-2xl glass-tile p-3 space-y-2.5">
                     <div className="flex items-center justify-between">
                       <span className="text-[13px] font-medium text-muted">Part {i + 1}</span>
                       {lines.length > 2 && (
-                        <button type="button" onClick={() => setLines((ls) => ls.filter((_, j) => j !== i))} aria-label={`Remove part ${i + 1}`} className="w-8 h-8 rounded-full inline-flex items-center justify-center text-muted hover:text-danger"><X size={16} /></button>
+                        <button type="button" onClick={() => setLines((ls) => ls.filter((_, j) => j !== i))} aria-label={`Remove part ${i + 1}`} className="press w-8 h-8 rounded-full glass-btn-ghost hover:text-danger inline-flex items-center justify-center transition"><X size={16} /></button>
                       )}
                     </div>
-                    <div className="flex gap-2 overflow-x-auto no-scrollbar -mx-3 px-3" role="radiogroup" aria-label={`Budget for part ${i + 1}`}>
+                    <div className="flex gap-2 overflow-x-auto no-scrollbar -mx-3 px-3 py-0.5" role="radiogroup" aria-label={`Budget for part ${i + 1}`}>
                       {categories.map((c) => {
                         const active = line.categoryId === c.id;
                         const tint = tintFor(c);
@@ -610,8 +753,16 @@ export default function AddSheet({ state: open, onClose }) {
                             role="radio"
                             aria-checked={active}
                             onClick={() => { setLines((ls) => ls.map((l, j) => (j === i ? { ...l, categoryId: c.id } : l))); setError(''); }}
-                            className={cx('h-9 px-3 rounded-full border text-sm font-medium inline-flex items-center gap-1.5 whitespace-nowrap shrink-0', active ? 'border-transparent' : 'border-line text-muted')}
-                            style={active ? { background: `color-mix(in srgb, ${tint} 16%, transparent)`, color: tint, boxShadow: `inset 0 0 0 1.5px ${tint}` } : undefined}
+                            className={cx(
+                              'press h-9 px-3 rounded-full text-sm font-medium inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 transition',
+                              active ? 'border border-transparent font-semibold' : 'glass-chip'
+                            )}
+                            style={active ? {
+                              background: `linear-gradient(180deg, color-mix(in srgb, ${tint} 22%, transparent) 0%, color-mix(in srgb, ${tint} 13%, transparent) 100%)`,
+                              color: tint,
+                              borderColor: `color-mix(in srgb, ${tint} 48%, transparent)`,
+                              boxShadow: `inset 0 1px 0 rgba(255, 255, 255, 0.36), inset 0 0 0 1px ${tint}`
+                            } : undefined}
                           >
                             <CatIcon name={c.icon} size={15} /> {c.name}
                           </button>

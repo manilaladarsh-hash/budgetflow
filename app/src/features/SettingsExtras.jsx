@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { Upload, Trash2, Plus, Copy, Check, Smartphone, Wand2, ChevronDown, ChevronRight, Info } from 'lucide-react';
+import { Upload, Trash2, Plus, Copy, Check, Smartphone, Wand2, ChevronDown, ChevronRight, Info, Search, X } from 'lucide-react';
 import { useStoreActions, useStoreState } from '../state/store.jsx';
 import { useNav } from '../state/nav.js';
 import { useFeedback } from '../ui/feedback.jsx';
@@ -17,10 +17,16 @@ export function ImportSection() {
   const categories = useSortedCategories();
   const catMap = useCategoryMap();
   const [showAll, setShowAll] = useState(false);
+  const [ruleQuery, setRuleQuery] = useState('');
   const [adding, setAdding] = useState(false);
   const [draft, setDraft] = useState({ match: '', categoryId: '', action: 'categorize' });
   const rules = useMemo(() => [...state.importRules].sort((a, b) => (b.mode === 'contains') - (a.mode === 'contains') || String(a.match).localeCompare(String(b.match))), [state.importRules]);
-  const shown = showAll ? rules : rules.slice(0, 8);
+  const filteredRules = useMemo(() => {
+    const q = ruleQuery.trim().toLowerCase();
+    if (!q) return rules;
+    return rules.filter((r) => String(r.match || '').toLowerCase().includes(q) || (catMap.get(r.categoryId)?.name || '').toLowerCase().includes(q));
+  }, [rules, ruleQuery, catMap]);
+  const shown = showAll || ruleQuery.trim() ? filteredRules : filteredRules.slice(0, 8);
 
   const saveRule = () => {
     const match = draft.match.trim().toUpperCase();
@@ -52,9 +58,29 @@ export function ImportSection() {
           <h3 className="text-[13px] font-semibold uppercase tracking-wide text-subtle">Auto-sort rules ({rules.length})</h3>
           <Button size="sm" variant="soft" onClick={() => setAdding(true)}><Plus size={16} /> Rule</Button>
         </div>
-        <Card className="divide-y divide-[var(--border)] overflow-hidden">
+        {rules.length > 6 && (
+          <div className="relative mb-2.5">
+            <Search size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-subtle pointer-events-none z-[1]" />
+            <input
+              type="search"
+              value={ruleQuery}
+              onChange={(e) => setRuleQuery(e.target.value)}
+              placeholder="Filter rules by merchant or budget…"
+              aria-label="Filter auto-sort rules"
+              className="w-full h-10 pl-9 pr-9 rounded-2xl glass-input text-sm text-ink placeholder:text-subtle transition"
+            />
+            {ruleQuery && (
+              <button type="button" aria-label="Clear rule filter" onClick={() => setRuleQuery('')} className="press absolute right-1.5 top-1/2 -translate-y-1/2 w-7 h-7 rounded-full inline-flex items-center justify-center glass-btn-ghost">
+                <X size={14} />
+              </button>
+            )}
+          </div>
+        )}
+        <Card className="divide-y divide-[var(--glass-divider)] overflow-hidden">
           {rules.length === 0 ? (
             <EmptyState icon={<Wand2 size={22} />} title="No rules yet" body="Rules are learned as you import. Pick a budget for a merchant once and it's sorted automatically after that." />
+          ) : shown.length === 0 ? (
+            <p className="px-4 py-4 text-sm text-muted">No rules match “{ruleQuery.trim()}”.</p>
           ) : shown.map((r, i) => {
             const cat = catMap.get(r.categoryId);
             return (
@@ -69,8 +95,8 @@ export function ImportSection() {
               </div>
             );
           })}
-          {rules.length > 8 && (
-            <button type="button" className="w-full h-11 text-sm font-medium text-brand" onClick={() => setShowAll((s) => !s)}>{showAll ? 'Show fewer' : `Show all ${rules.length}`}</button>
+          {!ruleQuery.trim() && rules.length > 8 && (
+            <button type="button" className="w-full h-11 text-sm font-semibold text-brand hover:bg-[var(--glass-hover)] transition" onClick={() => setShowAll((s) => !s)}>{showAll ? 'Show fewer' : `Show all ${rules.length}`}</button>
           )}
         </Card>
         {rules.length > 0 && <button type="button" onClick={clearAll} className="text-xs text-subtle underline px-1 mt-2">Forget all rules</button>}
@@ -114,10 +140,10 @@ export function ApplePaySection() {
       <SectionHeader title="Apple Pay auto-log (iPhone)" />
       <Card className="p-4 space-y-3">
         <div className="flex gap-3">
-          <span className="w-10 h-10 rounded-2xl bg-info-soft text-info flex items-center justify-center shrink-0"><Smartphone size={19} /></span>
+          <span className="w-10 h-10 rounded-2xl glass-badge-info flex items-center justify-center shrink-0"><Smartphone size={19} /></span>
           <p className="text-sm text-muted">Every time you pay with Apple Pay, your iPhone can send the amount and merchant straight to BudgetFlow, sorted into the right budget. Set it up once with the Shortcuts app (iOS 17 or later).</p>
         </div>
-        <button type="button" onClick={() => setOpen((o) => !o)} className="w-full flex items-center justify-between h-10 font-medium" aria-expanded={open}>
+        <button type="button" onClick={() => setOpen((o) => !o)} className="press w-full flex items-center justify-between h-11 px-3.5 rounded-2xl glass-tile font-medium text-ink transition" aria-expanded={open}>
           Set-up steps {open ? <ChevronDown size={18} /> : <ChevronRight size={18} />}
         </button>
         {open && (
@@ -135,13 +161,13 @@ export function ApplePaySection() {
               </li>
               <li>Add the action <b className="text-ink">Open URLs</b> (it uses the Text automatically). Tap <b className="text-ink">Done</b>.</li>
             </ol>
-            <div className="rounded-2xl bg-surface-2 border border-line p-3">
+            <div className="rounded-2xl glass-well p-3.5">
               <code className="block text-xs text-ink break-all select-all" data-testid="quickadd-template">{template}</code>
-              <Button size="sm" variant="secondary" className="mt-2" onClick={copy}>{copied ? <><Check size={15} /> Copied</> : <><Copy size={15} /> Copy link</>}</Button>
+              <Button size="sm" variant="secondary" className="mt-2.5" onClick={copy}>{copied ? <><Check size={15} /> Copied</> : <><Copy size={15} /> Copy link</>}</Button>
             </div>
-            <div className="flex gap-2 rounded-2xl bg-warn-soft p-3 text-[13px]">
+            <div className="flex gap-2 rounded-2xl glass-badge-warn p-3 text-[13px]">
               <Info size={16} className="text-warn shrink-0 mt-0.5" />
-              <p className="text-ink">Links from Shortcuts open in <b>Safari</b>, and an iPhone keeps a Home Screen web app's data separate from Safari. Use BudgetFlow in Safari (bookmark it) so Apple Pay entries land in the same place as everything else.</p>
+              <p className="text-ink font-normal">Links from Shortcuts open in <b>Safari</b>, and an iPhone keeps a Home Screen web app's data separate from Safari. Use BudgetFlow in Safari (bookmark it) so Apple Pay entries land in the same place as everything else.</p>
             </div>
             <p>Purchases from merchants BudgetFlow knows are logged instantly; for new ones it opens a ready-filled entry so you just pick the budget. It learns from that. If you also import that card's statement later, Apple Pay entries are recognised and not added twice.</p>
             <p className="text-xs text-subtle">Menu names can differ slightly between iOS versions.</p>

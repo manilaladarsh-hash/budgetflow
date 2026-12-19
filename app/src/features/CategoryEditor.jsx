@@ -79,10 +79,17 @@ export default function CategoryEditor({ open, category, onClose, onDeleted, onC
       )}
     >
       <form onSubmit={save} className="space-y-4">
-        <div className="flex items-center gap-3 rounded-2xl bg-surface-2 border border-line px-3.5 py-2.5">
+        <div
+          className="flex items-center gap-3 rounded-2xl glass-tile px-3.5 py-3"
+          style={{ backgroundImage: `linear-gradient(158deg, color-mix(in srgb, ${tint} 10%, transparent) 0%, transparent 62%), var(--glass-tile-bg)` }}
+        >
           <span
-            className="w-11 h-11 rounded-2xl inline-flex items-center justify-center shrink-0"
-            style={{ background: `color-mix(in srgb, ${tint} 16%, var(--surface))`, color: tint }}
+            className="w-11 h-11 rounded-2xl glass-squircle inline-flex items-center justify-center shrink-0"
+            style={{
+              backgroundColor: `color-mix(in srgb, ${tint} 18%, transparent)`,
+              borderColor: `color-mix(in srgb, ${tint} 32%, var(--glass-tile-border))`,
+              color: tint
+            }}
             aria-hidden="true"
           >
             <CatIcon name={form.icon} size={21} />
@@ -124,8 +131,13 @@ export default function CategoryEditor({ open, category, onClose, onDeleted, onC
                 aria-checked={form.color === k}
                 aria-label={k}
                 onClick={() => set({ color: k })}
-                className="w-9 h-9 rounded-full transition"
-                style={{ background: PALETTE[k], boxShadow: form.color === k ? `0 0 0 3px var(--surface), 0 0 0 5px ${PALETTE[k]}` : 'none' }}
+                className="press w-9 h-9 rounded-full transition"
+                style={{
+                  background: `linear-gradient(180deg, rgba(255, 255, 255, 0.34) 0%, rgba(255, 255, 255, 0.04) 48%, rgba(0, 0, 0, 0.08) 100%), ${PALETTE[k]}`,
+                  boxShadow: form.color === k
+                    ? `inset 0 1.5px 0 rgba(255, 255, 255, 0.50), 0 0 0 2.5px var(--bg), 0 0 0 4.5px ${PALETTE[k]}`
+                    : 'inset 0 1.5px 0 rgba(255, 255, 255, 0.45), 0 2px 6px rgba(0, 0, 0, 0.16)'
+                }}
               />
             ))}
           </div>
@@ -141,8 +153,16 @@ export default function CategoryEditor({ open, category, onClose, onDeleted, onC
                 aria-checked={form.icon === name}
                 aria-label={name}
                 onClick={() => set({ icon: name })}
-                className={cx('h-11 rounded-2xl flex items-center justify-center border transition', form.icon === name ? 'border-transparent' : 'border-line text-muted hover:text-ink')}
-                style={form.icon === name ? { background: `color-mix(in srgb, ${tint} 16%, transparent)`, color: tint, boxShadow: `inset 0 0 0 1.5px ${tint}` } : undefined}
+                className={cx(
+                  'press h-11 rounded-2xl flex items-center justify-center transition',
+                  form.icon === name ? 'border border-transparent' : 'glass-tile text-muted hover:text-ink'
+                )}
+                style={form.icon === name ? {
+                  background: `linear-gradient(158deg, color-mix(in srgb, ${tint} 22%, transparent) 0%, color-mix(in srgb, ${tint} 12%, transparent) 100%)`,
+                  color: tint,
+                  borderColor: `color-mix(in srgb, ${tint} 52%, transparent)`,
+                  boxShadow: `inset 0 1px 0 rgba(255, 255, 255, 0.40), inset 0 0 0 1px ${tint}, 0 6px 14px -6px color-mix(in srgb, ${tint} 38%, transparent)`
+                } : undefined}
               >
                 <CatIcon name={name} size={20} />
               </button>

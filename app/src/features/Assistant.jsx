@@ -85,9 +85,9 @@ export default function Assistant() {
   return (
     <div className="pt-2 flex flex-col gap-4">
       <div className="flex items-center justify-between gap-2">
-        <button type="button" onClick={() => nav.go('insights')} className="inline-flex items-center gap-1 text-sm font-medium text-muted h-9 hover:text-ink"><ArrowLeft size={16} /> Insights</button>
+        <button type="button" onClick={() => nav.go('insights')} className="press inline-flex items-center gap-1.5 text-sm font-semibold text-muted hover:text-ink h-9 px-3.5 rounded-full glass-pill transition"><ArrowLeft size={16} /> Insights</button>
         {history.length > 0 && (
-          <button type="button" onClick={() => setHistory([])} disabled={busy} className="text-xs font-medium text-subtle hover:text-ink h-8 px-2.5 rounded-full bg-surface border border-line disabled:opacity-40">
+          <button type="button" onClick={() => setHistory([])} disabled={busy} className="press text-xs font-semibold text-muted hover:text-ink h-8 px-3 rounded-full glass-pill transition disabled:opacity-40">
             Clear chat
           </button>
         )}
@@ -111,7 +111,11 @@ export default function Assistant() {
               <div key={i} className={cx('flex', m.role === 'user' ? 'justify-end' : 'justify-start')}>
                 <div className={cx(
                   'max-w-[88%] rounded-2xl px-4 py-3 text-[15px] leading-relaxed',
-                  m.role === 'user' ? 'bg-accent text-accent-fg rounded-br-md' : m.error ? 'bg-danger-soft text-danger rounded-bl-md' : 'bg-surface-2 text-muted rounded-bl-md'
+                  m.role === 'user'
+                    ? 'bg-brand-grad rounded-br-md'
+                    : m.error
+                      ? 'glass-badge-bad rounded-bl-md'
+                      : 'glass-tile text-ink rounded-bl-md'
                 )}>
                   {m.role === 'model' && !m.error ? <MarkdownText text={m.text} /> : m.text}
                 </div>
@@ -123,8 +127,8 @@ export default function Assistant() {
         <div ref={endRef} />
       </Card>
 
-      <form onSubmit={(e) => { e.preventDefault(); ask(input); }} className="sticky bottom-24 lg:bottom-4 flex gap-2 p-2 rounded-3xl glass border border-line shadow-card">
-        <input value={input} onChange={(e) => setInput(e.target.value)} placeholder="Ask about your money…" aria-label="Message" className="flex-1 min-w-0 h-11 px-3 bg-transparent outline-none text-ink placeholder:text-subtle" />
+      <form onSubmit={(e) => { e.preventDefault(); ask(input); }} className="sticky bottom-24 lg:bottom-4 flex items-center gap-2 p-2 pl-3 rounded-full glass border border-line-strong focus-within:border-brand/60 transition">
+        <input value={input} onChange={(e) => setInput(e.target.value)} placeholder="Ask about your money…" aria-label="Message" className="flex-1 min-w-0 h-11 px-2 bg-transparent outline-none text-ink placeholder:text-subtle" />
         <Button type="submit" disabled={!input.trim() || busy} aria-label="Send" className="w-11 px-0"><Send size={18} /></Button>
       </form>
 
@@ -139,7 +143,7 @@ export default function Assistant() {
           </div>
         )}
       >
-        <div className="-mx-5 divide-y divide-[var(--border)]">
+        <div className="-mx-5 divide-y divide-[var(--glass-divider)]">
           {(tuneUp || []).map((p) => {
             const c = state.categories.find((x) => x.id === String(p.id));
             return (

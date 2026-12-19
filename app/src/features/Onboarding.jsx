@@ -51,15 +51,25 @@ export default function Onboarding() {
     <div className="min-h-dvh flex flex-col items-center justify-center px-5 py-10">
       <div className="w-full max-w-md">
         <div className="flex flex-col items-center mb-8">
-          <div className="flex gap-1.5 justify-center" aria-hidden="true">
-            {Array.from({ length: lastStep + 1 }, (_, i) => <span key={i} className={cx('h-1.5 rounded-full transition-all', i === step ? 'w-8 bg-brand' : 'w-3 bg-surface-3')} />)}
+          <div className="inline-flex items-center gap-2.5 px-3.5 py-2 rounded-full glass-pill">
+            <div className="flex gap-1.5 items-center" aria-hidden="true">
+              {Array.from({ length: lastStep + 1 }, (_, i) => (
+                <span
+                  key={i}
+                  className={cx(
+                    'h-1.5 rounded-full transition-all',
+                    i === step ? 'w-7 bg-brand shadow-[0_0_8px_rgba(37,99,235,0.45)]' : i < step ? 'w-3 bg-brand/45' : 'w-3 bg-[var(--glass-handle)]'
+                  )}
+                />
+              ))}
+            </div>
+            <span className="text-xs font-semibold text-muted tabular">Step {step + 1} of {lastStep + 1}</span>
           </div>
-          <p className="text-xs font-medium text-subtle mt-2">Step {step + 1} of {lastStep + 1}</p>
         </div>
 
         {step === 0 && (
           <div className="text-center anim-pop">
-            <div className="w-16 h-16 rounded-3xl bg-brand-grad shadow-brand inline-flex items-center justify-center"><Wallet size={30} /></div>
+            <div className="w-16 h-16 rounded-3xl bg-brand-grad inline-flex items-center justify-center"><Wallet size={30} /></div>
             <h1 className="text-3xl font-semibold tracking-tight mt-6">BudgetFlow</h1>
             <p className="text-muted mt-2 text-[15px]">Simple weekly budgets that refill every Sunday, with rollover, goals and bills in one place.</p>
             <div className="mt-8 text-left">
@@ -67,13 +77,12 @@ export default function Onboarding() {
               <TextInput id="ob-name" value={name} onChange={(e) => setName(e.target.value)} placeholder="Your name (optional)" autoFocus onKeyDown={(e) => { if (e.key === 'Enter') setStep(1); }} />
             </div>
             <Button size="lg" className="w-full mt-4" onClick={() => setStep(1)}>Continue <ArrowRight size={18} /></Button>
-            <div className="mt-4 flex items-center justify-center gap-4 text-sm font-medium text-muted">
-              <label className="inline-flex items-center gap-1.5 cursor-pointer h-10 hover:text-ink transition">
+            <div className="mt-5 flex flex-wrap items-center justify-center gap-2.5 text-sm font-medium">
+              <label className="press inline-flex items-center gap-1.5 cursor-pointer h-9 px-3.5 rounded-full glass-chip transition">
                 <Upload size={15} /> Restore from a backup file
                 <input type="file" accept="application/json,.json" hidden onChange={restore} />
               </label>
-              <span className="text-line-strong" aria-hidden="true">·</span>
-              <button type="button" onClick={finish} className="h-10 hover:text-ink transition">Skip setup</button>
+              <button type="button" onClick={finish} className="press h-9 px-3.5 rounded-full glass-btn-ghost transition">Skip setup</button>
             </div>
           </div>
         )}
@@ -98,16 +107,16 @@ export default function Onboarding() {
           <div className="anim-pop">
             <h1 className="text-2xl font-semibold tracking-tight text-center">Starter budgets</h1>
             <p className="text-muted mt-2 text-center text-[15px]">Adjust the amounts or remove what you don't need. You can add more any time.</p>
-            <div className="mt-6 space-y-2">
+            <div className="mt-6 space-y-2.5">
               {activeBudgets.map((b) => (
-                <div key={b.id} className="flex items-center gap-3 rounded-2xl bg-surface border border-line p-2.5 pl-3">
+                <div key={b.id} className="flex items-center gap-3 rounded-2xl glass-tile p-2.5 pl-3">
                   <CategoryBadge category={b} size={36} iconSize={18} />
                   <div className="flex-1 min-w-0">
                     <p className="text-[15px] font-medium truncate">{b.name}</p>
                     <p className="text-xs text-muted">{b.frequency}</p>
                   </div>
                   <MoneyInput symbol={currency} value={b.draft} onChange={(e) => setBudgets((list) => list.map((x) => (x.id === b.id ? { ...x, draft: e.target.value } : x)))} className="w-28" inputClassName="h-11" aria-label={`${b.name} budget`} />
-                  <button type="button" aria-label={`Remove ${b.name}`} onClick={() => setBudgets((list) => list.map((x) => (x.id === b.id ? { ...x, removed: true } : x)))} className="w-10 h-10 rounded-full inline-flex items-center justify-center text-subtle hover:text-danger"><X size={18} /></button>
+                  <button type="button" aria-label={`Remove ${b.name}`} onClick={() => setBudgets((list) => list.map((x) => (x.id === b.id ? { ...x, removed: true } : x)))} className="press w-10 h-10 rounded-full inline-flex items-center justify-center text-subtle hover:text-danger hover:bg-danger-soft transition"><X size={18} /></button>
                 </div>
               ))}
             </div>
@@ -122,7 +131,7 @@ export default function Onboarding() {
                 <button
                   type="button"
                   onClick={() => setBudgets((list) => list.map((x) => ({ ...x, removed: false })))}
-                  className="inline-flex items-center gap-1 font-semibold text-brand hover:underline"
+                  className="press h-7 px-2.5 rounded-full glass-btn-soft inline-flex items-center gap-1 font-semibold transition"
                 >
                   <RotateCcw size={12} /> Restore removed ({removedCount})
                 </button>

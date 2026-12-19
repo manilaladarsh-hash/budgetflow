@@ -2,7 +2,7 @@ import { memo, useCallback, useDeferredValue, useEffect, useMemo, useRef, useSta
 import { Search, X, SlidersHorizontal, Download, Receipt, Upload } from 'lucide-react';
 import { useStoreDay, useStoreState } from '../state/store.jsx';
 import { useNav } from '../state/nav.js';
-import { localDayKey, relativeDayLabel, dateFromDayKey } from '../lib/dates.js';
+import { localDayKey, relativeDayLabel, dateFromDayKey, addDays, startOfWeekSunday, shiftMonth, daysInMonth } from '../lib/dates.js';
 import { downloadFile } from '../lib/backup.js';
 import { wasmQueryActivity, wasmExportFilteredCsv } from '../lib/wasm.js';
 import { Card, Chip, EmptyState, Sheet, Button, Field, TextInput, Segmented, IconButton, cx } from '../ui/primitives.jsx';
@@ -26,11 +26,11 @@ const DayGroup = memo(function DayGroup({ group, index, catMap, money, onSelect 
           </span>
         )}
       </div>
-      <Card className="divide-y divide-[var(--border)] overflow-hidden">
+      <div className="glass-tile rounded-[26px] divide-y divide-[var(--glass-divider)] overflow-hidden">
         {group.items.map((t, i) => (
           <TxRow key={t.id} tx={t} category={catMap.get(t.categoryId) || null} money={money} onSelect={onSelect} className={i >= 12 ? 'cv-row' : undefined} />
         ))}
-      </Card>
+      </div>
     </section>
   );
 });
@@ -45,7 +45,16 @@ export default function Activity() {
   const catMap = useCategoryMap();
   const [query, setQuery] = useState('');
   const deferredQuery = useDeferredValue(query);
-  const [filters, setFilters] = useState(emptyFilters);
+  const [filters, setFilters] = useState(() => {
+    try {
+      const catId = sessionStorage.getItem('activity_category_id');
+      if (catId) {
+        sessionStorage.removeItem('activity_category_id');
+        return { ...emptyFilters, categoryId: catId };
+      }
+    } catch { /* ignore */ }
+    return emptyFilters;
+  });
   const [filterOpen, setFilterOpen] = useState(false);
   const [limit, setLimit] = useState(PAGE);
   const searchRef = useRef(null);
@@ -59,9 +68,25 @@ export default function Activity() {
         }
       } catch { /* ignore */ }
     };
+    const tryCategoryFilter = () => {
+      try {
+        const catId = sessionStorage.getItem('activity_category_id');
+        if (catId) {
+          sessionStorage.removeItem('activity_category_id');
+          setFilters({ ...emptyFilters, categoryId: catId });
+          setQuery('');
+          setLimit(PAGE);
+        }
+      } catch { /* ignore */ }
+    };
     tryFocus();
+    tryCategoryFilter();
     window.addEventListener('budgetflow:focus-search', tryFocus);
-    return () => window.removeEventListener('budgetflow:focus-search', tryFocus);
+    window.addEventListener('budgetflow:activity-filter', tryCategoryFilter);
+    return () => {
+      window.removeEventListener('budgetflow:focus-search', tryFocus);
+      window.removeEventListener('budgetflow:activity-filter', tryCategoryFilter);
+    };
   }, []);
 
   // Single-pass Rust/WASM query: filter + search + totals + paginated day grouping + accounts.
@@ -85,7 +110,7 @@ export default function Activity() {
     <div className="space-y-4 pt-2">
       <div className="flex gap-2">
         <div className="relative flex-1">
-          <Search size={18} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-subtle pointer-events-none" />
+          <Search size={18} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-subtle pointer-events-none z-[1]" />
           <input
             ref={searchRef}
             type="search"
@@ -94,21 +119,21 @@ export default function Activity() {
             onKeyDown={(e) => { if (e.key === 'Escape' && query) { e.stopPropagation(); setQuery(''); } }}
             placeholder="Search notes, budgets…"
             aria-label="Search activity"
-            className={cx('w-full h-11 pl-10 rounded-2xl bg-surface border border-line outline-none focus:border-brand text-ink placeholder:text-subtle', query ? 'pr-10' : 'pr-3.5')}
+            className={cx('w-full h-11 pl-10 rounded-2xl glass-input text-ink placeholder:text-subtle transition', query ? 'pr-10' : 'pr-3.5')}
           />
           {query && (
-            <button type="button" aria-label="Clear search" onClick={() => setQuery('')} className="absolute right-1.5 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full inline-flex items-center justify-center text-subtle hover:text-ink"><X size={16} /></button>
+            <button type="button" aria-label="Clear search" onClick={() => setQuery('')} className="press absolute right-1.5 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full inline-flex items-center justify-center glass-btn-ghost"><X size={16} /></button>
           )}
         </div>
         <IconButton label="Filters" variant="secondary" onClick={() => setFilterOpen(true)} className="rounded-2xl relative">
           <SlidersHorizontal size={18} />
-          {activeCount > 0 && <span className="absolute -top-1 -right-1 min-w-5 h-5 px-1 rounded-full bg-brand text-brand-fg text-[11px] font-semibold inline-flex items-center justify-center">{activeCount}</span>}
+          {activeCount > 0 && <span className="absolute -top-1 -right-1 min-w-5 h-5 px-1 rounded-full bg-brand-grad text-[11px] font-semibold inline-flex items-center justify-center">{activeCount}</span>}
         </IconButton>
         <IconButton label="Import statements" variant="secondary" onClick={() => nav.go('import')} onPointerEnter={() => nav.prefetch?.('import')} className="rounded-2xl"><Upload size={18} /></IconButton>
         <span className="hidden sm:inline-flex"><IconButton label="Export as CSV" variant="secondary" onClick={exportCsv} className="rounded-2xl"><Download size={18} /></IconButton></span>
       </div>
 
-      <div className="flex gap-2 overflow-x-auto no-scrollbar -mx-4 px-4">
+      <div className="flex gap-2 overflow-x-auto no-scrollbar -mx-4 px-4 py-1">
         {[['all', 'All'], ['expense', 'Expenses'], ['income', 'Income'], ['transfer', 'Transfers']].map(([v, l]) => (
           <Chip key={v} active={filters.type === v} onClick={() => setFilters((f) => ({ ...f, type: v }))}>{l}</Chip>
         ))}
@@ -120,22 +145,22 @@ export default function Activity() {
         {filters.tags.map((tag) => <Chip key={tag} active onClick={() => setFilters((f) => ({ ...f, tags: f.tags.filter((t) => t !== tag) }))}>#{tag} <X size={14} /></Chip>)}
         {(filters.from || filters.to) && <Chip active onClick={() => setFilters((f) => ({ ...f, from: '', to: '' }))}>{filters.from || '…'} → {filters.to || '…'} <X size={14} /></Chip>}
         {hasQueryOrFilters && (
-          <button type="button" onClick={clearAll} className="h-9 px-3 rounded-full text-xs font-semibold text-brand hover:bg-brand-soft transition whitespace-nowrap shrink-0">
+          <button type="button" onClick={clearAll} className="press h-9 px-3.5 rounded-full glass-btn-soft text-xs font-semibold transition whitespace-nowrap shrink-0">
             Clear filters
           </button>
         )}
       </div>
 
       <div className="grid grid-cols-3 gap-2">
-        <div className="rounded-2xl bg-surface border border-line px-3.5 py-2.5 contain-card">
+        <div className="rounded-2xl glass-tile px-3.5 py-2.5">
           <p className="text-xs text-muted">Entries</p>
           <p className="font-semibold tabular">
             {totalCount}
             {hasQueryOrFilters && totalAll > totalCount && <span className="text-xs font-normal text-subtle"> of {totalAll}</span>}
           </p>
         </div>
-        <div className="rounded-2xl bg-surface border border-line px-3.5 py-2.5 contain-card"><p className="text-xs text-muted">Spent</p><p className="font-semibold tabular truncate">{money(Math.round(spent))}</p></div>
-        <div className="rounded-2xl bg-surface border border-line px-3.5 py-2.5 contain-card"><p className="text-xs text-muted">Income</p><p className="font-semibold tabular text-accent-strong truncate">{money(Math.round(income))}</p></div>
+        <div className="rounded-2xl glass-tile px-3.5 py-2.5"><p className="text-xs text-muted">Spent</p><p className="font-semibold tabular truncate">{money(Math.round(spent))}</p></div>
+        <div className="rounded-2xl glass-tile px-3.5 py-2.5"><p className="text-xs text-muted">Income</p><p className="font-semibold tabular text-accent-strong truncate">{money(Math.round(income))}</p></div>
       </div>
 
       {groups.length === 0 ? (
@@ -158,14 +183,29 @@ export default function Activity() {
       )}
 
       {filterOpen && (
-        <FilterSheet open={filterOpen} onClose={closeFilter} filters={filters} setFilters={setFilters} categories={categories} tags={state.tags} accounts={accounts} onExport={exportCsv} />
+        <FilterSheet open={filterOpen} onClose={closeFilter} filters={filters} setFilters={setFilters} categories={categories} tags={state.tags} accounts={accounts} dayDate={dayDate} onExport={exportCsv} />
       )}
     </div>
   );
 }
 
-function FilterSheet({ open, onClose, filters, setFilters, categories, tags, accounts, onExport }) {
+function FilterSheet({ open, onClose, filters, setFilters, categories, tags, accounts, dayDate, onExport }) {
   const set = (patch) => setFilters((f) => ({ ...f, ...patch }));
+  const datePresets = useMemo(() => {
+    const todayKey = localDayKey(dayDate);
+    const weekStart = localDayKey(startOfWeekSunday(dayDate));
+    const monthStart = localDayKey(new Date(dayDate.getFullYear(), dayDate.getMonth(), 1, 12));
+    const last30 = localDayKey(addDays(dayDate, -29));
+    const prevMonth = shiftMonth(dayDate, -1);
+    const prevStart = localDayKey(new Date(prevMonth.getFullYear(), prevMonth.getMonth(), 1, 12));
+    const prevEnd = localDayKey(new Date(prevMonth.getFullYear(), prevMonth.getMonth(), daysInMonth(prevMonth), 12));
+    return [
+      { label: 'This week', from: weekStart, to: todayKey },
+      { label: 'This month', from: monthStart, to: todayKey },
+      { label: 'Last 30d', from: last30, to: todayKey },
+      { label: 'Last month', from: prevStart, to: prevEnd }
+    ];
+  }, [dayDate]);
   return (
     <Sheet
       open={open}
@@ -184,13 +224,29 @@ function FilterSheet({ open, onClose, filters, setFilters, categories, tags, acc
         <div>
           <div className="flex items-center justify-between mb-2">
             <p className="text-[13px] font-medium text-muted">Budget</p>
-            {filters.categoryId && <button type="button" className="text-sm text-brand h-8 px-2" onClick={() => set({ categoryId: '' })}>Any budget</button>}
+            {filters.categoryId && <button type="button" className="press h-7 px-2.5 rounded-full glass-btn-soft text-xs font-semibold transition" onClick={() => set({ categoryId: '' })}>Any budget</button>}
           </div>
           <CategoryPicker categories={categories} value={filters.categoryId} onChange={(categoryId) => set({ categoryId: categoryId === filters.categoryId ? '' : categoryId })} showBalance={false} />
         </div>
-        <div className="grid grid-cols-2 gap-3">
-          <Field label="From"><TextInput type="date" value={filters.from} onChange={(e) => set({ from: e.target.value })} /></Field>
-          <Field label="To"><TextInput type="date" value={filters.to} onChange={(e) => set({ to: e.target.value })} /></Field>
+        <div className="space-y-2.5">
+          <div className="flex items-center justify-between">
+            <p className="text-[13px] font-medium text-muted">Date range</p>
+            {(filters.from || filters.to) && <button type="button" className="press h-7 px-2.5 rounded-full glass-btn-soft text-xs font-semibold transition" onClick={() => set({ from: '', to: '' })}>Any time</button>}
+          </div>
+          <div className="flex flex-wrap gap-1.5">
+            {datePresets.map((p) => {
+              const active = filters.from === p.from && filters.to === p.to;
+              return (
+                <Chip key={p.label} active={active} onClick={() => set(active ? { from: '', to: '' } : { from: p.from, to: p.to })} className="h-8 px-3 text-xs">
+                  {p.label}
+                </Chip>
+              );
+            })}
+          </div>
+          <div className="grid grid-cols-2 gap-3">
+            <Field label="From"><TextInput type="date" value={filters.from} onChange={(e) => set({ from: e.target.value })} /></Field>
+            <Field label="To"><TextInput type="date" value={filters.to} onChange={(e) => set({ to: e.target.value })} /></Field>
+          </div>
         </div>
         {tags.length > 0 && (
           <div>

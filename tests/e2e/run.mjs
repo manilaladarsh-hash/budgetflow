@@ -593,6 +593,94 @@ await test('user-friendly charts, filters, plan presets & desktop shortcuts', as
   return page;
 });
 
+await test('user-friendly power flows: inline math, note autocomplete, multi-add, rebalance, undo edit, variable bill, wishlist log', async () => {
+  const page = await newPage({ seed: legacyStorage(), viewport: { width: 1280, height: 860 }, colorScheme: 'dark' });
+  await go(page, 'home');
+
+  // Keyboard ? opens Keyboard shortcuts reference sheet.
+  await page.keyboard.press('?');
+  await page.getByRole('dialog', { name: 'Keyboard shortcuts' }).waitFor();
+  await page.keyboard.press('Escape');
+  await page.waitForTimeout(150);
+
+  // Over-budget category offers 1-tap "Cover with Move" prefilled.
+  await page.getByRole('button', { name: /^Coffee: .*Open details/ }).click();
+  await dialog(page).getByRole('button', { name: 'Cover with Move' }).click();
+  await page.waitForTimeout(150);
+  const moveDlg = page.getByRole('dialog', { name: 'Move money' });
+  expect(await moveDlg.getByPlaceholder('0.00').inputValue() === '4', 'rebalance did not prefill $4');
+  await moveDlg.getByRole('button', { name: 'Move money' }).click();
+  await page.waitForTimeout(200);
+  expect(await balance(page, 'Coffee') === 0, `Coffee should be rebalanced to 0, got ${await balance(page, 'Coffee')}`);
+
+  // CategoryDetail "See all" jumps to Activity pre-filtered to that budget.
+  await page.getByRole('button', { name: /^Grocery: .*Open details/ }).click();
+  await dialog(page).getByRole('button', { name: 'See all' }).click();
+  await page.waitForTimeout(200);
+  expect(page.url().endsWith('#/activity'), 'See all did not navigate to Activity');
+  await page.getByRole('button', { name: 'Grocery', exact: true }).waitFor();
+
+  // Activity FilterSheet quick date preset ("This month").
+  await page.getByRole('button', { name: 'Filters', exact: true }).click();
+  await dialog(page).getByRole('button', { name: 'This month', exact: true }).click();
+  await dialog(page).getByRole('button', { name: 'Show results' }).click();
+  await page.waitForTimeout(150);
+  await page.getByRole('button', { name: 'Clear filters', exact: true }).click();
+
+  // Edit entry + Undo on "Entry updated" toast restores previous amount & balance.
+  await page.getByRole('button', { name: /Groceries/ }).click();
+  await dialog(page).getByLabel('Amount').fill('50');
+  await dialog(page).getByRole('button', { name: 'Save changes' }).click();
+  await page.waitForTimeout(200);
+  expect(await balance(page, 'Grocery') === 20, 'edit not applied before undo');
+  await page.getByRole('status').getByRole('button', { name: 'Undo' }).click();
+  await page.waitForTimeout(200);
+  expect(await balance(page, 'Grocery') === 31.5, 'undo on edit did not restore Grocery balance');
+
+  // AddSheet: inline math ("12.50 + 3.25"), note autocomplete ("cos" -> "Costco"), and Save & add another.
+  await page.getByRole('button', { name: 'New entry' }).click();
+  const addDlg = page.getByRole('dialog', { name: 'New expense' });
+  await addDlg.getByLabel('Amount', { exact: true }).fill('12.50 + 3.25');
+  await addDlg.getByRole('button', { name: /Apply calculated amount \$15\.75/ }).waitFor();
+  await addDlg.getByPlaceholder('e.g. Coffee').fill('cos');
+  await addDlg.getByRole('button', { name: 'Costco', exact: true }).click();
+  expect(await addDlg.getByPlaceholder('e.g. Coffee').inputValue() === 'Costco', 'note autocomplete did not fill Costco');
+  await addDlg.getByRole('button', { name: 'Save and add another' }).click();
+  await page.waitForTimeout(200);
+  expect(await addDlg.isVisible(), 'Save and add another closed the sheet');
+  expect(await addDlg.getByLabel('Amount', { exact: true }).inputValue() === '', 'Save and add another did not reset amount');
+  expect(await balance(page, 'Grocery') === 15.75, `inline math expense not applied (${await balance(page, 'Grocery')})`);
+  await page.keyboard.press('Escape');
+
+  // Plan: Goal deposit history, variable bill amount + inline budget log, Wishlist 1-tap Log expense.
+  await go(page, 'plan');
+  await page.getByRole('tab', { name: 'Goals' }).click();
+  await page.getByRole('button', { name: 'Deposit' }).click();
+  await dialog(page).getByRole('button', { name: '$50', exact: true }).click();
+  await dialog(page).getByRole('button', { name: 'Deposit', exact: true }).click();
+  await page.getByRole('button', { name: /History \(1\)/ }).click();
+  await page.getByText('+$50').waitFor();
+
+  await page.getByRole('tab', { name: 'Bills' }).click();
+  await page.getByRole('button', { name: 'Paid', exact: true }).first().click();
+  const payDlg = dialog(page);
+  await payDlg.getByLabel('Amount paid').fill('92');
+  await payDlg.getByRole('switch', { name: /Also log as an expense/ }).click();
+  await payDlg.getByRole('radio', { name: 'Phone' }).click();
+  await payDlg.getByRole('button', { name: 'Mark paid' }).click();
+  await page.waitForTimeout(200);
+  expect(await balance(page, 'Phone') === -27, `variable bill log failed (${await balance(page, 'Phone')})`);
+
+  await page.getByRole('tab', { name: 'Wishlist' }).click();
+  await page.getByRole('button', { name: 'Mark Headphones bought' }).click();
+  await page.getByRole('status').getByRole('button', { name: 'Log $120' }).click();
+  await page.waitForTimeout(150);
+  const wishAdd = page.getByRole('dialog', { name: 'New expense' });
+  expect(await wishAdd.getByLabel('Amount', { exact: true }).inputValue() === '120', 'wishlist log did not prefill price');
+  expect(await wishAdd.getByPlaceholder('e.g. Coffee').inputValue() === 'Headphones', 'wishlist log did not prefill name');
+  return page;
+});
+
 // Cloud sync round-trip against the real Firebase project (opt-in, creates
 // one anonymous user): E2E_CLOUD=1 npm run e2e
 if (process.env.E2E_CLOUD) {

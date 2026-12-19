@@ -46,6 +46,9 @@ export default function Settings() {
   const [keyDraft, setKeyDraft] = useState(state.prefs.geminiKey);
   const [tagDraft, setTagDraft] = useState('');
   const [limits, setLimits] = useState({ daily: state.prefs.dailyLimit ? String(state.prefs.dailyLimit) : '', alert: state.prefs.alertThreshold ? String(state.prefs.alertThreshold) : '' });
+  const [lastBackup, setLastBackup] = useState(() => {
+    try { return localStorage.getItem('bf_last_backup') || ''; } catch { return ''; }
+  });
   const fileRef = useRef(null);
 
   const limitsDirty = limits.daily.trim() !== (state.prefs.dailyLimit ? String(state.prefs.dailyLimit) : '')
@@ -69,7 +72,10 @@ export default function Settings() {
   };
 
   const backup = () => {
-    downloadFile(`budgetflow-backup-${localDayKey()}.json`, JSON.stringify(createBackup(state), null, 2), 'application/json');
+    const day = localDayKey();
+    downloadFile(`budgetflow-backup-${day}.json`, JSON.stringify(createBackup(state), null, 2), 'application/json');
+    setLastBackup(day);
+    try { localStorage.setItem('bf_last_backup', day); } catch { /* ignore */ }
     notify('Backup downloaded');
   };
 
@@ -110,13 +116,13 @@ export default function Settings() {
 
   return (
     <div className="space-y-7 pt-2">
-      <nav aria-label="Settings sections" className="flex gap-2 overflow-x-auto no-scrollbar -mx-4 px-4 pb-0.5">
+      <nav aria-label="Settings sections" className="flex gap-2 overflow-x-auto no-scrollbar -mx-4 px-4 py-1">
         {QUICK_JUMPS.map(([id, label]) => (
           <button
             key={id}
             type="button"
             onClick={() => jumpTo(id)}
-            className="h-8 px-3 rounded-full bg-surface border border-line text-xs font-semibold text-muted hover:text-ink hover:border-line-strong transition whitespace-nowrap shrink-0"
+            className="press h-8 px-3.5 rounded-full glass-pill text-xs font-semibold text-muted hover:text-ink transition whitespace-nowrap shrink-0"
           >
             {label}
           </button>
@@ -158,9 +164,9 @@ export default function Settings() {
 
       <section id="categories" className="scroll-mt-20 contain-card">
         <SectionHeader title="Budgets" action={<Button size="sm" variant="soft" onClick={() => setEditing(null)} onPointerEnter={loadCategoryEditor}><Plus size={16} /> New</Button>} />
-        <Card className="divide-y divide-[var(--border)] overflow-hidden">
+        <Card className="divide-y divide-[var(--glass-divider)] overflow-hidden">
           {categories.map((c, i) => (
-            <div key={c.id} className={cx('flex items-center gap-1.5 pl-4 pr-2 py-2.5 min-h-[60px]', i >= 12 && 'cv-row')}>
+            <div key={c.id} className={cx('flex items-center gap-1.5 pl-4 pr-2 py-2.5 min-h-[60px] hover:bg-[var(--glass-hover)] transition', i >= 12 && 'cv-row')}>
               <CategoryBadge category={c} size={36} iconSize={18} />
               <button type="button" onClick={() => setEditing(c)} onPointerEnter={loadCategoryEditor} className="flex-1 min-w-0 text-left px-1.5">
                 <span className="flex items-center gap-1.5 min-w-0">
@@ -205,9 +211,9 @@ export default function Settings() {
         <Card className="p-4">
           <div className="flex flex-wrap gap-2">
             {state.tags.map((t) => (
-              <span key={t} className="inline-flex items-center h-9 pl-3.5 pr-1 rounded-full border border-line text-sm text-muted">
+              <span key={t} className="inline-flex items-center h-9 pl-3.5 pr-1 rounded-full glass-chip text-sm font-medium text-ink">
                 #{t}
-                <button type="button" aria-label={`Remove tag ${t}`} onClick={() => actions.setTags(state.tags.filter((x) => x !== t))} className="w-7 h-7 ml-0.5 rounded-full inline-flex items-center justify-center hover:text-danger"><X size={14} /></button>
+                <button type="button" aria-label={`Remove tag ${t}`} onClick={() => actions.setTags(state.tags.filter((x) => x !== t))} className="press w-7 h-7 ml-0.5 rounded-full inline-flex items-center justify-center text-muted hover:text-danger hover:bg-danger-soft transition"><X size={14} /></button>
               </span>
             ))}
           </div>
@@ -226,7 +232,7 @@ export default function Settings() {
             <div className="flex gap-2">
               <div className="relative flex-1">
                 <TextInput type={showKey ? 'text' : 'password'} value={keyDraft} onChange={(e) => setKeyDraft(e.target.value)} placeholder="Paste your key" autoComplete="off" spellCheck={false} className="pr-11" />
-                <button type="button" aria-label={showKey ? 'Hide key' : 'Show key'} onClick={() => setShowKey((s) => !s)} className="absolute right-1.5 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full inline-flex items-center justify-center text-subtle hover:text-ink">{showKey ? <EyeOff size={17} /> : <Eye size={17} />}</button>
+                <button type="button" aria-label={showKey ? 'Hide key' : 'Show key'} onClick={() => setShowKey((s) => !s)} className="press absolute right-1.5 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full inline-flex items-center justify-center glass-btn-ghost">{showKey ? <EyeOff size={17} /> : <Eye size={17} />}</button>
               </div>
               <Button variant="secondary" onClick={() => { actions.setPrefs({ geminiKey: keyDraft.trim() }); notify(keyDraft.trim() ? 'Key saved' : 'Key removed'); }} disabled={keyDraft.trim() === state.prefs.geminiKey}>Save</Button>
             </div>
@@ -238,9 +244,15 @@ export default function Settings() {
               {GEMINI_MODELS.map((m) => {
                 const active = state.prefs.aiModel === m.id;
                 return (
-                  <button key={m.id} type="button" role="radio" aria-checked={active} onClick={() => actions.setPrefs({ aiModel: m.id })}
-                    className={cx('flex items-center justify-between h-12 px-4 rounded-2xl border text-left transition', active ? 'border-brand bg-brand-soft' : 'border-line bg-surface hover:bg-surface-2')}>
-                    <span className="text-[15px] font-medium">{m.label}</span>
+                  <button
+                    key={m.id}
+                    type="button"
+                    role="radio"
+                    aria-checked={active}
+                    onClick={() => actions.setPrefs({ aiModel: m.id })}
+                    className={cx('press flex items-center justify-between h-12 px-4 rounded-2xl text-left transition', active ? 'glass-tile-active' : 'glass-tile')}
+                  >
+                    <span className={cx('text-[15px] font-medium', active ? 'text-brand-strong' : 'text-ink')}>{m.label}</span>
                     <span className="text-xs text-muted">{m.note}</span>
                   </button>
                 );
@@ -271,6 +283,7 @@ export default function Settings() {
             <Button variant="secondary" onClick={() => downloadFile(`budgetflow-${localDayKey()}.csv`, transactionsToCsv(state.transactions), 'text/csv;charset=utf-8')}><FileSpreadsheet size={17} /> Export CSV</Button>
             <Button variant="secondary" onClick={() => window.print()}><Printer size={17} /> Print</Button>
           </div>
+          {lastBackup && <p className="text-xs text-subtle">Last local backup: {lastBackup === localDayKey() ? 'Today' : lastBackup}</p>}
           <input ref={fileRef} type="file" accept="application/json,.json" hidden onChange={restore} />
         </Card>
       </section>

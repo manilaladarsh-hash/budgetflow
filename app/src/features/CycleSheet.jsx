@@ -16,7 +16,7 @@ export default function CycleSheet({ open, onClose }) {
 
   return (
     <Sheet open={open} onClose={onClose} title={`Cycle ${state.weeksTracked}`}>
-      <div className="rounded-2xl bg-surface-2 border border-line p-4">
+      <div className="rounded-2xl glass-tile p-4">
         <div className="flex items-baseline justify-between">
           <span className="text-sm text-muted">Renews in</span>
           <span className="text-2xl font-semibold tabular">{formatCountdown(end - now)}</span>
@@ -32,7 +32,7 @@ export default function CycleSheet({ open, onClose }) {
         Monthly budgets refill on the first cycle of a new month. Repeating entries are added automatically.
       </p>
       <p className="text-[13px] font-semibold uppercase tracking-wide text-subtle mt-6 mb-2">At the next renewal</p>
-      <div className="-mx-5 divide-y divide-[var(--border)]">
+      <div className="-mx-5 divide-y divide-[var(--glass-divider)]">
         {preview.map((c) => (
           <div key={c.id} className="flex items-center gap-3 px-5 py-3">
             <CategoryBadge category={c} size={36} iconSize={18} />

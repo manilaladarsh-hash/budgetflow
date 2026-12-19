@@ -121,7 +121,7 @@ export default function Insights() {
 
   return (
     <div className="space-y-7 pt-1 stagger">
-      <div className="flex items-center justify-between gap-2 bg-surface border border-line shadow-card rounded-full p-1.5">
+      <div className="flex items-center justify-between gap-2 glass-pill rounded-full p-1.5">
         <IconButton label="Previous month" variant="secondary" size={40} onClick={() => setMonth((m) => shiftMonth(m, -1))}><ChevronLeft size={20} /></IconButton>
         <div className="flex items-center gap-2 min-w-0">
           <p className="font-display text-base font-bold truncate">{monthLabel}</p>
@@ -129,7 +129,7 @@ export default function Insights() {
             <button
               type="button"
               onClick={() => setMonth(new Date(todayDate.getFullYear(), todayDate.getMonth(), 1, 12))}
-              className="h-7 px-2.5 rounded-full bg-brand-soft text-brand-strong text-xs font-semibold shrink-0 hover:brightness-95 transition"
+              className="press h-7 px-3 rounded-full glass-btn-soft text-xs font-semibold shrink-0 transition"
             >
               This month
             </button>
@@ -184,15 +184,15 @@ export default function Insights() {
               <ul className="mt-3 -mx-2">
                 {rows.slice(0, 10).map((r) => (
                   <li key={r.id}>
-                    <button type="button" onClick={() => setDrill(r)} className="press w-full flex items-center gap-3 px-2 py-2.5 rounded-2xl hover:bg-surface-2 text-left" aria-label={`${r.name}: ${money(Math.round(r.amount))}, ${Math.round(r.percentage)}%. Show entries`}>
-                      <span className="w-10 h-10 rounded-[14px] flex items-center justify-center shrink-0" style={{ background: `color-mix(in srgb, ${r.tint} 15%, transparent)`, color: r.tint }}><CatIcon name={r.icon} size={18} /></span>
+                    <button type="button" onClick={() => setDrill(r)} className="press w-full flex items-center gap-3 px-2 py-2.5 rounded-2xl hover:bg-[var(--glass-hover)] transition text-left" aria-label={`${r.name}: ${money(Math.round(r.amount))}, ${Math.round(r.percentage)}%. Show entries`}>
+                      <span className="w-10 h-10 rounded-[14px] flex items-center justify-center shrink-0" style={{ background: `color-mix(in srgb, ${r.tint} 15%, transparent)`, color: r.tint, boxShadow: 'var(--glass-icon-rim)' }}><CatIcon name={r.icon} size={18} /></span>
                       <span className="flex-1 min-w-0">
                         <span className="flex items-baseline justify-between gap-2">
                           <span className="text-[15px] font-semibold truncate">{r.name}</span>
                           <span className="num text-[15px] font-bold shrink-0">{money(Math.round(r.amount))}</span>
                         </span>
                         <span className="flex items-center gap-2 mt-1.5">
-                          <span className="flex-1 h-1.5 rounded-full bg-surface-3 overflow-hidden"><span className="block h-full rounded-full anim-grow" style={{ width: `${Math.max(2, r.percentage)}%`, background: r.tint }} /></span>
+                          <span className="flex-1 h-1.5 rounded-full bg-[var(--glass-track)] overflow-hidden"><span className="block h-full rounded-full anim-grow" style={{ width: `${Math.max(2, r.percentage)}%`, background: r.tint }} /></span>
                           <span className="text-xs text-muted tabular w-16 text-right">{Math.round(r.percentage)}% · {r.count}</span>
                         </span>
                       </span>
@@ -220,8 +220,8 @@ export default function Insights() {
               const Icon = n.tone === 'good' ? CircleCheck : n.tone === 'bad' ? TriangleAlert : n.tone === 'warn' ? TrendingUp : Info;
               const color = { good: 'var(--accent)', bad: 'var(--danger)', warn: 'var(--warn)', info: 'var(--brand)' }[n.tone];
               return (
-                <div key={i} className="flex items-start gap-3 bg-surface border border-line shadow-card rounded-[22px] px-4 py-3.5">
-                  <span className="w-9 h-9 rounded-[12px] inline-flex items-center justify-center shrink-0" style={{ background: `color-mix(in srgb, ${color} 14%, transparent)`, color }}><Icon size={18} /></span>
+                <div key={i} className="flex items-start gap-3 glass-card rounded-[22px] px-4 py-3.5">
+                  <span className="w-9 h-9 rounded-[12px] inline-flex items-center justify-center shrink-0" style={{ background: `color-mix(in srgb, ${color} 15%, transparent)`, color, boxShadow: 'var(--glass-icon-rim)' }}><Icon size={18} /></span>
                   <p className="text-[15px] text-ink leading-snug pt-1.5">{n.text}{n.amount !== undefined && <> <b className="font-bold tabular">{money(Math.round(n.amount))}</b>.</>}</p>
                 </div>
               );
@@ -243,15 +243,15 @@ export default function Insights() {
                     <span className="flex items-center gap-2 tabular">
                       <span className="num font-bold">{money(Math.round(r.current))}</span>
                       {r.change !== null && (
-                        <span className={cx('text-xs font-semibold inline-flex items-center gap-0.5 h-6 px-1.5 rounded-full', r.change > 0 ? 'text-danger bg-danger-soft' : 'text-accent-strong bg-accent-soft')}>
+                        <span className={cx('text-xs font-semibold inline-flex items-center gap-0.5 h-6 px-2 rounded-full', r.change > 0 ? 'glass-badge-bad' : 'glass-badge-good')}>
                           {r.change > 0 ? <TrendingUp size={12} /> : <TrendingDown size={12} />}{Math.abs(Math.round(r.change))}%
                         </span>
                       )}
                     </span>
                   </div>
                   <div className="mt-2 space-y-1">
-                    <div className="h-2 rounded-full anim-grow" style={{ width: `${(r.current / max) * 100}%`, minWidth: r.current ? 4 : 0, background: tintFor(r) }} />
-                    <div className="h-2 rounded-full bg-surface-3" style={{ width: `${(r.previous / max) * 100}%`, minWidth: r.previous ? 4 : 0 }} />
+                    <div className="h-2 rounded-full anim-grow shadow-[inset_0_1px_0_rgba(255,255,255,0.35)]" style={{ width: `${(r.current / max) * 100}%`, minWidth: r.current ? 4 : 0, background: tintFor(r) }} />
+                    <div className="h-2 rounded-full bg-[var(--glass-handle)]" style={{ width: `${(r.previous / max) * 100}%`, minWidth: r.previous ? 4 : 0 }} />
                   </div>
                 </div>
               );
@@ -273,21 +273,21 @@ export default function Insights() {
           type="button"
           onClick={() => nav.go(state.prefs.geminiKey ? 'assistant' : 'settings')}
           onPointerEnter={() => nav.prefetch?.(state.prefs.geminiKey ? 'assistant' : 'settings')}
-          className="press w-full text-left bg-surface border border-line shadow-card rounded-[26px] p-5 flex items-center gap-4"
+          className="press w-full text-left glass-card rounded-[26px] p-5 flex items-center gap-4 hover:brightness-[1.02] transition"
         >
-          <span className="w-12 h-12 rounded-[16px] bg-brand-grad shadow-brand flex items-center justify-center shrink-0"><Sparkles size={22} /></span>
+          <span className="w-12 h-12 rounded-[16px] bg-brand-grad flex items-center justify-center shrink-0"><Sparkles size={22} /></span>
           <span className="flex-1 min-w-0">
-            <span className="block font-display font-bold">Ask about your spending</span>
+            <span className="block font-display font-bold text-ink">Ask about your spending</span>
             <span className="block text-sm text-muted">{state.prefs.geminiKey ? 'Chat, monthly report card and budget tune-up.' : 'Optional: add a Gemini key in Settings.'}</span>
           </span>
-          <span className="text-sm font-semibold text-brand inline-flex items-center">{state.prefs.geminiKey ? 'Open' : 'Set up'}<ChevronRight size={16} /></span>
+          <span className="h-8 px-3 rounded-full glass-btn-soft text-xs font-semibold inline-flex items-center gap-0.5 shrink-0">{state.prefs.geminiKey ? 'Open' : 'Set up'}<ChevronRight size={15} /></span>
         </button>
       </section>
 
       {(history.length > 1 || state.cycleHistory.length > 0) && (
         <section className="contain-card">
           <SectionHeader title="History" />
-          <Card className="divide-y divide-[var(--border)]">
+          <Card className="divide-y divide-[var(--glass-divider)]">
             {history.map((h) => (
               <div key={h.key} className="px-4 py-3">
                 <div className="flex justify-between text-[15px]"><span className="font-medium">{formatMonth(h.month)}</span><span className="num font-bold">{money(Math.round(h.total))}</span></div>
@@ -307,7 +307,7 @@ export default function Insights() {
       {drill && (
         <Sheet open onClose={() => setDrill(null)} title={drill.name}>
           <div className="flex items-center gap-3 mb-3">
-            <span className="w-12 h-12 rounded-[16px] flex items-center justify-center" style={{ background: `color-mix(in srgb, ${drill.tint} 15%, transparent)`, color: drill.tint }}>
+            <span className="w-12 h-12 rounded-[16px] flex items-center justify-center" style={{ background: `color-mix(in srgb, ${drill.tint} 15%, transparent)`, color: drill.tint, boxShadow: 'var(--glass-icon-rim)' }}>
               {drill.isDay ? <Calendar size={22} /> : <CatIcon name={drill.icon} size={22} />}
             </span>
             <div>
@@ -315,7 +315,7 @@ export default function Insights() {
               <p className="text-sm text-muted">{drillEntries.length} {drillEntries.length === 1 ? 'entry' : 'entries'} · {Math.round(drill.percentage)}% of {monthLabel}</p>
             </div>
           </div>
-          <div className="-mx-5 divide-y divide-[var(--border)]">
+          <div className="-mx-5 divide-y divide-[var(--glass-divider)]">
             {drillEntries.map((t) => (
               <TxRow key={t.id} tx={t} category={catMap.get(t.categoryId) || null} money={money} showDate onSelect={openDrillTx} />
             ))}
@@ -360,7 +360,7 @@ const Bars = memo(function Bars({ series, money }) {
               {' · '}
               <b className="text-ink tabular font-semibold">{money(picked.total)}</b>
             </span>
-            <button type="button" onClick={() => setSelected(null)} className="text-brand font-semibold shrink-0 hover:underline">Reset</button>
+            <button type="button" onClick={() => setSelected(null)} className="press h-6 px-2.5 rounded-full glass-btn-soft text-xs font-semibold shrink-0 transition">Reset</button>
           </>
         ) : (
           <>
@@ -387,7 +387,7 @@ const Bars = memo(function Bars({ series, money }) {
                 className="flex-1 h-full flex items-end rounded-md focus-visible:outline-offset-1"
               >
                 <span
-                  className={cx('block w-full rounded-md transition-opacity duration-200', dimmed && 'opacity-35')}
+                  className={cx('block w-full rounded-md transition-opacity duration-200 shadow-[inset_0_1px_0_rgba(255,255,255,0.3)]', dimmed && 'opacity-35')}
                   style={{
                     height: `${d.total > 0 ? Math.max(5, (d.total / top) * 100) : 2}%`,
                     background: d.total > avg && avg > 0 ? 'var(--danger)' : i === days.length - 1 ? 'var(--brand)' : 'color-mix(in srgb, var(--brand) 44%, transparent)'
@@ -425,22 +425,23 @@ const Heatmap = memo(function Heatmap({ heat, money, todayKey, onSelectDay }) {
           const isToday = cell.key === todayKey;
           const active = selected === cell.key;
           const hasSpend = cell.total > 0;
-          const baseStyle = {
-            background: hasSpend ? `color-mix(in srgb, var(--brand) ${Math.round(18 + ratio * 72)}%, var(--surface-2))` : 'var(--surface-2)',
-            color: ratio > 0.55 ? '#fff' : 'var(--muted)'
-          };
           if (!hasSpend) {
             return (
               <span
                 key={cell.key}
-                className={cx('aspect-square rounded-lg flex items-center justify-center text-[11px] tabular', isToday && 'ring-1.5 ring-brand')}
+                className={cx('aspect-square rounded-xl glass-well flex items-center justify-center text-[11px] text-subtle tabular', isToday && 'ring-1.5 ring-brand')}
                 title={`${cell.key}: ${money(0)}`}
-                style={baseStyle}
               >
                 {cell.day}
               </span>
             );
           }
+          const spendStyle = {
+            backgroundColor: `color-mix(in srgb, var(--brand) ${Math.round(22 + ratio * 74)}%, transparent)`,
+            color: ratio > 0.5 ? '#ffffff' : 'var(--brand-strong)',
+            borderColor: `color-mix(in srgb, var(--brand) ${Math.round(24 + ratio * 40)}%, transparent)`,
+            textShadow: ratio > 0.5 ? '0 1px 1px rgba(10, 28, 84, 0.28)' : undefined
+          };
           return (
             <button
               key={cell.key}
@@ -449,8 +450,8 @@ const Heatmap = memo(function Heatmap({ heat, money, todayKey, onSelectDay }) {
               aria-pressed={active}
               aria-label={`${cell.key}: ${money(cell.total)}`}
               title={`${cell.key}: ${money(cell.total)}`}
-              className={cx('press aspect-square rounded-lg flex items-center justify-center text-[11px] font-medium tabular transition', isToday && 'ring-1.5 ring-brand', active && 'ring-2 ring-ink')}
-              style={baseStyle}
+              className={cx('press aspect-square rounded-xl glass-squircle flex items-center justify-center text-[11px] font-semibold tabular hover:brightness-105 transition', isToday && 'ring-1.5 ring-brand', active && 'ring-2 ring-ink')}
+              style={spendStyle}
             >
               {cell.day}
             </button>
@@ -465,7 +466,7 @@ const Heatmap = memo(function Heatmap({ heat, money, todayKey, onSelectDay }) {
               {' · '}
               <b className="text-ink tabular font-semibold">{money(picked.total)}</b>
             </span>
-            <button type="button" onClick={() => onSelectDay(picked)} className="text-brand font-semibold shrink-0 hover:underline">
+            <button type="button" onClick={() => onSelectDay(picked)} className="press h-7 px-2.5 rounded-full glass-btn-soft text-xs font-semibold shrink-0 transition">
               See entries
             </button>
           </div>
@@ -474,7 +475,16 @@ const Heatmap = memo(function Heatmap({ heat, money, todayKey, onSelectDay }) {
         )}
         <div className="flex items-center gap-1.5 text-[11px] text-subtle shrink-0">
           Less
-          {HEATMAP_LEGEND.map((r) => <span key={r} className="w-3.5 h-3.5 rounded" style={{ background: r === 0 ? 'var(--surface-2)' : `color-mix(in srgb, var(--brand) ${Math.round(18 + r * 72)}%, var(--surface-2))` }} />)}
+          {HEATMAP_LEGEND.map((r) => (
+            <span
+              key={r}
+              className={cx('w-3.5 h-3.5 rounded-[5px]', r === 0 ? 'glass-well' : 'glass-squircle')}
+              style={r > 0 ? {
+                backgroundColor: `color-mix(in srgb, var(--brand) ${Math.round(22 + r * 74)}%, transparent)`,
+                borderColor: `color-mix(in srgb, var(--brand) ${Math.round(24 + r * 40)}%, transparent)`
+              } : undefined}
+            />
+          ))}
           More
         </div>
       </div>

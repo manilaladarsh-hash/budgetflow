@@ -4,9 +4,9 @@ import { useStoreActions, useStoreState } from '../state/store.jsx';
 import { useNav } from '../state/nav.js';
 import { useFeedback } from '../ui/feedback.jsx';
 import { parseAmount, roundMoney } from '../lib/money.js';
-import { localDayKey, isoForDay, formatDay, formatTime } from '../lib/dates.js';
+import { localDayKey, addDays, isoForDay, formatDay, formatTime } from '../lib/dates.js';
 import { txType, INCOME_CATEGORY, INCOME_ID } from '../lib/transactions.js';
-import { Sheet, Segmented, MoneyInput, TextInput, Chip, Button, Field } from '../ui/primitives.jsx';
+import { Sheet, Segmented, MoneyInput, TextInput, Chip, Button, Field, cx } from '../ui/primitives.jsx';
 import { CategoryPicker, useCategoryMap, useMoney, useSortedCategories } from './shared.jsx';
 
 const initForm = (tx) => (tx ? {
@@ -39,7 +39,9 @@ export default function TransactionSheet({ tx, onClose }) {
   if (!tx || !form) return null;
   const isTransfer = txType(tx) === 'transfer';
   const set = (patch) => { setForm((f) => ({ ...f, ...patch })); setError(''); };
-  const today = localDayKey(new Date());
+  const nowDate = new Date();
+  const today = localDayKey(nowDate);
+  const yesterday = localDayKey(addDays(nowDate, -1));
 
   const remove = () => {
     const removed = actions.deleteTransaction(tx.id);
@@ -65,6 +67,7 @@ export default function TransactionSheet({ tx, onClose }) {
       : catMap.get(form.categoryId);
     if (!Number.isFinite(amount) || amount <= 0) return setError('Enter an amount above zero.');
     if (!category) return setError('Choose a budget.');
+    const prevTx = { ...tx };
     const sameDay = localDayKey(tx.date) === form.day;
     actions.editTransaction({
       ...tx,
@@ -78,7 +81,7 @@ export default function TransactionSheet({ tx, onClose }) {
       tags: form.tags
     });
     onClose();
-    notify('Entry updated');
+    notify('Entry updated', { actionLabel: 'Undo', onAction: () => actions.editTransaction(prevTx) });
     return undefined;
   };
 
@@ -87,14 +90,19 @@ export default function TransactionSheet({ tx, onClose }) {
     const to = catMap.get(tx.toId);
     return (
       <Sheet open onClose={onClose} title="Transfer" footer={<Button variant="danger-soft" className="w-full" onClick={remove}><Trash2 size={18} /> Delete transfer</Button>}>
-        <div className="flex items-center gap-3 py-2">
-          <span className="w-12 h-12 rounded-2xl bg-info-soft text-info flex items-center justify-center"><ArrowLeftRight size={22} /></span>
+        <div className="flex items-center gap-3 rounded-2xl glass-tile p-3.5">
+          <span
+            className="w-12 h-12 rounded-2xl glass-squircle flex items-center justify-center shrink-0"
+            style={{ backgroundColor: 'var(--info-soft)', borderColor: 'color-mix(in srgb, var(--info) 30%, var(--glass-tile-border))', color: 'var(--info)' }}
+          >
+            <ArrowLeftRight size={22} />
+          </span>
           <div>
             <p className="text-2xl font-semibold tabular">{money(tx.amount)}</p>
             <p className="text-sm text-muted">{formatDay(tx.date)} · {formatTime(tx.date)}</p>
           </div>
         </div>
-        <p className="text-[15px] text-ink mt-2">{tx.description}</p>
+        <p className="text-[15px] text-ink mt-3">{tx.description}</p>
         {(from || to) ? (
           <p className="text-sm text-muted mt-2">Deleting moves the money back from {to?.name || 'the destination'} to {from?.name || 'the source'}.</p>
         ) : (
@@ -119,7 +127,7 @@ export default function TransactionSheet({ tx, onClose }) {
     >
       <form onSubmit={save} className="space-y-5">
         {(tx.source || tx.account) && (
-          <div className="flex flex-wrap items-center gap-2 text-xs text-muted rounded-2xl bg-surface-2 border border-line px-3.5 py-2">
+          <div className="flex flex-wrap items-center gap-2 text-xs text-muted rounded-2xl glass-tile px-3.5 py-2">
             <span>{tx.source === 'applepay' ? 'Logged via Apple Pay' : tx.source === 'import' ? 'Imported from statement' : 'Recorded entry'}</span>
             {tx.account && <span className="font-semibold text-ink">· {tx.account}</span>}
             {tx.affectsBalance === false && <span className="text-subtle">· History only</span>}
@@ -149,9 +157,21 @@ export default function TransactionSheet({ tx, onClose }) {
         <Field label="Note">
           <TextInput value={form.description} onChange={(e) => set({ description: e.target.value })} maxLength={80} />
         </Field>
-        <Field label="Date">
-          <TextInput type="date" value={form.day} max={today} onChange={(e) => set({ day: e.target.value || form.day })} />
-        </Field>
+        <div>
+          <p className="text-[13px] font-medium text-muted mb-2">Date</p>
+          <div className="flex gap-2 items-center">
+            <Chip active={form.day === today} onClick={() => set({ day: today })}>Today</Chip>
+            <Chip active={form.day === yesterday} onClick={() => set({ day: yesterday })}>Yesterday</Chip>
+            <input
+              type="date"
+              value={form.day}
+              max={today}
+              onChange={(e) => set({ day: e.target.value || form.day })}
+              aria-label="Date"
+              className={cx('flex-1 min-w-0 h-9 px-3 rounded-full glass-input text-sm text-ink transition', form.day !== today && form.day !== yesterday && 'border-accent')}
+            />
+          </div>
+        </div>
         <div>
           <p className="text-[13px] font-medium text-muted mb-2">Repeat each cycle</p>
           <Segmented ariaLabel="Repeat" size="sm" value={tx.recurringSourceId ? 'none' : form.recurring} onChange={(recurring) => set({ recurring })}

@@ -174,7 +174,7 @@ export default function Import() {
     return (
       <div className="space-y-5 pt-2">
         <Card className="p-6 text-center">
-          <span className="w-14 h-14 rounded-full bg-accent-soft text-accent-strong inline-flex items-center justify-center"><Check size={28} /></span>
+          <span className="w-14 h-14 rounded-full glass-badge-good inline-flex items-center justify-center"><Check size={28} /></span>
           <h2 className="text-xl font-semibold mt-3">Added {done.count} {done.count === 1 ? 'entry' : 'entries'}</h2>
           <p className="text-sm text-muted mt-1">
             {money(done.spend)} spent{done.credits ? ` · ${money(done.credits)} refunds/credits` : ''}
@@ -182,7 +182,7 @@ export default function Import() {
           </p>
           {done.historyOnly > 0 && <p className="text-xs text-subtle mt-2">{done.historyOnly} older {done.historyOnly === 1 ? 'entry was' : 'entries were'} added to history only, so current budgets weren't changed by them.</p>}
         </Card>
-        <Card className="divide-y divide-[var(--border)]">
+        <Card className="divide-y divide-[var(--glass-divider)]">
           {Object.entries(done.byBudget).sort((a, b) => b[1].spent - a[1].spent).map(([id, t]) => {
             const c = state.categories.find((x) => x.id === id);
             return (
@@ -207,18 +207,22 @@ export default function Import() {
   }
 
   return (
-    <div className="space-y-5 pt-2 pb-24">
-      <button type="button" onClick={() => nav.go('activity')} className="inline-flex items-center gap-1 text-sm font-medium text-muted h-9"><ArrowLeft size={16} /> Activity</button>
+    <div className="space-y-5 pt-2 pb-28">
+      <button type="button" onClick={() => nav.go('activity')} className="press inline-flex items-center gap-1.5 text-sm font-semibold text-muted hover:text-ink h-9 px-3.5 rounded-full glass-pill transition"><ArrowLeft size={16} /> Activity</button>
 
       {/* File picker */}
       <Card
-        className={cx('p-5 border-dashed border-2 transition', dragging ? 'border-brand bg-brand-soft' : 'border-line-strong')}
+        className={cx(
+          'p-5 border-dashed border-2 transition',
+          dragging ? 'border-brand ring-4 ring-brand/15' : 'border-line-strong'
+        )}
+        style={dragging ? { background: 'var(--glass-tile-active-bg)' } : undefined}
         onDragOver={(e) => { e.preventDefault(); setDragging(true); }}
         onDragLeave={() => setDragging(false)}
         onDrop={(e) => { e.preventDefault(); setDragging(false); addFiles(e.dataTransfer.files); }}
       >
         <div className="flex items-center gap-4">
-          <span className="w-12 h-12 rounded-2xl bg-brand-grad shadow-brand flex items-center justify-center shrink-0"><Upload size={22} /></span>
+          <span className="w-12 h-12 rounded-2xl bg-brand-grad flex items-center justify-center shrink-0"><Upload size={22} /></span>
           <div className="flex-1 min-w-0">
             <p className="font-semibold">{files.length ? 'Add more statements' : 'Import bank & card statements'}</p>
             <p className="text-sm text-muted">CSV, OFX, QFX or QBO from any bank. You can pick several files at once.</p>
@@ -240,7 +244,7 @@ export default function Import() {
           {!state.prefs.name && hasETransfers && <NamePrompt />}
           {budgetIdeas.length > 0 && <BudgetIdeas ideas={budgetIdeas} />}
 
-          <div className="grid grid-cols-4 gap-1.5 p-1 rounded-2xl bg-surface-2 border border-line" role="tablist" aria-label="Review groups">
+          <div className="grid grid-cols-4 gap-1.5 p-1.5 rounded-[22px] glass-well" role="tablist" aria-label="Review groups">
             {[['ready', 'Adding', groups.ready.length], ['needs', 'Need budget', groups.needs.length], ['income', 'Income', groups.income.length], ['skipped', 'Skipped', groups.skipped.length]].map(([id, label, n]) => (
               <button
                 key={id}
@@ -248,7 +252,7 @@ export default function Import() {
                 role="tab"
                 aria-selected={tab === id}
                 onClick={() => { setTab(id); setLimit(PAGE); }}
-                className={cx('rounded-xl py-2 px-1 text-center transition', tab === id ? 'bg-surface shadow-card text-ink' : 'text-muted')}
+                className={cx('press rounded-2xl py-2 px-1 text-center', tab === id ? 'glass-thumb text-ink' : 'border border-transparent text-muted hover:text-ink')}
               >
                 <span className={cx('block text-lg font-semibold tabular leading-tight', id === 'needs' && n > 0 && 'text-warn')}>{n}</span>
                 <span className="block text-[11px] font-medium">{label}</span>
@@ -267,14 +271,14 @@ export default function Import() {
             <button
               type="button"
               onClick={() => { setTab('needs'); setLimit(PAGE); }}
-              className="press w-full flex items-center justify-between gap-3 rounded-2xl bg-warn-soft px-4 py-3 text-left text-sm font-semibold text-warn"
+              className="press w-full flex items-center justify-between gap-3 rounded-2xl glass-badge-warn px-4 py-3 text-left text-sm font-semibold hover:brightness-105 transition"
             >
               <span>{groups.needs.length} {groups.needs.length === 1 ? 'entry still needs' : 'entries still need'} a budget</span>
               <span className="inline-flex items-center gap-0.5 shrink-0">Review <ChevronRight size={16} /></span>
             </button>
           )}
 
-          <Card className="divide-y divide-[var(--border)] overflow-hidden">
+          <Card className="divide-y divide-[var(--glass-divider)] overflow-hidden">
             {visible.length === 0 ? (
               <EmptyState icon={<ListChecks size={22} />} title="Nothing here" body={tab === 'needs' ? 'Every entry has a budget.' : undefined} />
             ) : visible.slice(0, limit).map((it, i) => (
@@ -296,8 +300,8 @@ export default function Import() {
 
       {usable.length > 0 && (
         <div className="fixed inset-x-0 lg:left-64 z-40 px-4 no-print bottom-[calc(env(safe-area-inset-bottom)+84px)] lg:bottom-6">
-          <div className="mx-auto max-w-[688px]">
-            <Button size="lg" className="w-full shadow-pop" onClick={confirm} disabled={!summary.included}>
+          <div className="mx-auto max-w-[688px] glass rounded-[32px] p-2 border border-line-strong">
+            <Button size="lg" className="w-full" onClick={confirm} disabled={!summary.included}>
               {summary.included ? `Add ${summary.included} ${summary.included === 1 ? 'entry' : 'entries'} · ${money(summary.spend)}` : 'Nothing selected'}
             </Button>
           </div>
@@ -367,7 +371,7 @@ function PasteCode({ onDone }) {
         <div className="mt-2 space-y-3">
           <p className="text-sm text-muted">Paste the whole link or code. Entries already in BudgetFlow are skipped.</p>
           <textarea value={code} onChange={(e) => setCode(e.target.value)} rows={4} aria-label="Import code" placeholder="https://…#/import?pack=…"
-            className="w-full px-4 py-3 rounded-2xl bg-surface-2 border border-line text-ink text-sm font-mono outline-none focus:border-brand resize-none" />
+            className="w-full px-4 py-3 rounded-2xl glass-input text-ink text-sm font-mono resize-none transition" />
           <Button className="w-full" onClick={run} loading={busy} disabled={!code.trim()}>Import</Button>
         </div>
       )}
@@ -406,7 +410,7 @@ function BudgetIdeas({ ideas }) {
     <Card className="p-4">
       <p className="font-medium">Add budgets for {total} unsorted entries?</p>
       <p className="text-sm text-muted mt-0.5">Amounts are based on what you spent in these statements. You can change them later.</p>
-      <div className="mt-3 divide-y divide-[var(--border)]">
+      <div className="mt-3 divide-y divide-[var(--glass-divider)]">
         {ideas.map((i) => (
           <label key={i.concept} className="flex items-center gap-3 py-2.5 cursor-pointer">
             <input type="checkbox" checked={picked.has(i.concept)} onChange={() => toggle(i.concept)} className="w-5 h-5 accent-[var(--brand)]" />
@@ -434,7 +438,12 @@ const ReviewRow = memo(function ReviewRow({ item, category, money, onToggle, onC
         role="checkbox"
         aria-checked={item.include}
         aria-label={`${item.include ? 'Leave out' : 'Add'} ${item.merchant} ${money(item.amount)}`}
-        className={cx('mt-0.5 w-7 h-7 rounded-lg border-2 inline-flex items-center justify-center shrink-0 transition', item.include ? 'bg-brand border-brand text-brand-fg' : 'border-line-strong')}
+        className={cx(
+          'press mt-0.5 w-7 h-7 rounded-lg inline-flex items-center justify-center shrink-0 transition',
+          item.include
+            ? 'bg-brand border border-brand text-brand-fg shadow-[inset_0_1px_0_rgba(255,255,255,0.42),0_3px_8px_-2px_rgba(37,99,235,0.4)]'
+            : 'glass-well border-[1.5px] border-line-strong hover:border-brand'
+        )}
       >
         {item.include && <Check size={16} strokeWidth={3} />}
       </button>
@@ -453,8 +462,15 @@ const ReviewRow = memo(function ReviewRow({ item, category, money, onToggle, onC
             <button
               type="button"
               onClick={() => onChoose(item)}
-              className={cx('h-8 pl-2 pr-2.5 rounded-full text-[13px] font-medium inline-flex items-center gap-1.5 border transition', category ? 'border-transparent' : item.categoryId === 'income' ? 'border-transparent bg-accent-soft text-accent-strong pl-3' : 'border-dashed border-warn text-warn')}
-              style={category ? { background: `color-mix(in srgb, ${tint} 14%, transparent)`, color: tint } : undefined}
+              className={cx(
+                'press h-8 pl-2 pr-2.5 rounded-full text-[13px] font-medium inline-flex items-center gap-1.5 transition',
+                category
+                  ? 'border border-transparent'
+                  : item.categoryId === 'income'
+                    ? 'glass-badge-good pl-3'
+                    : 'glass-badge-warn border-dashed'
+              )}
+              style={category ? { background: `color-mix(in srgb, ${tint} 15%, transparent)`, color: tint, boxShadow: 'var(--glass-icon-rim)' } : undefined}
               aria-label={category ? `Budget: ${category.name}. Change` : `Choose a budget for ${item.merchant}`}
             >
               {category ? <><CategoryBadge category={category} size={20} iconSize={12} />{category.name}</> : item.categoryId === 'income' ? 'Income · not budgeted' : 'Choose budget'}
@@ -494,7 +510,7 @@ function FileCard({ file, onChange, onRemove }) {
   return (
     <Card className="p-4">
       <div className="flex items-start gap-3">
-        <span className="w-10 h-10 rounded-2xl bg-surface-2 text-muted flex items-center justify-center shrink-0"><FileText size={18} /></span>
+        <span className="w-10 h-10 rounded-2xl glass-tile text-muted flex items-center justify-center shrink-0"><FileText size={18} /></span>
         <div className="flex-1 min-w-0">
           <p className="font-medium truncate">{file.name}</p>
           <p className="text-xs text-muted mt-0.5">{p.bank ? `${p.bank} · ` : ''}{p.format} · {p.rows.length} entries{dateLabel ? ` · ${dateLabel}` : ''}{p.declined ? ` · ${p.declined} declined left out` : ''}</p>
@@ -512,7 +528,7 @@ function FileCard({ file, onChange, onRemove }) {
             options={[{ value: 'MDY', label: 'Month/Day' }, { value: 'DMY', label: 'Day/Month' }]} />
         </div>
       )}
-      <button type="button" onClick={() => setOpen((o) => !o)} className="mt-3 h-9 inline-flex items-center gap-1 text-sm font-medium text-muted hover:text-ink" aria-expanded={open}>
+      <button type="button" onClick={() => setOpen((o) => !o)} className="press mt-3 h-9 px-3 -ml-3 rounded-full glass-btn-ghost inline-flex items-center gap-1 text-sm font-medium transition" aria-expanded={open}>
         {open ? <ChevronDown size={16} /> : <ChevronRight size={16} />} Amounts look wrong?
       </button>
       {open && (
@@ -600,7 +616,7 @@ function HowTo({ profiles }) {
   return (
     <>
       {recent.length > 0 && (
-        <Card className="divide-y divide-[var(--border)]">
+        <Card className="divide-y divide-[var(--glass-divider)]">
           <p className="px-4 pt-3 pb-2 text-[13px] font-semibold uppercase tracking-wide text-subtle">Last imported</p>
           {recent.map((p) => (
             <div key={`${p.label}-${p.lastImport}`} className="flex justify-between px-4 py-3 text-[15px]">
