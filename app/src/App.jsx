@@ -54,7 +54,7 @@ function useThemeSync(pref) {
     const apply = () => {
       const dark = pref === 'dark' || (pref === 'system' && mq?.matches);
       document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
-      document.querySelector('meta[name="theme-color"]')?.setAttribute('content', dark ? '#0a0912' : '#f5f4fa');
+      document.querySelector('meta[name="theme-color"]')?.setAttribute('content', dark ? '#090b0f' : '#f4f5f8');
     };
     apply();
     mq?.addEventListener?.('change', apply);

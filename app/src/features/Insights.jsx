@@ -53,15 +53,15 @@ export default function Insights() {
       </div>
 
       {/* Money in vs out */}
-      <section className="bg-hero hero-shine rounded-[30px] p-5 shadow-brand" aria-label="Money in and out">
+      <section className="bg-hero hero-shine rounded-[28px] p-5 sm:p-6" aria-label="Money in and out">
         <p className="text-[13px] font-medium text-hero-muted">{flow.net >= 0 ? 'You kept' : 'You spent more than came in by'}</p>
-        <p className="num text-[40px] leading-[1.05] font-extrabold mt-0.5">{money(Math.abs(Math.round(flow.net)))}</p>
-        <p className="text-sm text-hero-muted mt-1">
-          {flow.savingsRate !== null ? <><b className="text-hero-fg">{Math.round(flow.savingsRate)}%</b> of your income saved</> : 'No income recorded this month'}
+        <p className="num text-[40px] leading-[1.04] font-extrabold mt-1">{money(Math.abs(Math.round(flow.net)))}</p>
+        <p className="text-[13.5px] text-hero-muted mt-1">
+          {flow.savingsRate !== null ? <><b className="text-hero-fg font-semibold">{Math.round(flow.savingsRate)}%</b> of your income saved</> : 'No income recorded this month'}
         </p>
-        <div className="mt-4 space-y-3">
-          <FlowRow icon={<ArrowDownLeft size={15} />} label="Money in" value={money(Math.round(flow.income + flow.refunds))} pct={(flow.income + flow.refunds) / Math.max(flow.income + flow.refunds, flow.spent, 1)} sub={flow.refunds > 0 ? `incl. ${money(Math.round(flow.refunds))} refunds` : undefined} />
-          <FlowRow icon={<ArrowUpRight size={15} />} label="Money out" value={money(Math.round(flow.spent))} pct={flow.spent / Math.max(flow.income + flow.refunds, flow.spent, 1)} sub={spentChange !== null ? `${spentChange > 0 ? '+' : ''}${Math.round(spentChange)}% vs ${shiftMonth(month, -1).toLocaleDateString(undefined, { month: 'short' })}` : undefined} />
+        <div className="mt-4 pt-4 border-t border-[var(--hero-line)] space-y-3">
+          <FlowRow icon={<ArrowDownLeft size={15} />} label="Money in" value={money(Math.round(flow.income + flow.refunds))} pct={(flow.income + flow.refunds) / Math.max(flow.income + flow.refunds, flow.spent, 1)} color="var(--accent)" sub={flow.refunds > 0 ? `incl. ${money(Math.round(flow.refunds))} refunds` : undefined} />
+          <FlowRow icon={<ArrowUpRight size={15} />} label="Money out" value={money(Math.round(flow.spent))} pct={flow.spent / Math.max(flow.income + flow.refunds, flow.spent, 1)} color="var(--danger)" sub={spentChange !== null ? `${spentChange > 0 ? '+' : ''}${Math.round(spentChange)}% vs ${shiftMonth(month, -1).toLocaleDateString(undefined, { month: 'short' })}` : undefined} />
         </div>
       </section>
 
@@ -232,17 +232,17 @@ export default function Insights() {
   );
 }
 
-const CARD_TINTS = ['#6a4cf5', '#0ea5e9', '#f97316', '#14b8a6', '#ec4899', '#f59e0b', '#64748b'];
+const CARD_TINTS = ['#2563eb', '#0ea5e9', '#f97316', '#14b8a6', '#ec4899', '#f59e0b', '#64748b'];
 
-function FlowRow({ icon, label, value, pct, sub }) {
+function FlowRow({ icon, label, value, pct, color = 'var(--brand)', sub }) {
   return (
     <div>
       <div className="flex items-baseline justify-between gap-2">
-        <span className="text-[13px] font-medium text-hero-muted inline-flex items-center gap-1">{icon}{label}</span>
-        <span className="num text-lg font-bold">{value}</span>
+        <span className="text-[13px] font-medium text-hero-muted inline-flex items-center gap-1"><span style={{ color }}>{icon}</span>{label}</span>
+        <span className="num text-lg font-bold text-hero-fg">{value}</span>
       </div>
-      <div className="h-2 rounded-full bg-white/20 mt-1.5 overflow-hidden">
-        <div className="h-full rounded-full bg-white anim-grow" style={{ width: `${Math.max(pct > 0 ? 3 : 0, Math.min(100, pct * 100))}%` }} />
+      <div className="h-[5px] rounded-full mt-1.5 overflow-hidden" style={{ background: 'var(--hero-track)' }}>
+        <div className="h-full rounded-full anim-grow" style={{ width: `${Math.max(pct > 0 ? 3 : 0, Math.min(100, pct * 100))}%`, background: color }} />
       </div>
       {sub && <p className="text-[11.5px] text-hero-muted mt-1">{sub}</p>}
     </div>
@@ -269,7 +269,7 @@ function Bars({ series, money }) {
                 className="w-full rounded-md transition-[height] duration-500"
                 style={{
                   height: `${d.total > 0 ? Math.max(4, (d.total / top) * 100) : 2}%`,
-                  background: d.total > avg && avg > 0 ? 'linear-gradient(180deg, #ff8fb1, #e2335b)' : i === days.length - 1 ? 'linear-gradient(180deg, #a48bff, var(--brand))' : 'color-mix(in srgb, var(--brand) 45%, transparent)'
+                  background: d.total > avg && avg > 0 ? 'var(--danger)' : i === days.length - 1 ? 'var(--brand)' : 'color-mix(in srgb, var(--brand) 42%, transparent)'
                 }}
               />
             </div>

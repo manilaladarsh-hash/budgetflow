@@ -118,9 +118,9 @@ function Hero({ o, streak }) {
   const nav = useNav();
   const used = o.pace.budget > 0 ? o.pace.spent / o.pace.budget : 0;
   const paceLabel = { under: 'Under pace', on: 'On pace', over: 'Over pace' }[o.pace.status];
-  const paceDot = { under: '#7ef0c1', on: '#ffd36e', over: '#ff9fb4' }[o.pace.status];
+  const paceColor = { under: 'var(--accent)', on: 'var(--warn)', over: 'var(--danger)' }[o.pace.status];
   return (
-    <section className="bg-hero hero-shine rounded-[30px] p-5 pb-4 shadow-brand" aria-label="Overview">
+    <section className="bg-hero hero-shine rounded-[28px] p-5 sm:p-6" aria-label="Overview">
       <div className="flex items-center justify-between gap-2">
         <p className="text-[13px] font-medium text-hero-muted">Left in your budgets</p>
         <div className="flex items-center gap-1.5">
@@ -128,33 +128,37 @@ function Hero({ o, streak }) {
           {streak > 0 && <Badge tone="hero" className="h-7 px-2.5 text-[12px]"><Flame size={12} /> {streak}d</Badge>}
         </div>
       </div>
-      <div className="flex items-center justify-between gap-3 mt-1">
+
+      <div className="flex items-center justify-between gap-4 mt-2">
         <div className="min-w-0">
-          <p className="num leading-[1.05] font-extrabold truncate" style={{ fontSize: heroSize(money(o.balance)) }}>{money(o.balance)}</p>
-          <p className="text-sm text-hero-muted mt-1.5">
-            <span className="font-bold text-hero-fg tabular">{money(o.safeToSpend)}</span> safe to spend
+          <p className="num leading-[1.04] font-extrabold truncate" style={{ fontSize: heroSize(money(o.balance)) }}>{money(o.balance)}</p>
+          <p className="text-[13.5px] text-hero-muted mt-1.5">
+            <span className="font-semibold text-hero-fg tabular">{money(o.safeToSpend)}</span> safe to spend
           </p>
         </div>
         <button type="button" onClick={nav.openCycle} className="press shrink-0 rounded-full" aria-label={`This week: ${Math.round(used * 100)}% of the weekly budget used. Open cycle details`}>
-          <Ring value={o.pace.spent} max={o.pace.budget || 1} size={96} stroke={9} color="#ffffff" track="rgba(255,255,255,0.22)">
+          <Ring value={o.pace.spent} max={o.pace.budget || 1} size={84} stroke={5.5} color={paceColor} track="var(--hero-track)">
             <span className="text-center leading-none">
-              <span className="num block text-xl font-extrabold">{Math.round(used * 100)}%</span>
-              <span className="block text-[10px] font-semibold uppercase tracking-wider text-hero-muted mt-1">of week</span>
+              <span className="num block text-[18px] font-bold">{Math.round(used * 100)}%</span>
+              <span className="block text-[9.5px] font-semibold uppercase tracking-[0.08em] text-hero-muted mt-1">of week</span>
             </span>
           </Ring>
         </button>
       </div>
 
-      <div className="mt-4 flex items-center justify-between text-[13px]">
+      <div className="mt-5 flex items-center justify-between text-[12.5px]">
         <span className="text-hero-muted">This week · <b className="text-hero-fg tabular font-semibold">{money(o.pace.spent)}</b> of <span className="tabular">{money(o.pace.budget)}</span></span>
-        <span className="inline-flex items-center gap-1.5 font-semibold"><span className="w-2 h-2 rounded-full" style={{ background: paceDot }} />{paceLabel}</span>
+        <span className="inline-flex items-center gap-1.5 font-semibold text-hero-fg">
+          <span className="w-2 h-2 rounded-full" style={{ background: paceColor }} />
+          {paceLabel}
+        </span>
       </div>
-      <div className="relative mt-2 h-2 rounded-full bg-white/20 overflow-hidden" aria-hidden="true">
-        <div className="h-full rounded-full bg-white anim-grow" style={{ width: `${Math.min(100, used * 100)}%` }} />
-        <div className="absolute top-0 bottom-0 w-0.5 bg-white/70" style={{ left: `${Math.min(100, o.pace.elapsed * 100)}%` }} />
+      <div className="relative mt-2 h-[5px] rounded-full overflow-hidden" style={{ background: 'var(--hero-track)' }} aria-hidden="true">
+        <div className="h-full rounded-full anim-grow" style={{ width: `${Math.min(100, used * 100)}%`, background: paceColor }} />
+        <div className="absolute top-0 bottom-0 w-[2px] rounded-full" style={{ left: `${Math.min(100, o.pace.elapsed * 100)}%`, background: 'var(--hero-marker)' }} />
       </div>
 
-      <div className="grid grid-cols-3 gap-2 mt-4">
+      <div className="grid grid-cols-3 divide-x divide-[var(--hero-line)] border-t border-[var(--hero-line)] pt-3.5 mt-4">
         <HeroStat label="Per day" value={money(Math.round(o.pace.perDayLeft))} sub={`${o.pace.daysLeft}d left`} />
         <HeroStat label="This month" value={money(Math.round(o.monthSpent))} sub="spent" />
         <HeroStat label="Month end" value={formatMoneyCompact(Math.abs(o.forecastMonthEnd), money.symbol)} sub={o.forecastMonthEnd < 0 ? 'over budget' : 'under budget'} />
@@ -167,10 +171,10 @@ const heroSize = (text) => (text.length > 11 ? 30 : text.length > 9 ? 36 : 44);
 
 function HeroStat({ label, value, sub }) {
   return (
-    <div className="hero-chip rounded-[18px] px-3 py-2.5 min-w-0">
+    <div className="px-3 first:pl-0 last:pr-0 min-w-0">
       <p className="text-[11px] font-medium text-hero-muted truncate">{label}</p>
-      <p className="num text-[17px] font-bold mt-0.5 truncate">{value}</p>
-      <p className="text-[10.5px] text-hero-muted truncate">{sub}</p>
+      <p className="num text-[17px] font-bold text-hero-fg mt-0.5 truncate">{value}</p>
+      <p className="text-[11px] text-hero-muted truncate">{sub}</p>
     </div>
   );
 }
@@ -205,18 +209,20 @@ function MonthStrip({ flow, now, onOpen }) {
   const total = Math.max(flow.income + flow.refunds, flow.spent, 1);
   const monthName = now.toLocaleDateString(undefined, { month: 'long' });
   return (
-    <button type="button" onClick={onOpen} className="press w-full text-left bg-surface border border-line rounded-[26px] shadow-card p-4" aria-label={`${monthName} so far: ${money(flow.income + flow.refunds)} in, ${money(flow.spent)} out. Open insights`}>
-      <div className="flex items-center justify-between">
-        <p className="font-display text-[15px] font-bold">{monthName} so far</p>
-        <span className={cx('text-[13px] font-semibold tabular', flow.net >= 0 ? 'text-accent-strong' : 'text-danger')}>
-          {flow.net >= 0 ? '+' : '−'}{money(Math.abs(flow.net))} net
-        </span>
-      </div>
-      <div className="grid grid-cols-2 gap-3 mt-3">
-        <FlowBar icon={<ArrowDownLeft size={14} />} label="Money in" value={money(Math.round(flow.income + flow.refunds))} pct={(flow.income + flow.refunds) / total} color="var(--accent)" />
-        <FlowBar icon={<ArrowUpRight size={14} />} label="Money out" value={money(Math.round(flow.spent))} pct={flow.spent / total} color="var(--danger)" />
-      </div>
-    </button>
+    <section>
+      <button type="button" onClick={onOpen} className="press w-full text-left bg-surface border border-line rounded-[26px] shadow-card p-4" aria-label={`${monthName} so far: ${money(flow.income + flow.refunds)} in, ${money(flow.spent)} out. Open insights`}>
+        <div className="flex items-center justify-between">
+          <p className="font-display text-[15px] font-bold">{monthName} so far</p>
+          <span className={cx('text-[13px] font-semibold tabular', flow.net >= 0 ? 'text-accent-strong' : 'text-danger')}>
+            {flow.net >= 0 ? '+' : '−'}{money(Math.abs(flow.net))} net
+          </span>
+        </div>
+        <div className="grid grid-cols-2 gap-3 mt-3">
+          <FlowBar icon={<ArrowDownLeft size={14} />} label="Money in" value={money(Math.round(flow.income + flow.refunds))} pct={(flow.income + flow.refunds) / total} color="var(--accent)" />
+          <FlowBar icon={<ArrowUpRight size={14} />} label="Money out" value={money(Math.round(flow.spent))} pct={flow.spent / total} color="var(--danger)" />
+        </div>
+      </button>
+    </section>
   );
 }
 
