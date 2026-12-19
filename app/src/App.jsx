@@ -259,7 +259,7 @@ const greeting = (now) => {
 
 export const BrandMark = memo(function BrandMark({ size = 34 }) {
   return (
-    <span className="bg-brand-grad inline-flex items-center justify-center shrink-0 rounded-[11px]" style={{ width: size, height: size }} aria-hidden="true">
+    <span className="bg-brand-grad inline-flex items-center justify-center shrink-0 rounded-[10px]" style={{ width: size, height: size }} aria-hidden="true">
       <svg width={size * 0.56} height={size * 0.56} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
         <path d="M4 17c3-6 6 2 9-4s4-6 7-6" />
         <circle cx="20" cy="7" r="1.2" fill="currentColor" stroke="none" />
@@ -271,20 +271,20 @@ export const BrandMark = memo(function BrandMark({ size = 34 }) {
 const SyncDot = memo(function SyncDot() {
   const { syncStatus } = useStoreSync();
   const map = {
-    synced: { icon: <Cloud size={16} />, label: 'Synced to cloud backup', cls: 'text-accent' },
-    connecting: { icon: <RefreshCw size={14} className="anim-spin" />, label: 'Connecting to cloud', cls: 'text-subtle' },
-    offline: { icon: <CloudOff size={16} />, label: 'Offline — saved on this device', cls: 'text-subtle' },
-    error: { icon: <CloudOff size={16} />, label: 'Cloud sync error — saved on this device', cls: 'text-warn' },
+    synced: { icon: <Cloud size={15} />, label: 'Synced to cloud backup', cls: 'text-accent' },
+    connecting: { icon: <RefreshCw size={13.5} className="anim-spin" />, label: 'Connecting to cloud', cls: 'text-subtle' },
+    offline: { icon: <CloudOff size={15} />, label: 'Offline — saved on this device', cls: 'text-subtle' },
+    error: { icon: <CloudOff size={15} />, label: 'Cloud sync error — saved on this device', cls: 'text-warn' },
     off: null
   };
   const s = map[syncStatus];
   if (!s) return null;
-  return <span className={cx('w-8 h-8 rounded-full inline-flex items-center justify-center', s.cls)} title={s.label} aria-label={s.label} role="img">{s.icon}</span>;
+  return <span className={cx('w-7 h-7 rounded-full inline-flex items-center justify-center', s.cls)} title={s.label} aria-label={s.label} role="img">{s.icon}</span>;
 });
 
 const GreetingLine = memo(function GreetingLine({ name }) {
   const now = useStoreNow();
-  return <p className="text-[11.5px] font-medium text-subtle leading-none tracking-[-0.01em] truncate">{greeting(now)}{name ? `, ${name}` : ''}</p>;
+  return <p className="text-[10.5px] sm:text-[11px] font-medium text-subtle leading-none tracking-[-0.01em] truncate">{greeting(now)}{name ? `, ${name}` : ''}</p>;
 });
 
 const CycleCountdown = memo(function CycleCountdown({ cycleStartDate, weeks, openCycle }) {
@@ -298,10 +298,10 @@ const CycleCountdown = memo(function CycleCountdown({ cycleStartDate, weeks, ope
       onPointerEnter={() => prefetchChunk('cycle')}
       onTouchStart={() => prefetchChunk('cycle')}
       onFocus={() => prefetchChunk('cycle')}
-      className="press h-8 sm:h-9 px-3 rounded-full glass-pill text-[12px] font-semibold text-ink inline-flex items-center gap-1.5 tabular transition"
+      className="press h-7 sm:h-8 px-2.5 sm:px-3 rounded-full glass-pill text-[11.5px] sm:text-[12px] font-semibold text-ink inline-flex items-center gap-1.5 tabular transition"
       aria-label={`Cycle ${weeks}, ends in ${label}. Open cycle details`}
     >
-      <Timer size={13.5} className="text-muted shrink-0" aria-hidden="true" />
+      <Timer size={12.5} className="text-muted shrink-0" aria-hidden="true" />
       <span>{label}</span>
     </button>
   );
@@ -311,19 +311,19 @@ const Header = memo(function Header({ route, cycleStartDate, weeks, go, openCycl
   const title = TITLES[route];
   return (
     <header className="sticky top-0 z-40 glass no-print safe-top border-b border-[var(--glass-divider)] lg:bg-none! lg:bg-transparent! lg:[backdrop-filter:none]! lg:shadow-none! lg:border-b-0">
-      <div className="mx-auto max-w-[960px] h-[56px] lg:h-[68px] px-4 sm:px-6 flex items-center gap-2.5">
+      <div className="mx-auto max-w-[960px] h-[48px] lg:h-[58px] px-4 sm:px-6 flex items-center gap-2">
         {title ? (
-          <h1 className="flex-1 min-w-0 font-display text-[23px] lg:text-[26px] font-bold tracking-[-0.03em] text-ink truncate">{title}</h1>
+          <h1 className="flex-1 min-w-0 font-display text-[20px] lg:text-[24px] font-bold tracking-[-0.03em] text-ink truncate">{title}</h1>
         ) : (
-          <div className="flex-1 min-w-0 flex items-center gap-2.5">
-            <span className="lg:hidden"><BrandMark size={32} /></span>
+          <div className="flex-1 min-w-0 flex items-center gap-2">
+            <span className="lg:hidden"><BrandMark size={28} /></span>
             <div className="min-w-0">
               <GreetingLine name={name} />
-              <h1 className="font-display text-[19px] lg:text-[25px] font-bold tracking-[-0.03em] text-ink mt-0.5 leading-tight truncate">BudgetFlow</h1>
+              <h1 className="font-display text-[17px] lg:text-[23px] font-bold tracking-[-0.03em] text-ink leading-tight truncate">BudgetFlow</h1>
             </div>
           </div>
         )}
-        <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+        <div className="flex items-center gap-1.5 shrink-0">
           <SyncDot />
           <CycleCountdown cycleStartDate={cycleStartDate} weeks={weeks} openCycle={openCycle} />
           <IconButton
@@ -334,9 +334,9 @@ const Header = memo(function Header({ route, cycleStartDate, weeks, go, openCycl
             onTouchStart={() => prefetchChunk('settings')}
             onFocus={() => prefetchChunk('settings')}
             className="lg:hidden"
-            size={36}
+            size={32}
           >
-            <SettingsIcon size={17} />
+            <SettingsIcon size={15.5} />
           </IconButton>
         </div>
       </div>

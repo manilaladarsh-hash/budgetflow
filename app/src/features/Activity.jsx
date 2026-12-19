@@ -124,7 +124,7 @@ export default function Activity() {
   return (
     <div className="space-y-3 pt-0.5">
       {/* Ultra-Clean Minimal Command Deck */}
-      <div className="glass-card rounded-[22px] p-3">
+      <div className="glass-card rounded-[20px] p-2.5 sm:p-3">
         <div className="flex items-center gap-1.5 sm:gap-2">
           <div className="relative flex-1 min-w-0">
             <Search size={15} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-subtle pointer-events-none z-[1]" />
@@ -136,33 +136,33 @@ export default function Activity() {
               onKeyDown={(e) => { if (e.key === 'Escape' && query) { e.stopPropagation(); setQuery(''); } }}
               placeholder="Search entries…"
               aria-label="Search activity"
-              className={cx('w-full h-[38px] pl-9 rounded-full glass-input sm:text-[14px] text-ink placeholder:text-subtle transition', query ? 'pr-9' : 'pr-3.5')}
+              className={cx('w-full h-[36px] sm:h-[38px] pl-9 rounded-full glass-input sm:text-[14px] text-ink placeholder:text-subtle transition', query ? 'pr-9' : 'pr-3.5')}
             />
             {query && (
               <button type="button" aria-label="Clear search" onClick={() => setQuery('')} className="press absolute right-1 top-1/2 -translate-y-1/2 w-7 h-7 rounded-full inline-flex items-center justify-center glass-btn-ghost"><X size={15} /></button>
             )}
           </div>
-          <IconButton label="Filters" size={38} variant={activeCount > 0 ? 'soft' : 'secondary'} onClick={() => setFilterOpen(true)} className="relative">
-            <SlidersHorizontal size={16} />
+          <IconButton label="Filters" size={36} variant={activeCount > 0 ? 'soft' : 'secondary'} onClick={() => setFilterOpen(true)} className="relative">
+            <SlidersHorizontal size={15.5} />
             {activeCount > 0 && <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-brand-grad text-[10.5px] font-bold tabular leading-none inline-flex items-center justify-center">{activeCount}</span>}
           </IconButton>
-          <IconButton label="Import statements" size={38} variant="secondary" onClick={() => nav.go('import')} onPointerEnter={() => nav.prefetch?.('import')}><Upload size={16} /></IconButton>
-          <span className="hidden sm:inline-flex"><IconButton label="Export as CSV" size={38} variant="secondary" onClick={exportCsv}><Download size={16} /></IconButton></span>
+          <IconButton label="Import statements" size={36} variant="secondary" onClick={() => nav.go('import')} onPointerEnter={() => nav.prefetch?.('import')}><Upload size={15.5} /></IconButton>
+          <span className="hidden sm:inline-flex"><IconButton label="Export as CSV" size={36} variant="secondary" onClick={exportCsv}><Download size={15.5} /></IconButton></span>
         </div>
 
-        <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar -mx-3 px-3 mt-2.5 py-0.5">
+        <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar -mx-2.5 px-2.5 sm:-mx-3 sm:px-3 mt-2 py-0.5">
           {[['all', 'All'], ['expense', 'Expenses'], ['income', 'Income'], ['transfer', 'Transfers']].map(([v, l]) => (
-            <Chip key={v} active={filters.type === v} onClick={() => setFilters((f) => ({ ...f, type: v }))} className="h-7 px-2.5 text-[12.5px] shrink-0">{l}</Chip>
+            <Chip key={v} active={filters.type === v} onClick={() => setFilters((f) => ({ ...f, type: v }))} className="h-7 px-2.5 text-[12px] sm:text-[12.5px] shrink-0">{l}</Chip>
           ))}
           {hasExtraChips && <span className="w-px h-3.5 bg-[var(--glass-divider)] shrink-0 mx-0.5" aria-hidden="true" />}
           {accounts.length > 0 && !filters.account && accounts.slice(0, 3).map((a) => (
-            <Chip key={a} active={false} onClick={() => setFilters((f) => ({ ...f, account: a }))} className="h-7 px-2.5 text-[12.5px] shrink-0">{a}</Chip>
+            <Chip key={a} active={false} onClick={() => setFilters((f) => ({ ...f, account: a }))} className="h-7 px-2.5 text-[12px] sm:text-[12.5px] shrink-0">{a}</Chip>
           ))}
-          {filters.account && <Chip active onClick={() => setFilters((f) => ({ ...f, account: '' }))} className="h-7 px-2.5 text-[12.5px] shrink-0">{filters.account} <X size={12} aria-hidden="true" /></Chip>}
-          {activeCategory && <Chip active onClick={() => setFilters((f) => ({ ...f, categoryId: '' }))} className="h-7 px-2.5 text-[12.5px] shrink-0">{activeCategory.name} <X size={12} aria-hidden="true" /></Chip>}
-          {filters.tags.map((tag) => <Chip key={tag} active onClick={() => setFilters((f) => ({ ...f, tags: f.tags.filter((t) => t !== tag) }))} className="h-7 px-2.5 text-[12.5px] shrink-0">#{tag} <X size={12} aria-hidden="true" /></Chip>)}
-          {(filters.from || filters.to) && <Chip active onClick={() => setFilters((f) => ({ ...f, from: '', to: '' }))} className="h-7 px-2.5 text-[12.5px] shrink-0">{filters.from || '…'} → {filters.to || '…'} <X size={12} aria-hidden="true" /></Chip>}
-          {filters.showSystem && <Chip active onClick={() => setFilters((f) => ({ ...f, showSystem: false }))} className="h-7 px-2.5 text-[12.5px] shrink-0">Renewals <X size={12} aria-hidden="true" /></Chip>}
+          {filters.account && <Chip active onClick={() => setFilters((f) => ({ ...f, account: '' }))} className="h-7 px-2.5 text-[12px] sm:text-[12.5px] shrink-0">{filters.account} <X size={12} aria-hidden="true" /></Chip>}
+          {activeCategory && <Chip active onClick={() => setFilters((f) => ({ ...f, categoryId: '' }))} className="h-7 px-2.5 text-[12px] sm:text-[12.5px] shrink-0">{activeCategory.name} <X size={12} aria-hidden="true" /></Chip>}
+          {filters.tags.map((tag) => <Chip key={tag} active onClick={() => setFilters((f) => ({ ...f, tags: f.tags.filter((t) => t !== tag) }))} className="h-7 px-2.5 text-[12px] sm:text-[12.5px] shrink-0">#{tag} <X size={12} aria-hidden="true" /></Chip>)}
+          {(filters.from || filters.to) && <Chip active onClick={() => setFilters((f) => ({ ...f, from: '', to: '' }))} className="h-7 px-2.5 text-[12px] sm:text-[12.5px] shrink-0">{filters.from || '…'} → {filters.to || '…'} <X size={12} aria-hidden="true" /></Chip>}
+          {filters.showSystem && <Chip active onClick={() => setFilters((f) => ({ ...f, showSystem: false }))} className="h-7 px-2.5 text-[12px] sm:text-[12.5px] shrink-0">Renewals <X size={12} aria-hidden="true" /></Chip>}
           {hasQueryOrFilters && (
             <button type="button" onClick={clearAll} className="press h-7 px-2.5 rounded-full glass-btn-soft text-[12px] font-semibold transition whitespace-nowrap shrink-0">
               Clear filters
@@ -170,21 +170,21 @@ export default function Activity() {
           )}
         </div>
 
-        <div className="pt-2.5 mt-2.5 border-t border-[var(--glass-divider)] grid grid-cols-3 divide-x divide-[var(--glass-divider)]">
+        <div className="pt-2 mt-2 border-t border-[var(--glass-divider)] grid grid-cols-3 divide-x divide-[var(--glass-divider)]">
           <div className="pr-2.5 sm:pr-3 pl-0.5 min-w-0">
-            <p className="text-[11px] font-medium text-subtle leading-none">Entries</p>
-            <p className="num text-[15px] sm:text-[16px] font-bold text-ink mt-1 truncate">
+            <p className="text-[10.5px] sm:text-[11px] font-medium text-subtle leading-none">Entries</p>
+            <p className="num text-[14.5px] sm:text-[15.5px] font-bold text-ink mt-1 truncate">
               {totalCount}
-              {hasQueryOrFilters && totalAll > totalCount && <span className="text-[11.5px] font-medium text-subtle"> of {totalAll}</span>}
+              {hasQueryOrFilters && totalAll > totalCount && <span className="text-[11px] font-medium text-subtle"> of {totalAll}</span>}
             </p>
           </div>
           <div className="px-2.5 sm:px-3 min-w-0">
-            <p className="text-[11px] font-medium text-subtle leading-none">Spent</p>
-            <p className="num text-[15px] sm:text-[16px] font-bold text-ink mt-1 truncate">{money(Math.round(spent))}</p>
+            <p className="text-[10.5px] sm:text-[11px] font-medium text-subtle leading-none">Spent</p>
+            <p className="num text-[14.5px] sm:text-[15.5px] font-bold text-ink mt-1 truncate">{money(Math.round(spent))}</p>
           </div>
           <div className="pl-2.5 sm:pl-3 min-w-0">
-            <p className="text-[11px] font-medium text-subtle leading-none">Income</p>
-            <p className="num text-[15px] sm:text-[16px] font-bold text-accent-strong mt-1 truncate">{money(Math.round(income))}</p>
+            <p className="text-[10.5px] sm:text-[11px] font-medium text-subtle leading-none">Income</p>
+            <p className="num text-[14.5px] sm:text-[15.5px] font-bold text-accent-strong mt-1 truncate">{money(Math.round(income))}</p>
           </div>
         </div>
       </div>

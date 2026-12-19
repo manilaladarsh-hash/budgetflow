@@ -158,15 +158,15 @@ export default function Insights() {
       : (rows.length === 1 ? 'card' : 'cards');
 
   return (
-    <div className="space-y-4 sm:space-y-5 pt-0.5 stagger">
+    <div className="space-y-3 sm:space-y-4 pt-0.5 stagger">
       {/* Centered Compact Month Capsule */}
       <div className="flex justify-center">
-        <div className="inline-flex items-center justify-between gap-1 w-full max-w-[300px] glass-pill rounded-full p-1">
-          <IconButton label="Previous month" variant="ghost" size={32} className="text-ink/80" onClick={() => { setMonth((m) => shiftMonth(m, -1)); setActiveSliceId(null); }}>
-            <ChevronLeft size={16} />
+        <div className="inline-flex items-center justify-between gap-1 w-full max-w-[290px] glass-pill rounded-full p-0.5">
+          <IconButton label="Previous month" variant="ghost" size={30} className="text-ink/80" onClick={() => { setMonth((m) => shiftMonth(m, -1)); setActiveSliceId(null); }}>
+            <ChevronLeft size={15} />
           </IconButton>
           <div className="flex items-center justify-center gap-1.5 min-w-0 px-1">
-            <p className="font-display text-[13.5px] font-semibold tracking-[-0.015em] text-ink truncate">{monthLabel}</p>
+            <p className="font-display text-[13px] font-semibold tracking-[-0.015em] text-ink truncate">{monthLabel}</p>
             {!isCurrent && (
               <button
                 type="button"
@@ -177,19 +177,19 @@ export default function Insights() {
               </button>
             )}
           </div>
-          <IconButton label="Next month" variant="ghost" size={32} disabled={isCurrent} onClick={() => { setMonth((m) => shiftMonth(m, 1)); setActiveSliceId(null); }} className="text-ink/80 disabled:opacity-30">
-            <ChevronRight size={16} />
+          <IconButton label="Next month" variant="ghost" size={30} disabled={isCurrent} onClick={() => { setMonth((m) => shiftMonth(m, 1)); setActiveSliceId(null); }} className="text-ink/80 disabled:opacity-30">
+            <ChevronRight size={15} />
           </IconButton>
         </div>
       </div>
 
-      {/* De-Nested Hero Cashflow Card */}
-      <section className="bg-hero hero-shine rounded-[24px] p-4 sm:p-5" aria-label="Money in and out">
-        <div className="flex items-center justify-between gap-4">
+      {/* De-Nested Compact Hero Cashflow Card */}
+      <section className="bg-hero hero-shine rounded-[20px] sm:rounded-[22px] px-3.5 py-3 sm:p-4" aria-label="Money in and out">
+        <div className="flex items-center justify-between gap-3">
           <div className="min-w-0">
-            <p className="text-[12px] font-medium text-hero-muted">{flow.net >= 0 ? 'You kept' : 'You spent more than came in by'}</p>
-            <p className="num text-[34px] sm:text-[38px] leading-[1.02] font-extrabold mt-1 truncate">{money(Math.abs(Math.round(flow.net)))}</p>
-            <p className="flex items-center flex-wrap gap-x-1.5 mt-1.5 text-[12.5px] text-hero-muted">
+            <p className="text-[11px] sm:text-[11.5px] font-medium text-hero-muted leading-none">{flow.net >= 0 ? 'You kept' : 'You spent more than came in by'}</p>
+            <p className="num text-[28px] sm:text-[34px] leading-[1.02] font-extrabold mt-1 truncate">{money(Math.abs(Math.round(flow.net)))}</p>
+            <p className="flex items-center flex-wrap gap-x-1.5 mt-1 text-[11.5px] sm:text-[12px] text-hero-muted">
               {flow.savingsRate !== null ? (
                 <>
                   <span className={cx('font-semibold tabular', flow.savingsRate >= 0 ? 'text-accent-strong' : 'text-danger')}>
@@ -205,12 +205,12 @@ export default function Insights() {
             </p>
           </div>
           {(budget > 0 || hasSavingsRing) && (
-            <div className="shrink-0 rounded-full p-1.5 glass-ring-well">
+            <div className="shrink-0 rounded-full p-0.5 glass-ring-well">
               <Ring
                 value={budget > 0 ? spent : Math.min(100, flow.savingsRate)}
                 max={budget > 0 ? budget : 100}
-                size={80}
-                stroke={6}
+                size={66}
+                stroke={5.25}
                 color={budget > 0 ? budgetRingColor : 'var(--accent)'}
                 track="var(--hero-track)"
                 innerValue={budget > 0 && hasSavingsRing ? Math.min(100, flow.savingsRate) : undefined}
@@ -222,10 +222,10 @@ export default function Insights() {
                   : `${Math.round(flow.savingsRate)}% of income saved`}
               >
                 <span className="text-center leading-none">
-                  <span className="num block text-[15.5px] font-bold text-hero-fg">
+                  <span className="num block text-[13px] font-bold text-hero-fg">
                     {budget > 0 ? `${budgetPct}%` : `${Math.round(flow.savingsRate)}%`}
                   </span>
-                  <span className="block text-[8px] font-semibold uppercase tracking-[0.08em] text-hero-muted mt-0.5">
+                  <span className="block text-[7.5px] font-semibold uppercase tracking-[0.08em] text-hero-muted mt-0.5">
                     {budget > 0 ? 'budget' : 'saved'}
                   </span>
                 </span>
@@ -234,9 +234,9 @@ export default function Insights() {
           )}
         </div>
 
-        <div className="grid grid-cols-2 gap-4 mt-3.5 pt-3.5 border-t border-[var(--hero-line)]">
+        <div className="grid grid-cols-2 gap-3.5 sm:gap-4 mt-2.5 pt-2.5 border-t border-[var(--hero-line)]">
           <FlowMetric
-            icon={<ArrowDownLeft size={13} />}
+            icon={<ArrowDownLeft size={12.5} />}
             label="Money in"
             value={money(Math.round(totalIn))}
             pct={totalIn / maxFlow}
@@ -245,7 +245,7 @@ export default function Insights() {
             sub={flow.refunds > 0 ? `incl. ${money(Math.round(flow.refunds))} refunds` : undefined}
           />
           <FlowMetric
-            icon={<ArrowUpRight size={13} />}
+            icon={<ArrowUpRight size={12.5} />}
             label="Money out"
             value={money(Math.round(flow.spent))}
             pct={flow.spent / maxFlow}
@@ -255,7 +255,7 @@ export default function Insights() {
           />
         </div>
 
-        <div className="mt-3 pt-3 border-t border-[var(--hero-line)] grid grid-cols-2 gap-4 text-xs">
+        <div className="mt-2.5 pt-2.5 border-t border-[var(--hero-line)] grid grid-cols-2 gap-3.5 sm:gap-4 text-xs">
           <div className="min-w-0">
             <span className="text-[11px] font-medium text-hero-muted">Spent vs budget</span>
             <p className="mt-0.5 tabular truncate">
@@ -559,17 +559,17 @@ const FlowMetric = memo(function FlowMetric({ icon, label, value, pct, color, va
   const fillPct = Math.max(pct > 0 ? 6 : 0, Math.min(100, Math.round(pct * 100)));
   return (
     <div className="min-w-0">
-      <div className="flex items-center gap-1 text-[11.5px] font-medium text-hero-muted">
+      <div className="flex items-center gap-1 text-[11px] font-medium text-hero-muted">
         <span style={{ color }} aria-hidden="true">{icon}</span>
         <span className="truncate">{label}</span>
       </div>
-      <p className={cx('num text-[19px] sm:text-[21px] font-bold mt-0.5 leading-tight truncate', valueClass)}>
+      <p className={cx('num text-[17px] sm:text-[19px] font-bold mt-0.5 leading-tight truncate', valueClass)}>
         {value}
       </p>
-      <div className="h-[3px] mt-2 rounded-full overflow-hidden" style={{ background: 'var(--hero-track)' }}>
+      <div className="h-[3px] mt-1.5 rounded-full overflow-hidden" style={{ background: 'var(--hero-track)' }}>
         <div className="h-full rounded-full anim-grow" style={{ width: `${fillPct}%`, background: color }} />
       </div>
-      {sub && <p className="text-[11px] text-hero-muted mt-1.5 truncate tabular">{sub}</p>}
+      {sub && <p className="text-[10.5px] sm:text-[11px] text-hero-muted mt-1 truncate tabular">{sub}</p>}
     </div>
   );
 });

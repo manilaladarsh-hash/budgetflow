@@ -64,7 +64,7 @@ export default function Plan() {
     wish: state.wishlist.filter((w) => !w.purchased).length
   }), [state.goals.length, billList, state.subscriptions, state.netWorth.length, state.wishlist]);
   return (
-    <div className="space-y-4 pt-0.5">
+    <div className="space-y-3 sm:space-y-4 pt-0.5">
       <div className="overflow-x-auto no-scrollbar -mx-4 px-4 sm:mx-0 sm:px-0 py-0.5">
         <div className="inline-flex gap-1 p-1 rounded-full glass-well" role="tablist" aria-label="Plan sections">
           {SECTIONS.map((s) => {
@@ -117,16 +117,16 @@ export default function Plan() {
 
 const SummaryCard = memo(function SummaryCard({ label, value, sub, action, ring, footer }) {
   return (
-    <section className="bg-hero hero-shine rounded-[24px] p-4 sm:p-5 contain-card">
+    <section className="bg-hero hero-shine rounded-[20px] sm:rounded-[22px] px-3.5 py-2.5 sm:px-4 sm:py-3.5 contain-card">
       <div className="flex items-center justify-between gap-3">
-        <p className="text-[12.5px] font-medium text-hero-muted truncate">{label}</p>
+        <p className="text-[11.5px] sm:text-[12px] font-medium text-hero-muted truncate">{label}</p>
         {action && <div className="shrink-0">{action}</div>}
       </div>
-      <div className="flex items-center gap-3.5 mt-2.5">
+      <div className="flex items-center gap-3 mt-1.5">
         {ring}
         <div className="min-w-0 flex-1">
-          <p className="num text-[32px] sm:text-[36px] leading-[1.04] font-extrabold text-hero-fg truncate">{value}</p>
-          {sub && <p className="text-[13px] text-hero-muted mt-1 leading-snug">{sub}</p>}
+          <p className="num text-[26px] sm:text-[32px] leading-[1.04] font-extrabold text-hero-fg truncate">{value}</p>
+          {sub && <p className="text-[12px] sm:text-[12.5px] text-hero-muted mt-0.5 leading-snug">{sub}</p>}
         </div>
       </div>
       {footer}
@@ -158,9 +158,9 @@ function Goals() {
         value={money(Math.round(saved))}
         sub={target ? `of ${money(Math.round(target))}` : 'Set a goal to start saving'}
         ring={target > 0 && (
-          <div className="shrink-0 rounded-full p-1 glass-ring-well">
-            <Ring value={saved} max={target} size={64} stroke={5.5} color="var(--accent)" track="var(--hero-track)" label={`${totalPct}% of total goals saved`}>
-              <span className="num text-[13.5px] font-extrabold text-hero-fg">{totalPct}%</span>
+          <div className="shrink-0 rounded-full p-0.5 glass-ring-well">
+            <Ring value={saved} max={target} size={54} stroke={5} color="var(--accent)" track="var(--hero-track)" label={`${totalPct}% of total goals saved`}>
+              <span className="num text-[12px] font-extrabold text-hero-fg">{totalPct}%</span>
             </Ring>
           </div>
         )}
@@ -441,17 +441,17 @@ function Bills() {
         value={money(Math.round(unpaid))}
         sub={`${paidCount} of ${list.length} paid`}
         ring={list.length > 0 && (
-          <div className="shrink-0 rounded-full p-1 glass-ring-well">
+          <div className="shrink-0 rounded-full p-0.5 glass-ring-well">
             <Ring
               value={paidCount}
               max={list.length}
-              size={62}
-              stroke={5.5}
+              size={54}
+              stroke={5}
               color="var(--accent)"
               track="var(--hero-track)"
               label={`${paidCount} of ${list.length} bills paid`}
             >
-              <span className="num text-[13px] font-extrabold text-hero-fg">{paidCount}/{list.length}</span>
+              <span className="num text-[12px] font-extrabold text-hero-fg">{paidCount}/{list.length}</span>
             </Ring>
           </div>
         )}
@@ -638,17 +638,17 @@ function Subscriptions() {
         value={money(Math.round(monthly))}
         sub={`${money(Math.round(monthly * 12))} a year`}
         ring={list.length > 0 && (
-          <div className="shrink-0 rounded-full p-1 glass-ring-well">
+          <div className="shrink-0 rounded-full p-0.5 glass-ring-well">
             <Ring
               value={activeCount}
               max={list.length}
-              size={62}
-              stroke={5.5}
+              size={54}
+              stroke={5}
               color="var(--brand)"
               track="var(--hero-track)"
               label={`${activeCount} of ${list.length} active subscriptions`}
             >
-              <span className="num text-[14px] font-extrabold text-hero-fg">{activeCount}</span>
+              <span className="num text-[13px] font-extrabold text-hero-fg">{activeCount}</span>
             </Ring>
           </div>
         )}
@@ -820,25 +820,25 @@ function NetWorth() {
         value={money(Math.round(totalA - totalL))}
         sub={state.netWorth.length ? `${money(Math.round(totalA))} assets · ${money(Math.round(totalL))} debts` : 'Add accounts, savings and debts'}
         ring={gross > 0 && (
-          <div className="shrink-0 rounded-full p-1 glass-ring-well">
+          <div className="shrink-0 rounded-full p-0.5 glass-ring-well">
             <DonutRing
               segments={donutSegments}
-              size={70}
-              stroke={6.5}
+              size={58}
+              stroke={5.5}
               track="var(--hero-track)"
               label={`Assets ${assetPct}%, Debts ${100 - assetPct}%`}
             >
-              <span className="num text-[13.5px] font-extrabold text-hero-fg">{assetPct}%</span>
+              <span className="num text-[12px] font-extrabold text-hero-fg">{assetPct}%</span>
             </DonutRing>
           </div>
         )}
         action={<AddButton label="Item" onClick={() => setEditing({ type: 'asset' })} />}
         footer={gross > 0 && (
-          <div className="mt-3.5 pt-3 border-t border-[var(--hero-line)] flex flex-wrap items-center justify-between gap-2 text-xs tabular">
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full hero-chip font-semibold">
+          <div className="mt-2.5 pt-2 border-t border-[var(--hero-line)] flex flex-wrap items-center justify-between gap-2 text-xs tabular">
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full hero-chip font-semibold">
               <span className="w-2 h-2 rounded-full bg-accent" aria-hidden="true" />Assets {assetPct}%
             </span>
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full hero-chip font-semibold">
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full hero-chip font-semibold">
               <span className="w-2 h-2 rounded-full bg-danger" aria-hidden="true" />Debts {100 - assetPct}%
             </span>
           </div>
@@ -951,17 +951,17 @@ function Wishlist() {
         value={money(Math.round(open))}
         sub={`${money(Math.round(safe))} safe to spend right now`}
         ring={open > 0 && (
-          <div className="shrink-0 rounded-full p-1 glass-ring-well">
+          <div className="shrink-0 rounded-full p-0.5 glass-ring-well">
             <Ring
               value={Math.max(0, Math.min(safe, open))}
               max={open}
-              size={62}
-              stroke={5.5}
+              size={54}
+              stroke={5}
               color="var(--accent)"
               track="var(--hero-track)"
               label={`${affordPct}% of wishlist covered by safe-to-spend`}
             >
-              <span className="num text-[13.5px] font-extrabold text-hero-fg">{affordPct}%</span>
+              <span className="num text-[12px] font-extrabold text-hero-fg">{affordPct}%</span>
             </Ring>
           </div>
         )}

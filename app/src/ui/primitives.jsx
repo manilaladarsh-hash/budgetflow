@@ -61,9 +61,9 @@ export function Card({ className, children, as: As = 'section', ...rest }) {
 
 export function SectionHeader({ title, subtitle, action, className }) {
   return (
-    <div className={cx('flex items-center justify-between gap-2 px-1 mb-2.5 min-h-7', className)}>
+    <div className={cx('flex items-center justify-between gap-2 px-1 mb-2 min-h-6', className)}>
       <div className="min-w-0">
-        <h2 className="font-display text-[15.5px] sm:text-[16px] font-semibold tracking-[-0.02em] text-ink truncate">{title}</h2>
+        <h2 className="font-display text-[15px] sm:text-[15.5px] font-semibold tracking-[-0.02em] text-ink truncate">{title}</h2>
         {subtitle && <p className="text-xs text-muted mt-0.5 truncate">{subtitle}</p>}
       </div>
       {action}

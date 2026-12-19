@@ -96,12 +96,12 @@ export default function Home() {
   );
 
   return (
-    <div className="space-y-4 sm:space-y-5 pt-0.5 stagger">
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-3.5 sm:gap-4 items-stretch">
-        <div className="lg:col-span-7">
+    <div className="space-y-3 sm:space-y-4 pt-0.5 stagger">
+      <div className="grid grid-cols-1 md:grid-cols-12 gap-2.5 sm:gap-3.5 items-stretch">
+        <div className="md:col-span-7">
           <Hero o={o} streak={state.streak.count} money={money} nav={nav} />
         </div>
-        <div className="lg:col-span-5">
+        <div className="md:col-span-5">
           <MonthStrip flow={flow} monthName={monthName} money={money} onOpen={openInsights} onPrefetch={prefetchInsights} />
         </div>
       </div>
@@ -145,7 +145,7 @@ export default function Home() {
       </section>
 
       {hasDue ? (
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-3.5 sm:gap-4 items-start">
           {recentSection}
           <section className="lg:col-span-4 order-1 lg:order-2 min-w-0">
             <SectionHeader title="Coming up" action={<LinkButton onClick={dueBills.length ? openBills : openSubs} onPrefetch={prefetchPlan}>Plan</LinkButton>} />
@@ -205,27 +205,27 @@ const Hero = memo(function Hero({ o, streak, money, nav }) {
   const weekRemaining = Math.max(0, o.pace.budget - o.pace.spent);
   const balText = money(o.balance);
   return (
-    <section className="bg-hero hero-shine rounded-[24px] p-4 sm:p-5 h-full flex flex-col justify-between" aria-label="Overview">
+    <section className="bg-hero hero-shine rounded-[20px] sm:rounded-[22px] px-3.5 py-2.5 sm:px-4 sm:py-3.5 h-full flex flex-col justify-between" aria-label="Overview">
       <div>
         <div className="flex items-center justify-between gap-2">
-          <p className="text-[12px] font-medium text-hero-muted">Left in your budgets</p>
-          <span className="inline-flex items-center gap-1.5 text-[11.5px] font-semibold text-hero-fg">
+          <p className="text-[11px] sm:text-[11.5px] font-medium text-hero-muted leading-none">Left in your budgets</p>
+          <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-hero-fg leading-none">
             <span className="w-1.5 h-1.5 rounded-full shrink-0" style={{ background: paceColor }} aria-hidden="true" />
             {paceLabel}
           </span>
         </div>
 
-        <div className="flex items-center justify-between gap-3 mt-2">
+        <div className="flex items-center justify-between gap-3 mt-1.5">
           <div className="min-w-0">
-            <p className="num leading-[1.02] font-bold tracking-[-0.035em] truncate" style={{ fontSize: heroSize(balText) }}>{balText}</p>
+            <p className={cx('num leading-[1.02] font-bold tracking-[-0.035em] truncate', heroSizeClass(balText))}>{balText}</p>
             <button
               type="button"
               onClick={() => setShowSafeInfo((v) => !v)}
               aria-expanded={showSafeInfo}
-              className="mt-1.5 inline-flex items-center gap-1.5 text-[12.5px] text-hero-muted hover:text-hero-fg transition text-left"
+              className="mt-1 inline-flex items-center gap-1 text-[11.5px] sm:text-[12px] text-hero-muted hover:text-hero-fg transition text-left"
             >
               <span><span className="font-semibold text-hero-fg tabular">{money(o.safeToSpend)}</span> safe to spend</span>
-              <Info size={12.5} className="shrink-0 opacity-65" aria-hidden="true" />
+              <Info size={11.5} className="shrink-0 opacity-65" aria-hidden="true" />
             </button>
           </div>
           <button
@@ -233,14 +233,14 @@ const Hero = memo(function Hero({ o, streak, money, nav }) {
             onClick={nav.openCycle}
             onPointerEnter={() => nav.prefetch?.('cycle')}
             onTouchStart={() => nav.prefetch?.('cycle')}
-            className="press shrink-0 rounded-full p-1 glass-ring-well transition"
+            className="press shrink-0 rounded-full p-0.5 glass-ring-well transition"
             aria-label={`This week: ${Math.round(used * 100)}% used, ${money(Math.round(o.pace.perDayLeft))} per day, ${o.pace.daysLeft} days left. Open cycle details`}
           >
             <Ring
               value={o.pace.spent}
               max={o.pace.budget || 1}
-              size={76}
-              stroke={6}
+              size={60}
+              stroke={4.75}
               color={paceColor}
               track="var(--hero-track)"
               marker={o.pace.budget > 0 ? o.pace.elapsed : null}
@@ -250,8 +250,8 @@ const Hero = memo(function Hero({ o, streak, money, nav }) {
               innerTrack="var(--hero-track)"
             >
               <span className="text-center leading-none">
-                <span className="num block text-[14px] font-bold text-hero-fg">{Math.round(used * 100)}%</span>
-                <span className="block text-[8px] font-semibold uppercase tracking-[0.06em] text-hero-muted mt-0.5">of week</span>
+                <span className="num block text-[12px] font-bold text-hero-fg">{Math.round(used * 100)}%</span>
+                <span className="block text-[7px] font-semibold uppercase tracking-[0.06em] text-hero-muted mt-0.5">week</span>
               </span>
             </Ring>
           </button>
@@ -259,7 +259,7 @@ const Hero = memo(function Hero({ o, streak, money, nav }) {
       </div>
 
       <div>
-        <div className="mt-3 pt-2.5 border-t border-[var(--hero-line)] flex items-center justify-between gap-2 text-[11.5px] text-hero-muted tabular">
+        <div className="mt-2 pt-2 border-t border-[var(--hero-line)] flex items-center justify-between gap-2 text-[11px] text-hero-muted tabular">
           <span className="truncate">This week · <b className="text-hero-fg font-semibold">{money(o.pace.spent)}</b> of {money(o.pace.budget)}</span>
           <button
             type="button"
@@ -273,7 +273,7 @@ const Hero = memo(function Hero({ o, streak, money, nav }) {
         </div>
 
         {showSafeInfo && (
-          <div className="mt-2.5 rounded-2xl hero-chip px-3 py-2.5 text-xs space-y-1.5 anim-fade">
+          <div className="mt-2 rounded-2xl hero-chip px-3 py-2 text-xs space-y-1.5 anim-fade">
             <div className="flex justify-between text-hero-muted">
               <span>Left across budgets</span>
               <span className="tabular font-semibold text-hero-fg">{balText}</span>
@@ -310,7 +310,7 @@ const Hero = memo(function Hero({ o, streak, money, nav }) {
   );
 });
 
-const heroSize = (text) => (text.length > 11 ? 26 : text.length > 9 ? 31 : 38);
+const heroSizeClass = (text) => (text.length > 11 ? 'text-[21px] sm:text-[25px]' : text.length > 9 ? 'text-[24px] sm:text-[29px]' : 'text-[28px] sm:text-[34px]');
 
 const QuickActions = memo(function QuickActions({ nav }) {
   const items = useMemo(() => [
@@ -329,7 +329,7 @@ const QuickActions = memo(function QuickActions({ nav }) {
             onClick={onClick}
             onPointerEnter={() => nav.prefetch?.(chunk)}
             onTouchStart={() => nav.prefetch?.(chunk)}
-            className="press h-10 sm:h-11 px-1.5 sm:px-3 rounded-full glass-btn-secondary inline-flex items-center justify-center gap-1 sm:gap-1.5 text-[11.5px] sm:text-[13px] font-semibold tracking-[-0.01em] text-ink min-w-0 transition"
+            className="press h-9 sm:h-10 px-1.5 sm:px-3 rounded-full glass-btn-secondary inline-flex items-center justify-center gap-1 sm:gap-1.5 text-[11.5px] sm:text-[13px] font-semibold tracking-[-0.01em] text-ink min-w-0 transition"
           >
             <Icon className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-muted shrink-0" strokeWidth={2.25} aria-hidden="true" />
             <span className="truncate">{label}</span>
@@ -348,6 +348,7 @@ const MonthStrip = memo(function MonthStrip({ flow, monthName, money, onOpen, on
     { id: 'in', value: Math.max(0, incoming), color: 'var(--accent)', label: 'Money in' },
     { id: 'out', value: Math.max(0, flow.spent), color: 'var(--danger)', label: 'Money out' }
   ], [incoming, flow.spent]);
+  const netLabel = `${flow.net >= 0 ? '+' : '−'}${money(Math.abs(flow.net))} net`;
   return (
     <section className="contain-card h-full">
       <button
@@ -355,45 +356,82 @@ const MonthStrip = memo(function MonthStrip({ flow, monthName, money, onOpen, on
         onClick={onOpen}
         onPointerEnter={onPrefetch}
         onTouchStart={onPrefetch}
-        className="press w-full h-full text-left glass-card rounded-[24px] p-4 sm:p-5 flex flex-col justify-between transition"
+        className="press w-full h-full text-left glass-card rounded-[18px] md:rounded-[22px] px-3 py-2 md:px-4 md:py-3.5 transition flex items-center gap-2.5 md:flex-col md:items-stretch md:justify-between md:gap-0"
         aria-label={`${monthName} so far: ${money(incoming)} in, ${money(flow.spent)} out. Open insights`}
       >
-        <div className="flex items-center justify-between gap-2">
-          <p className="text-[12px] font-medium text-muted">{monthName} so far</p>
-          <span className={cx('text-[12px] font-semibold tabular', flow.net >= 0 ? 'text-accent-strong' : 'text-danger')}>
-            {flow.net >= 0 ? '+' : '−'}{money(Math.abs(flow.net))} net
+        {/* Compact horizontal cashflow strip on phones */}
+        <div className="md:hidden shrink-0 rounded-full p-0.5 glass-ring-well">
+          <DonutRing
+            segments={segments}
+            size={40}
+            stroke={4.5}
+            track="var(--hero-track)"
+            label={sum > 0 ? `${inShare}% money in, ${100 - inShare}% money out` : 'No cashflow yet'}
+          >
+            <span className={cx('num text-[10.5px] font-bold leading-none', sum > 0 ? (flow.net >= 0 ? 'text-accent-strong' : 'text-danger') : 'text-subtle')}>
+              {sum > 0 ? `${inShare}%` : '—'}
+            </span>
+          </DonutRing>
+        </div>
+        <div className="md:hidden flex-1 min-w-0">
+          <div className="flex items-center justify-between gap-2">
+            <p className="text-[11px] font-medium text-muted truncate">{monthName} so far</p>
+            <span className={cx('text-[11px] font-semibold tabular shrink-0', flow.net >= 0 ? 'text-accent-strong' : 'text-danger')}>
+              {netLabel}
+            </span>
+          </div>
+          <div className="flex items-center gap-3 mt-0.5 min-w-0">
+            <span className="inline-flex items-baseline gap-1 min-w-0 truncate">
+              <ArrowDownLeft size={11} className="text-accent shrink-0 self-center" aria-hidden="true" />
+              <span className="num text-[13.5px] font-bold text-ink truncate">{money(Math.round(incoming))}</span>
+              <span className="text-[10.5px] font-medium text-subtle">in</span>
+            </span>
+            <span className="inline-flex items-baseline gap-1 min-w-0 truncate">
+              <ArrowUpRight size={11} className="text-danger shrink-0 self-center" aria-hidden="true" />
+              <span className="num text-[13.5px] font-bold text-ink truncate">{money(Math.round(flow.spent))}</span>
+              <span className="text-[10.5px] font-medium text-subtle">out</span>
+            </span>
+          </div>
+        </div>
+        <ChevronRight size={15} className="md:hidden text-subtle shrink-0" aria-hidden="true" />
+
+        {/* Balanced compact companion card on tablet & desktop */}
+        <div className="hidden md:flex items-center justify-between gap-2">
+          <p className="text-[11.5px] font-medium text-muted leading-none">{monthName} so far</p>
+          <span className={cx('text-[11.5px] font-semibold tabular leading-none', flow.net >= 0 ? 'text-accent-strong' : 'text-danger')}>
+            {netLabel}
           </span>
         </div>
 
-        <div className="flex items-center justify-between gap-3 mt-2">
-          <div className="min-w-0 flex-1 space-y-1.5">
+        <div className="hidden md:flex items-center justify-between gap-3 mt-1.5">
+          <div className="grid grid-cols-2 gap-2.5 flex-1 min-w-0">
             <div className="min-w-0">
               <p className="text-[11px] font-medium text-muted inline-flex items-center gap-1">
-                <ArrowDownLeft size={12} className="text-accent shrink-0" aria-hidden="true" /> Money in
+                <ArrowDownLeft size={11.5} className="text-accent shrink-0" aria-hidden="true" /> Money in
               </p>
-              <p className="num text-[18px] sm:text-[19px] font-bold text-ink leading-tight truncate">{money(Math.round(incoming))}</p>
+              <p className="num text-[17px] lg:text-[18.5px] font-bold text-ink leading-tight truncate mt-0.5">{money(Math.round(incoming))}</p>
             </div>
             <div className="min-w-0">
               <p className="text-[11px] font-medium text-muted inline-flex items-center gap-1">
-                <ArrowUpRight size={12} className="text-danger shrink-0" aria-hidden="true" /> Money out
+                <ArrowUpRight size={11.5} className="text-danger shrink-0" aria-hidden="true" /> Money out
               </p>
-              <p className="num text-[18px] sm:text-[19px] font-bold text-ink leading-tight truncate">{money(Math.round(flow.spent))}</p>
+              <p className="num text-[17px] lg:text-[18.5px] font-bold text-ink leading-tight truncate mt-0.5">{money(Math.round(flow.spent))}</p>
             </div>
           </div>
 
-          <div className="shrink-0 rounded-full p-1 glass-ring-well">
+          <div className="shrink-0 rounded-full p-0.5 glass-ring-well">
             <DonutRing
               segments={segments}
-              size={72}
-              stroke={6.5}
+              size={58}
+              stroke={5.5}
               track="var(--hero-track)"
               label={sum > 0 ? `${inShare}% money in, ${100 - inShare}% money out` : 'No cashflow yet'}
             >
               <span className="text-center leading-none">
-                <span className={cx('num block text-[13.5px] font-bold', sum > 0 ? (flow.net >= 0 ? 'text-accent-strong' : 'text-danger') : 'text-subtle')}>
+                <span className={cx('num block text-[12px] font-bold', sum > 0 ? (flow.net >= 0 ? 'text-accent-strong' : 'text-danger') : 'text-subtle')}>
                   {sum > 0 ? `${inShare}%` : '—'}
                 </span>
-                <span className="block text-[8px] font-semibold uppercase tracking-[0.06em] text-subtle mt-0.5">
+                <span className="block text-[7px] font-semibold uppercase tracking-[0.06em] text-subtle mt-0.5">
                   {sum > 0 ? 'inflow' : 'quiet'}
                 </span>
               </span>
@@ -401,9 +439,9 @@ const MonthStrip = memo(function MonthStrip({ flow, monthName, money, onOpen, on
           </div>
         </div>
 
-        <div className="mt-3 pt-2.5 border-t border-[var(--glass-divider)] flex items-center justify-between text-[11.5px] text-subtle">
+        <div className="hidden md:flex mt-2 pt-2 border-t border-[var(--glass-divider)] items-center justify-between text-[11px] text-subtle">
           <span className="tabular">{sum > 0 ? `${inShare}% in · ${100 - inShare}% out` : 'No cashflow yet'}</span>
-          <span className="inline-flex items-center gap-0.5 text-muted font-medium">Insights <ChevronRight size={13} /></span>
+          <span className="inline-flex items-center gap-0.5 text-muted font-medium">Insights <ChevronRight size={12.5} /></span>
         </div>
       </button>
     </section>
@@ -418,16 +456,16 @@ const DueCard = memo(function DueCard({ onClick, onPrefetch, tone, kind, name, w
       onClick={onClick}
       onPointerEnter={onPrefetch}
       onTouchStart={onPrefetch}
-      className="press snap-start shrink-0 w-[160px] lg:w-full text-left glass-tile rounded-[20px] p-3 lg:px-3.5 lg:py-2.5 transition flex flex-col lg:flex-row lg:items-center lg:gap-3"
+      className="press snap-start shrink-0 w-[156px] lg:w-full text-left glass-tile rounded-[18px] p-2.5 lg:px-3.5 lg:py-2.5 transition flex flex-col lg:flex-row lg:items-center lg:gap-3"
     >
       <div className="flex items-center justify-between gap-2 lg:contents">
-        <span className="w-8 h-8 rounded-full glass-well text-muted inline-flex items-center justify-center shrink-0" aria-hidden="true">
-          {kind === 'sub' ? <Repeat size={14} /> : <CalendarClock size={14} />}
+        <span className="w-7 h-7 lg:w-8 lg:h-8 rounded-full glass-well text-muted inline-flex items-center justify-center shrink-0" aria-hidden="true">
+          {kind === 'sub' ? <Repeat size={13.5} /> : <CalendarClock size={13.5} />}
         </span>
-        <span className="num text-[15px] font-bold text-ink lg:order-3 lg:shrink-0">{money(amount)}</span>
+        <span className="num text-[14.5px] lg:text-[15px] font-bold text-ink lg:order-3 lg:shrink-0">{money(amount)}</span>
       </div>
-      <div className="mt-2 lg:mt-0 min-w-0 lg:flex-1 lg:order-2">
-        <p className="text-[13.5px] font-semibold text-ink truncate">{name}</p>
+      <div className="mt-1.5 lg:mt-0 min-w-0 lg:flex-1 lg:order-2">
+        <p className="text-[13px] lg:text-[13.5px] font-semibold text-ink truncate">{name}</p>
         <p className="text-[11px] font-medium truncate mt-0.5 flex items-center gap-1.5" style={{ color }}>
           <span className="hidden lg:inline-block w-1.5 h-1.5 rounded-full shrink-0" style={{ background: color }} aria-hidden="true" />
           <span className="truncate">{when}</span>
@@ -447,25 +485,25 @@ const BudgetTileView = memo(function BudgetTileView({ category, money, onOpen, o
   const ringColor = isOver ? 'var(--danger)' : ratio < 0.2 ? 'var(--warn)' : tint;
   return (
     <div
-      className="relative glass-tile rounded-[22px] p-3.5 min-w-0 transition-transform duration-200 hover:-translate-y-0.5"
+      className="relative glass-tile rounded-[20px] p-3 sm:p-3.5 min-w-0 transition-transform duration-200 hover:-translate-y-0.5"
       style={isOver ? { borderColor: 'color-mix(in srgb, var(--danger) 30%, var(--glass-tile-border))' } : undefined}
     >
       <button
         type="button"
         onClick={() => onOpen(category.id)}
-        className="press absolute inset-0 rounded-[22px] hover:bg-[var(--glass-hover)] transition"
+        className="press absolute inset-0 rounded-[20px] hover:bg-[var(--glass-hover)] transition"
         aria-label={`${category.name}: ${money(left)} ${isOver ? 'over' : 'left'}. Open details`}
       />
       <div className="relative flex items-start justify-between pointer-events-none">
         <Ring
           value={Math.max(0, left)}
           max={limit || 1}
-          size={44}
-          stroke={4.5}
+          size={40}
+          stroke={4}
           color={ringColor}
           track="var(--glass-track)"
         >
-          <span style={{ color: isOver ? 'var(--danger)' : tint }}><CatIcon name={category.icon} size={18} /></span>
+          <span style={{ color: isOver ? 'var(--danger)' : tint }}><CatIcon name={category.icon} size={16.5} /></span>
         </Ring>
         <button
           type="button"
@@ -473,23 +511,23 @@ const BudgetTileView = memo(function BudgetTileView({ category, money, onOpen, o
           onPointerEnter={onPrefetchAdd}
           onTouchStart={onPrefetchAdd}
           aria-label={`Add expense to ${category.name}`}
-          className="press pointer-events-auto w-8 h-8 -mr-0.5 -mt-0.5 rounded-full glass-btn-secondary text-muted hover:text-ink inline-flex items-center justify-center transition"
+          className="press pointer-events-auto w-7 h-7 sm:w-8 sm:h-8 -mr-0.5 -mt-0.5 rounded-full glass-btn-secondary text-muted hover:text-ink inline-flex items-center justify-center transition"
         >
-          <Minus size={15} strokeWidth={2.3} />
+          <Minus size={14} strokeWidth={2.3} />
         </button>
       </div>
-      <div className="relative pointer-events-none mt-2.5 min-w-0">
+      <div className="relative pointer-events-none mt-2 min-w-0">
         <div className="flex items-center justify-between gap-1.5">
-          <p className="flex items-center gap-1 text-[13px] font-semibold text-ink min-w-0">
+          <p className="flex items-center gap-1 text-[12.5px] sm:text-[13px] font-semibold text-ink min-w-0">
             <span className="truncate">{category.name}</span>
-            {category.pinned && <Pin size={10.5} className="text-subtle shrink-0" aria-label="Pinned" />}
+            {category.pinned && <Pin size={10} className="text-subtle shrink-0" aria-label="Pinned" />}
           </p>
           <span className={cx('text-[10.5px] font-medium tabular shrink-0', isOver ? 'text-danger font-semibold' : ratio < 0.2 ? 'text-warn' : 'text-subtle')}>
             {isOver ? 'Over' : `${pctLeft}%`}
           </span>
         </div>
-        <p className={cx('num text-[20px] font-bold leading-tight mt-0.5 truncate', isOver ? 'text-danger' : 'text-ink')}>{money(left)}</p>
-        <p className="text-[11px] text-subtle truncate tabular mt-0.5">{isOver ? 'over' : 'left'} of {money(limit)} · {category.frequency === 'monthly' ? 'mo' : 'wk'}</p>
+        <p className={cx('num text-[18px] sm:text-[19px] font-bold leading-tight mt-0.5 truncate', isOver ? 'text-danger' : 'text-ink')}>{money(left)}</p>
+        <p className="text-[10.5px] sm:text-[11px] text-subtle truncate tabular mt-0.5">{isOver ? 'over' : 'left'} of {money(limit)} · {category.frequency === 'monthly' ? 'mo' : 'wk'}</p>
       </div>
     </div>
   );
