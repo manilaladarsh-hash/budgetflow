@@ -10,11 +10,25 @@ use crate::transactions::sort_by_date_desc;
 pub const BACKUP_VERSION: i32 = 3;
 
 const DEFAULT_TAGS: [&str; 5] = ["food", "transport", "fun", "bills", "health"];
-const VALID_AI_MODELS: [&str; 3] = [
-    "gemini-3.8-flash",
+const VALID_AI_MODELS: [&str; 4] = [
+    "gemini-helium",
     "gemini-3.5-flash-lite",
-    "gemini-3.1-flash-lite",
+    "gemini-4-neon",
+    "gemini-4-carbon",
 ];
+
+fn normalize_ai_model(raw: Option<&str>) -> &'static str {
+    match raw {
+        Some("gemini-helium") => "gemini-helium",
+        Some("gemini-3.5-flash-lite")
+        | Some("gemini-3.1-flash-lite")
+        | Some("gemini-2.5-flash-lite")
+        | Some("gemini-2.5-flash") => "gemini-3.5-flash-lite",
+        Some("gemini-4-neon") => "gemini-4-neon",
+        Some("gemini-4-carbon") | Some("gemini-4-argon") => "gemini-4-carbon",
+        _ => VALID_AI_MODELS[0],
+    }
+}
 
 fn initial_categories() -> Vec<JsonValue> {
     vec![
@@ -353,10 +367,7 @@ pub fn normalize_state(raw: &JsonValue, now_ms: f64) -> JsonValue {
         Some("dark") => "dark",
         _ => "system",
     };
-    let ai_model = prefs_raw
-        .and_then(|p| p.get_str("aiModel"))
-        .filter(|m| VALID_AI_MODELS.contains(m))
-        .unwrap_or(VALID_AI_MODELS[0]);
+    let ai_model = normalize_ai_model(prefs_raw.and_then(|p| p.get_str("aiModel")));
     let prefs = JsonObj::with_capacity(9)
         .field("onboarded", prefs_raw.map(|p| p.get_bool("onboarded")).unwrap_or(false))
         .field("name", prefs_raw.and_then(|p| p.get_str("name")).unwrap_or(""))
@@ -692,5 +703,26 @@ mod tests {
             .build()]);
         let line1 = csv.lines().nth(1).unwrap();
         assert_eq!(line1, r#"2026-10-01,"a, ""b""","=cmd",3,expense,none,,"#);
+    }
+
+    #[test]
+    fn ai_model_normalization_and_migration() {
+        assert_eq!(normalize_ai_model(None), "gemini-helium");
+        assert_eq!(normalize_ai_model(Some("")), "gemini-helium");
+        assert_eq!(normalize_ai_model(Some("unknown-model")), "gemini-helium");
+
+        // Current GA models remain unchanged
+        assert_eq!(normalize_ai_model(Some("gemini-helium")), "gemini-helium");
+        assert_eq!(normalize_ai_model(Some("gemini-3.5-flash-lite")), "gemini-3.5-flash-lite");
+        assert_eq!(normalize_ai_model(Some("gemini-4-neon")), "gemini-4-neon");
+        assert_eq!(normalize_ai_model(Some("gemini-4-carbon")), "gemini-4-carbon");
+
+        // Legacy models migrate cleanly
+        assert_eq!(normalize_ai_model(Some("gemini-3.8-flash")), "gemini-helium");
+        assert_eq!(normalize_ai_model(Some("gemini-4-hydrogen")), "gemini-helium");
+        assert_eq!(normalize_ai_model(Some("gemini-3.1-flash-lite")), "gemini-3.5-flash-lite");
+        assert_eq!(normalize_ai_model(Some("gemini-2.5-flash-lite")), "gemini-3.5-flash-lite");
+        assert_eq!(normalize_ai_model(Some("gemini-2.5-flash")), "gemini-3.5-flash-lite");
+        assert_eq!(normalize_ai_model(Some("gemini-4-argon")), "gemini-4-carbon");
     }
 }

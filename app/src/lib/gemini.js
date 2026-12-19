@@ -7,11 +7,12 @@ const ENDPOINT = 'https://generativelanguage.googleapis.com/v1beta/models';
 
 export const callGemini = async ({ apiKey, model, prompt, image }) => {
   if (!apiKey) throw new Error('Add a Gemini API key in Settings first.');
+  const modelId = model || 'gemini-helium';
   const parts = [{ text: prompt }];
   if (image) parts.push({ inline_data: { mime_type: image.mimeType || 'image/jpeg', data: image.data } });
   let res;
   try {
-    res = await fetch(`${ENDPOINT}/${encodeURIComponent(model)}:generateContent`, {
+    res = await fetch(`${ENDPOINT}/${encodeURIComponent(modelId)}:generateContent`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
       body: JSON.stringify({ contents: [{ parts }] })
@@ -23,7 +24,8 @@ export const callGemini = async ({ apiKey, model, prompt, image }) => {
   let data = null;
   try { data = await res.json(); } catch { /* ignore */ }
   if (!res.ok || data?.error) throw new Error(data?.error?.message || `Gemini request failed (${res.status}).`);
-  const text = data?.candidates?.[0]?.content?.parts?.map((p) => p.text || '').join('') || '';
+  const partsOut = data?.candidates?.[0]?.content?.parts || [];
+  const text = partsOut.filter((p) => !p.thought).map((p) => p.text || '').join('');
   if (!text) throw new Error('Gemini returned an empty answer.');
   return text;
 };

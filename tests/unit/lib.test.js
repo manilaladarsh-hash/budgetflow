@@ -6,7 +6,7 @@ import {
   buildTransaction, buildTransfer
 } from '../../app/src/lib/transactions.js';
 import { renewCycles, rolloverPreview } from '../../app/src/lib/cycle.js';
-import { normalizeState, loadState, saveState, KEYS, snapshotLegacyData, sortCategories } from '../../app/src/lib/storage.js';
+import { normalizeState, loadState, saveState, KEYS, snapshotLegacyData, sortCategories, GEMINI_MODELS } from '../../app/src/lib/storage.js';
 import { createBackup, parseBackup, transactionsToCsv } from '../../app/src/lib/backup.js';
 import {
   overview, cyclePace, billsWithStatus, advanceDue, dailySeries, heatmap, categorySpending,
@@ -283,5 +283,20 @@ describe('gemini helpers', () => {
   it('extracts JSON from chatty replies', () => {
     expect(extractJson('```json\n{"amount": 5}\n```')).toEqual({ amount: 5 });
     expect(extractJson('Sure! [{"id":"1","newLimit":50}] hope that helps')).toEqual([{ id: '1', newLimit: 50 }]);
+  });
+
+  it('lists the latest Gemini models and migrates legacy preferences', () => {
+    expect(GEMINI_MODELS.map((m) => m.id)).toEqual([
+      'gemini-helium',
+      'gemini-3.5-flash-lite',
+      'gemini-4-neon',
+      'gemini-4-carbon'
+    ]);
+    expect(normalizeState({}).prefs.aiModel).toBe('gemini-helium');
+    expect(normalizeState({ prefs: { aiModel: 'gemini-4-neon' } }).prefs.aiModel).toBe('gemini-4-neon');
+    expect(normalizeState({ prefs: { aiModel: 'gemini-4-carbon' } }).prefs.aiModel).toBe('gemini-4-carbon');
+    expect(normalizeState({ prefs: { aiModel: 'gemini-3.8-flash' } }).prefs.aiModel).toBe('gemini-helium');
+    expect(normalizeState({ prefs: { aiModel: 'gemini-3.1-flash-lite' } }).prefs.aiModel).toBe('gemini-3.5-flash-lite');
+    expect(normalizeState({ prefs: { aiModel: 'gemini-4-argon' } }).prefs.aiModel).toBe('gemini-4-carbon');
   });
 });

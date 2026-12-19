@@ -35,9 +35,10 @@ export const KEYS = {
 };
 
 export const GEMINI_MODELS = [
-  { id: 'gemini-3.8-flash', label: 'Gemini 3.8 Flash', note: 'Best quality' },
-  { id: 'gemini-3.5-flash-lite', label: 'Gemini 3.5 Flash-Lite', note: 'Faster' },
-  { id: 'gemini-3.1-flash-lite', label: 'Gemini 3.1 Flash-Lite', note: 'Lightest' }
+  { id: 'gemini-helium', label: 'Gemini Helium', note: 'Recommended · Free' },
+  { id: 'gemini-3.5-flash-lite', label: 'Gemini 3.5 Flash-Lite', note: 'Fastest · Free' },
+  { id: 'gemini-4-neon', label: 'Gemini 4 Neon', note: 'Frontier · Paid' },
+  { id: 'gemini-4-carbon', label: 'Gemini 4 Carbon', note: 'Deepest · Paid' }
 ];
 
 export const DEFAULT_TAGS = ['food', 'transport', 'fun', 'bills', 'health'];

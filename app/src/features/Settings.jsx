@@ -280,10 +280,10 @@ export default function Settings() {
                       role="radio"
                       aria-checked={active}
                       onClick={() => actions.setPrefs({ aiModel: m.id })}
-                      className={cx('press flex items-center justify-between h-11 px-4 rounded-2xl text-left transition', active ? 'glass-tile-active' : 'glass-tile')}
+                      className={cx('press flex items-center justify-between gap-2 h-11 px-4 rounded-2xl text-left transition', active ? 'glass-tile-active' : 'glass-tile')}
                     >
-                      <span className={cx('text-[14.5px]', active ? 'font-semibold text-ink' : 'font-medium text-ink')}>{m.label}</span>
-                      <span className="text-xs text-muted">{m.note}</span>
+                      <span className={cx('text-[14.5px] truncate', active ? 'font-semibold text-ink' : 'font-medium text-ink')}>{m.label}</span>
+                      <span className="text-xs text-muted shrink-0">{m.note}</span>
                     </button>
                   );
                 })}
