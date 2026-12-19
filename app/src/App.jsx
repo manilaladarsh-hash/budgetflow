@@ -260,17 +260,6 @@ const greeting = (now) => {
   return h < 5 ? 'Good night' : h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening';
 };
 
-export const BrandMark = memo(function BrandMark({ size = 34 }) {
-  return (
-    <span className="bg-brand-grad inline-flex items-center justify-center shrink-0 rounded-[10px]" style={{ width: size, height: size }} aria-hidden="true">
-      <svg width={size * 0.56} height={size * 0.56} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-        <path d="M4 17c3-6 6 2 9-4s4-6 7-6" />
-        <circle cx="20" cy="7" r="1.2" fill="currentColor" stroke="none" />
-      </svg>
-    </span>
-  );
-});
-
 const SyncDot = memo(function SyncDot() {
   const { syncStatus } = useStoreSync();
   const map = {
@@ -287,7 +276,11 @@ const SyncDot = memo(function SyncDot() {
 
 const GreetingLine = memo(function GreetingLine({ name }) {
   const now = useStoreNow();
-  return <p className="text-[10.5px] sm:text-[11px] font-medium text-subtle leading-none tracking-[-0.01em] truncate">{greeting(now)}{name ? `, ${name}` : ''}</p>;
+  return (
+    <h1 className="flex-1 min-w-0 font-display text-[17px] sm:text-[20px] lg:text-[24px] font-bold tracking-[-0.03em] text-ink leading-tight truncate">
+      {greeting(now)}{name ? `, ${name}` : ''}
+    </h1>
+  );
 });
 
 const CycleCountdown = memo(function CycleCountdown({ cycleStartDate, weeks, openCycle }) {
@@ -318,13 +311,7 @@ const Header = memo(function Header({ route, cycleStartDate, weeks, go, openCycl
         {title ? (
           <h1 className="flex-1 min-w-0 font-display text-[20px] lg:text-[24px] font-bold tracking-[-0.03em] text-ink truncate">{title}</h1>
         ) : (
-          <div className="flex-1 min-w-0 flex items-center gap-2">
-            <span className="lg:hidden"><BrandMark size={28} /></span>
-            <div className="min-w-0">
-              <GreetingLine name={name} />
-              <h1 className="font-display text-[17px] lg:text-[23px] font-bold tracking-[-0.03em] text-ink leading-tight truncate">BudgetFlow</h1>
-            </div>
-          </div>
+          <GreetingLine name={name} />
         )}
         <div className="flex items-center gap-1.5 shrink-0">
           <SyncDot />
@@ -417,10 +404,6 @@ const SIDE_ITEMS = [...NAV_TABS, { id: 'settings', label: 'Settings', Icon: Sett
 const SideRail = memo(function SideRail({ route, go, openAdd, urgentBills, isDark, onToggleTheme, onOpenShortcuts }) {
   return (
     <aside className="hidden lg:flex fixed top-3 bottom-3 left-3 w-[252px] rounded-[26px] flex-col glass border border-[var(--glass-card-border)] px-3.5 py-4 no-print" aria-label="Main">
-      <div className="px-2 mb-5 flex items-center gap-2.5">
-        <BrandMark size={34} />
-        <p className="font-display text-[16px] font-bold tracking-[-0.025em] leading-none text-ink truncate">BudgetFlow</p>
-      </div>
       <button
         type="button"
         onClick={() => openAdd({ type: 'expense' })}
