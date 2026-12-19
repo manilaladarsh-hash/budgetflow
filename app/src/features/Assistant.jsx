@@ -1,10 +1,10 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Send, Sparkles, FileText, SlidersHorizontal, ArrowLeft } from 'lucide-react';
-import { useStore } from '../state/store.jsx';
+import { useStoreActions, useStoreDay, useStoreState } from '../state/store.jsx';
 import { useNav } from '../state/nav.js';
 import { useFeedback } from '../ui/feedback.jsx';
 import { callGemini, extractJson, prompts, quickQuestions } from '../lib/gemini.js';
-import { sameMonth } from '../lib/dates.js';
+import { sameMonth, dateFromDayKey } from '../lib/dates.js';
 import { Card, Button, Sheet, EmptyState, Chip, Spinner, cx } from '../ui/primitives.jsx';
 import { MarkdownText, useMoney } from './shared.jsx';
 
@@ -12,7 +12,10 @@ import { MarkdownText, useMoney } from './shared.jsx';
 let sessionHistory = [];
 
 export default function Assistant() {
-  const { state, actions, now } = useStore();
+  const state = useStoreState();
+  const actions = useStoreActions();
+  const dayKey = useStoreDay();
+  const now = useMemo(() => dateFromDayKey(dayKey), [dayKey]);
   const nav = useNav();
   const { notify } = useFeedback();
   const money = useMoney();
@@ -81,7 +84,14 @@ export default function Assistant() {
 
   return (
     <div className="pt-2 flex flex-col gap-4">
-      <button type="button" onClick={() => nav.go('insights')} className="self-start inline-flex items-center gap-1 text-sm font-medium text-muted h-9"><ArrowLeft size={16} /> Insights</button>
+      <div className="flex items-center justify-between gap-2">
+        <button type="button" onClick={() => nav.go('insights')} className="inline-flex items-center gap-1 text-sm font-medium text-muted h-9 hover:text-ink"><ArrowLeft size={16} /> Insights</button>
+        {history.length > 0 && (
+          <button type="button" onClick={() => setHistory([])} disabled={busy} className="text-xs font-medium text-subtle hover:text-ink h-8 px-2.5 rounded-full bg-surface border border-line disabled:opacity-40">
+            Clear chat
+          </button>
+        )}
+      </div>
       <div className="grid grid-cols-2 gap-2.5">
         <Button variant="secondary" onClick={reportCard} disabled={busy}><FileText size={17} /> Report card</Button>
         <Button variant="secondary" onClick={runTuneUp} disabled={busy}><SlidersHorizontal size={17} /> Tune budgets</Button>

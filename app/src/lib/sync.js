@@ -58,7 +58,7 @@ export const startSync = async ({ onRemote, onStatus }) => {
       after.forEach((item, id) => {
         const old = before.get(id);
         if (old === item) return;
-        if (old && JSON.stringify(old) === JSON.stringify(item)) return;
+        if (old && shallowEqualDoc(old, item)) return;
         ops.push((b) => b.set(fs.doc(col, id), stripUndefined(item)));
       });
       before.forEach((_, id) => {
@@ -83,4 +83,42 @@ export const startSync = async ({ onRemote, onStatus }) => {
   };
 };
 
-const stripUndefined = (obj) => JSON.parse(JSON.stringify(obj));
+const shallowEqualDoc = (a, b) => {
+  if (a === b) return true;
+  if (!a || !b || typeof a !== 'object' || typeof b !== 'object') return false;
+  const ka = Object.keys(a);
+  const kb = Object.keys(b);
+  if (ka.length !== kb.length) return false;
+  for (let i = 0; i < ka.length; i += 1) {
+    const k = ka[i];
+    const va = a[k];
+    const vb = b[k];
+    if (va === vb) continue;
+    if (Array.isArray(va) && Array.isArray(vb)) {
+      if (va.length !== vb.length) return false;
+      for (let j = 0; j < va.length; j += 1) {
+        if (va[j] !== vb[j]) return false;
+      }
+      continue;
+    }
+    if (va && vb && typeof va === 'object' && typeof vb === 'object') {
+      if (JSON.stringify(va) !== JSON.stringify(vb)) return false;
+      continue;
+    }
+    return false;
+  }
+  return true;
+};
+
+const stripUndefined = (val) => {
+  if (val === null || typeof val !== 'object') return val;
+  if (Array.isArray(val)) return val.map((v) => (v === undefined ? null : stripUndefined(v)));
+  const out = {};
+  const keys = Object.keys(val);
+  for (let i = 0; i < keys.length; i += 1) {
+    const k = keys[i];
+    const v = val[k];
+    if (v !== undefined) out[k] = stripUndefined(v);
+  }
+  return out;
+};

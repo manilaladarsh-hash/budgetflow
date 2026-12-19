@@ -1,11 +1,11 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
-import { CircleCheck, CircleAlert, Info } from 'lucide-react';
+import { CircleCheck, CircleAlert, Info, X } from 'lucide-react';
 import { Button, Sheet, TextInput, cx } from './primitives.jsx';
 
 const FeedbackContext = createContext(null);
 export const useFeedback = () => useContext(FeedbackContext);
 
-const CONFETTI_COLORS = ['#10b981', '#0ea5e9', '#8b5cf6', '#f43f5e', '#f59e0b'];
+const CONFETTI_COLORS = ['#10b981', '#0ea5e9', '#3b82f6', '#f43f5e', '#f59e0b'];
 
 export function FeedbackProvider({ children }) {
   const [toast, setToast] = useState(null);
@@ -15,12 +15,17 @@ export function FeedbackProvider({ children }) {
   const [confetti, setConfetti] = useState(0);
   const timer = useRef(null);
 
-  const notify = useCallback((message, opts = {}) => {
+  const scheduleHide = useCallback((id, duration) => {
     clearTimeout(timer.current);
-    const id = Date.now();
-    setToast({ id, message, tone: opts.tone || 'good', actionLabel: opts.actionLabel, onAction: opts.onAction });
-    timer.current = setTimeout(() => setToast((t) => (t?.id === id ? null : t)), opts.duration || (opts.actionLabel ? 5500 : 3200));
+    timer.current = setTimeout(() => setToast((t) => (t?.id === id ? null : t)), duration);
   }, []);
+
+  const notify = useCallback((message, opts = {}) => {
+    const id = Date.now();
+    const duration = opts.duration || (opts.actionLabel ? 6000 : 3400);
+    setToast({ id, message, tone: opts.tone || 'good', actionLabel: opts.actionLabel, onAction: opts.onAction, duration });
+    scheduleHide(id, duration);
+  }, [scheduleHide]);
 
   const ask = useCallback((opts) => new Promise((resolve) => {
     setTyped('');
@@ -46,6 +51,7 @@ export function FeedbackProvider({ children }) {
 
   const value = useMemo(() => ({ notify, ask, celebrate }), [notify, ask, celebrate]);
   const ToneIcon = toast?.tone === 'bad' ? CircleAlert : toast?.tone === 'info' ? Info : CircleCheck;
+  const toneCls = toast?.tone === 'bad' ? 'text-[#fb7185]' : toast?.tone === 'info' ? 'text-[#6aa4ff]' : 'text-[#34d399]';
   const needsTyping = confirm?.typeToConfirm;
   return (
     <FeedbackContext.Provider value={value}>
@@ -56,21 +62,33 @@ export function FeedbackProvider({ children }) {
           key={toast.id}
           role="status"
           aria-live="polite"
+          onMouseEnter={() => clearTimeout(timer.current)}
+          onMouseLeave={() => scheduleHide(toast.id, 2200)}
+          onFocus={() => clearTimeout(timer.current)}
+          onBlur={() => scheduleHide(toast.id, 2200)}
           className="fixed left-1/2 z-[80] anim-toast no-print w-[min(92vw,420px)]"
-          style={{ bottom: 'calc(env(safe-area-inset-bottom) + 96px)', transform: 'translateX(-50%)' }}
+          style={{ bottom: 'calc(env(safe-area-inset-bottom) + 96px)', transform: 'translate3d(-50%, 0, 0)' }}
         >
-          <div className="flex items-center gap-3 pl-4 pr-2 py-2 min-h-12 rounded-2xl bg-[#1a1d23] text-white border border-white/10 shadow-pop">
-            <ToneIcon size={18} className={cx('shrink-0', toast.tone === 'bad' ? 'text-[#fb7185]' : 'text-[#34d399]')} />
-            <span className="flex-1 text-sm font-medium">{toast.message}</span>
+          <div className="flex items-center gap-2.5 pl-4 pr-2 py-2 min-h-12 rounded-2xl bg-[#161a23]/95 backdrop-blur-xl text-white border border-white/12 shadow-pop">
+            <ToneIcon size={18} className={cx('shrink-0', toneCls)} />
+            <span className="flex-1 text-sm font-medium leading-snug">{toast.message}</span>
             {toast.actionLabel && (
               <button
                 type="button"
-                className="h-9 px-3 rounded-xl text-sm font-semibold text-[#34d399] hover:bg-white/10"
-                onClick={() => { const fn = toast.onAction; setToast(null); fn?.(); }}
+                className="h-9 px-3 rounded-xl text-sm font-semibold text-[#34d399] hover:bg-white/10 transition shrink-0"
+                onClick={() => { clearTimeout(timer.current); const fn = toast.onAction; setToast(null); fn?.(); }}
               >
                 {toast.actionLabel}
               </button>
             )}
+            <button
+              type="button"
+              aria-label="Dismiss notification"
+              onClick={() => { clearTimeout(timer.current); setToast(null); }}
+              className="w-8 h-8 rounded-full inline-flex items-center justify-center text-white/60 hover:text-white hover:bg-white/10 transition shrink-0"
+            >
+              <X size={15} />
+            </button>
           </div>
         </div>
       )}

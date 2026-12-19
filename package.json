@@ -6,7 +6,9 @@
   "description": "BudgetFlow — mobile-first weekly budget tracker",
   "scripts": {
     "dev": "vite",
-    "prebuild": "node scripts/clean.mjs",
+    "build:wasm": "node scripts/build-wasm.mjs",
+    "test:rust": "cargo test --manifest-path rust-core/Cargo.toml",
+    "prebuild": "node scripts/clean.mjs && node scripts/build-wasm.mjs",
     "build": "vite build",
     "postbuild": "node scripts/publish.mjs",
     "preview": "vite preview --port 4173",

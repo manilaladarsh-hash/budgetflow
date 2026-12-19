@@ -1,74 +1,39 @@
-// Date helpers. Everything that decides "which day" uses the device's local
-// time zone (the legacy app used UTC via toISOString(), which moved evening
-// spending onto the next day).
+// Local-time date calculations — delegated to the Rust WASM core.
+// Locale string formatting stays on browser Intl/Date methods so user locale is respected.
 
-const pad = (n) => String(n).padStart(2, '0');
+import { wasmExports, callNumToStr, callStrToF64, callStrNumToStr, toMs } from './wasm.js';
 
-export const localDayKey = (value = new Date()) => {
-  const d = value instanceof Date ? value : new Date(value);
-  if (Number.isNaN(d.getTime())) return '';
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
-};
+export const localDayKey = (value = new Date()) =>
+  callNumToStr('bf_local_day_key', toMs(value));
 
 // "2026-11-01" -> Date at local noon (stable against DST edges).
-export const dateFromDayKey = (key) => {
-  const [y, m, d] = String(key).split('-').map(Number);
-  if (!y || !m || !d) return new Date(NaN);
-  return new Date(y, m - 1, d, 12, 0, 0, 0);
-};
+export const dateFromDayKey = (key) =>
+  new Date(callStrToF64('bf_date_from_day_key', String(key ?? '')));
 
-export const startOfDay = (value) => {
-  const d = new Date(value);
-  d.setHours(0, 0, 0, 0);
-  return d;
-};
+export const startOfDay = (value) =>
+  new Date(wasmExports().bf_start_of_day(toMs(value)));
 
-export const addDays = (value, days) => {
-  const d = new Date(value);
-  d.setDate(d.getDate() + days);
-  return d;
-};
+export const addDays = (value, days) =>
+  new Date(wasmExports().bf_add_days(toMs(value), days | 0));
 
 // Next Sunday 00:00 strictly after the given day (a Sunday returns +7 days).
-export const getNextSunday = (fromDate) => {
-  const d = startOfDay(fromDate);
-  const day = d.getDay();
-  d.setDate(d.getDate() + (day === 0 ? 7 : 7 - day));
-  return d;
-};
+export const getNextSunday = (fromDate) =>
+  new Date(wasmExports().bf_get_next_sunday(toMs(fromDate)));
 
-export const startOfWeekSunday = (value) => {
-  const d = startOfDay(value);
-  d.setDate(d.getDate() - d.getDay());
-  return d;
-};
+export const startOfWeekSunday = (value) =>
+  new Date(wasmExports().bf_start_of_week_sunday(toMs(value)));
 
-export const formatCountdown = (ms) => {
-  if (ms <= 0) return '0m';
-  const totalSec = Math.floor(ms / 1000);
-  const d = Math.floor(totalSec / 86400);
-  const h = Math.floor((totalSec % 86400) / 3600);
-  const m = Math.floor((totalSec % 3600) / 60);
-  if (d > 0) return `${d}d ${h}h`;
-  if (h > 0) return `${h}h ${m}m`;
-  return `${m}m`;
-};
+export const formatCountdown = (ms) =>
+  callNumToStr('bf_format_countdown', Number(ms) || 0);
 
-export const sameMonth = (a, b) => {
-  const x = new Date(a);
-  const y = new Date(b);
-  return x.getFullYear() === y.getFullYear() && x.getMonth() === y.getMonth();
-};
+export const sameMonth = (a, b) =>
+  wasmExports().bf_same_month(toMs(a), toMs(b)) !== 0;
 
-export const daysInMonth = (value) => {
-  const d = new Date(value);
-  return new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate();
-};
+export const daysInMonth = (value) =>
+  wasmExports().bf_days_in_month(toMs(value));
 
-export const shiftMonth = (value, delta) => {
-  const d = new Date(value);
-  return new Date(d.getFullYear(), d.getMonth() + delta, 1, 12);
-};
+export const shiftMonth = (value, delta) =>
+  new Date(wasmExports().bf_shift_month(toMs(value), delta | 0));
 
 export const formatDay = (value) =>
   new Date(value).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' });
@@ -83,23 +48,10 @@ export const formatTime = (value) =>
   new Date(value).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
 
 // "Today", "Yesterday" or a short weekday date for list headers.
-export const relativeDayLabel = (dayKey, now = new Date()) => {
-  const today = localDayKey(now);
-  const yesterday = localDayKey(addDays(now, -1));
-  if (dayKey === today) return 'Today';
-  if (dayKey === yesterday) return 'Yesterday';
-  const d = dateFromDayKey(dayKey);
-  const opts = { weekday: 'short', month: 'short', day: 'numeric' };
-  if (d.getFullYear() !== now.getFullYear()) opts.year = 'numeric';
-  return d.toLocaleDateString(undefined, opts);
-};
+export const relativeDayLabel = (dayKey, now = new Date()) =>
+  callStrNumToStr('bf_relative_day_label', String(dayKey ?? ''), toMs(now));
 
 // Combine a chosen day with the current time-of-day so backdated entries keep
 // a sensible order; today's entries keep the exact current time.
-export const isoForDay = (dayKey, now = new Date()) => {
-  if (!dayKey || dayKey === localDayKey(now)) return now.toISOString();
-  const d = dateFromDayKey(dayKey);
-  if (Number.isNaN(d.getTime())) return now.toISOString();
-  d.setHours(now.getHours(), now.getMinutes(), now.getSeconds(), 0);
-  return d.toISOString();
-};
+export const isoForDay = (dayKey, now = new Date()) =>
+  callStrNumToStr('bf_iso_for_day', String(dayKey ?? ''), toMs(now));

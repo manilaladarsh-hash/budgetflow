@@ -1,20 +1,28 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import {
-  loadState, saveState, snapshotLegacyData, normalizeCategories, normalizeTransactions, normalizeState,
-  clearAllData, sortCategories
+  loadState, scheduleSaveState, hasStoredState, snapshotLegacyData, normalizeCategories, normalizeTransactions,
+  normalizeState, clearAllData, sortCategories
 } from '../lib/storage.js';
-import { renewCycles } from '../lib/cycle.js';
+import { renewCycles, cycleEndFor } from '../lib/cycle.js';
 import {
-  addTransactions, removeTransaction, replaceTransaction, restoreTransaction, newId, buildTransaction
+  addTransactions, removeTransaction, replaceTransaction, restoreTransaction, applyTransactionImpact,
+  newId, buildTransaction
 } from '../lib/transactions.js';
-import { dailyBudget, spentOnDay, updateStreak, advanceDue } from '../lib/analytics.js';
+import { dailyBudget, updateStreak, advanceDue } from '../lib/analytics.js';
 import { localDayKey } from '../lib/dates.js';
 import { periodStartFor } from '../lib/cycle.js';
 import { merchantKey, learnRule } from '../lib/merchants.js';
 import { applyPack } from '../lib/importpack.js';
 import { roundMoney } from '../lib/money.js';
+import { wasmHomeDashboard } from '../lib/wasm.js';
 
 const StoreContext = createContext(null);
+const StateContext = createContext(null);
+const ActionsContext = createContext(null);
+const NowContext = createContext(null);
+const DayContext = createContext(null);
+const CurrencyContext = createContext('$');
+const SyncContext = createContext({ syncStatus: 'off', ready: true });
 
 export const useStore = () => {
   const ctx = useContext(StoreContext);
@@ -22,10 +30,34 @@ export const useStore = () => {
   return ctx;
 };
 
-const useNow = (intervalMs = 30000) => {
+// Granular hooks so components only re-render when the slice they actually read changes.
+export const useStoreState = () => {
+  const s = useContext(StateContext);
+  if (!s) throw new Error('useStoreState must be used inside StoreProvider');
+  return s;
+};
+export const useStoreActions = () => {
+  const a = useContext(ActionsContext);
+  if (!a) throw new Error('useStoreActions must be used inside StoreProvider');
+  return a;
+};
+export const useStoreNow = () => {
+  const n = useContext(NowContext);
+  if (!n) throw new Error('useStoreNow must be used inside StoreProvider');
+  return n;
+};
+export const useStoreDay = () => useContext(DayContext);
+export const useStoreCurrency = () => useContext(CurrencyContext);
+export const useStoreSync = () => useContext(SyncContext);
+
+// Ticks once per minute (matching countdown precision) and dedupes visibility wakeups.
+const useNow = (intervalMs = 60000) => {
   const [now, setNow] = useState(() => new Date());
   useEffect(() => {
-    const tick = () => setNow(new Date());
+    const tick = () => {
+      const next = new Date();
+      setNow((prev) => (Math.floor(prev.getTime() / 60000) === Math.floor(next.getTime() / 60000) ? prev : next));
+    };
     const t = setInterval(tick, intervalMs);
     const onVisible = () => { if (document.visibilityState === 'visible') tick(); };
     document.addEventListener('visibilitychange', onVisible);
@@ -45,15 +77,21 @@ const listOps = (update, key) => ({
 });
 
 export function StoreProvider({ children, onEvent }) {
-  const [state, setState] = useState(() => {
+  const bootRef = useRef(null);
+  if (!bootRef.current) {
     snapshotLegacyData();
-    return loadState();
-  });
+    const hadStorage = hasStoredState();
+    const initial = loadState();
+    const hadLegacyFix = initial.transactions.some((t) => t.recurringSourceId === 'legacy');
+    bootRef.current = { initial, skipInitialSave: hadStorage && !hadLegacyFix };
+  }
+  const [state, setState] = useState(() => bootRef.current.initial);
   const [syncStatus, setSyncStatus] = useState('off');
-  const [ready, setReady] = useState(false);
+  const [ready, setReady] = useState(() => !bootRef.current.initial.prefs.cloudSync);
   const [writeTick, setWriteTick] = useState(0);
   const now = useNow();
-  const savedRef = useRef(null);
+  const dayKey = useMemo(() => localDayKey(now), [now]);
+  const savedRef = useRef(bootRef.current.skipInitialSave ? bootRef.current.initial : null);
   const stateRef = useRef(state);
   stateRef.current = state;
   const sync = useRef({ phase: 'off', pending: [], base: null, lastRemote: null, handle: null });
@@ -61,9 +99,11 @@ export function StoreProvider({ children, onEvent }) {
   eventRef.current = onEvent;
   const emit = (type, payload) => eventRef.current?.(type, payload);
 
-  // Persist every change to the legacy localStorage keys.
+  // Persist every change asynchronously (coalesced) to the legacy localStorage keys.
+  // Existing installs with no legacy migration skip redundant boot-time serialization.
   useEffect(() => {
-    saveState(state, savedRef.current);
+    if (savedRef.current === state) return;
+    scheduleSaveState(state, savedRef.current);
     savedRef.current = state;
   }, [state]);
 
@@ -72,7 +112,7 @@ export function StoreProvider({ children, onEvent }) {
     if (sync.current.phase === 'pending') sync.current.pending.push(fn);
   }, []);
 
-  // ---- Cloud sync lifecycle ----
+  // ---- Cloud sync lifecycle (lazy-loaded ONLY when cloudSync is enabled) ----
   const cloudSync = state.prefs.cloudSync;
   useEffect(() => {
     const s = sync.current;
@@ -83,60 +123,93 @@ export function StoreProvider({ children, onEvent }) {
       return undefined;
     }
     let cancelled = false;
-    s.phase = 'pending';
-    s.pending = [];
-    s.base = stateRef.current;
-    s.lastRemote = null;
-    s.handle = null;
-    const fallback = setTimeout(() => {
-      if (!cancelled && s.phase === 'pending') { setReady(true); setSyncStatus((st) => (st === 'connecting' ? 'offline' : st)); }
-    }, 6000);
+    let bootTimer = null;
+    let bootIdle = null;
+    let fallback = null;
+    let onlineHandler = null;
 
-    const onRemote = (remote) => {
+    const beginSync = () => {
       if (cancelled) return;
-      const slice = {
-        categories: normalizeCategories(remote.categories) || [],
-        transactions: normalizeTransactions(remote.transactions)
-      };
-      if (s.phase === 'pending') {
-        if (slice.categories.length === 0) {
-          // Nothing in the cloud yet: upload what this device has.
-          s.lastRemote = { categories: [], transactions: [], weeksTracked: null };
-          s.phase = 'live';
-          s.pending = [];
-          setWriteTick((n) => n + 1);
-        } else {
-          const base = { ...s.base, ...slice, weeksTracked: remote.weeksTracked || s.base.weeksTracked };
-          const replayed = s.pending.reduce((acc, fn) => fn(acc), base);
-          s.lastRemote = { ...slice, weeksTracked: remote.weeksTracked };
-          s.phase = 'live';
-          s.pending = [];
-          setState(replayed);
+      s.phase = 'pending';
+      s.pending = [];
+      s.base = stateRef.current;
+      s.lastRemote = null;
+      s.handle = null;
+      fallback = setTimeout(() => {
+        if (!cancelled && s.phase === 'pending') { setReady(true); setSyncStatus((st) => (st === 'connecting' ? 'offline' : st)); }
+      }, 6000);
+
+      const onRemote = (remote) => {
+        if (cancelled) return;
+        const slice = {
+          categories: normalizeCategories(remote.categories) || [],
+          transactions: normalizeTransactions(remote.transactions)
+        };
+        if (s.phase === 'pending') {
+          if (slice.categories.length === 0) {
+            // Nothing in the cloud yet: upload what this device has.
+            s.lastRemote = { categories: [], transactions: [], weeksTracked: null };
+            s.phase = 'live';
+            s.pending = [];
+            setWriteTick((n) => n + 1);
+          } else {
+            const base = { ...s.base, ...slice, weeksTracked: remote.weeksTracked || s.base.weeksTracked };
+            const replayed = s.pending.reduce((acc, fn) => fn(acc), base);
+            s.lastRemote = { ...slice, weeksTracked: remote.weeksTracked };
+            s.phase = 'live';
+            s.pending = [];
+            setState(replayed);
+          }
+          setReady(true);
+          setSyncStatus('synced');
+          return;
         }
-        setReady(true);
-        setSyncStatus('synced');
-        return;
-      }
-      const next = { ...slice, weeksTracked: remote.weeksTracked || stateRef.current.weeksTracked };
-      s.lastRemote = next;
-      setState((cur) => ({ ...cur, ...next }));
+        const next = { ...slice, weeksTracked: remote.weeksTracked || stateRef.current.weeksTracked };
+        s.lastRemote = next;
+        setState((cur) => ({ ...cur, ...next }));
+      };
+
+      startCloud({ onRemote, onStatus: (st) => !cancelled && setSyncStatus(st) })
+        .then((handle) => {
+          if (cancelled) { handle.stop(); return; }
+          s.handle = handle;
+          setWriteTick((n) => n + 1);
+        })
+        .catch(() => {
+          if (cancelled) return;
+          setSyncStatus('offline');
+          setReady(true);
+        });
     };
 
-    startCloud({ onRemote, onStatus: (st) => !cancelled && setSyncStatus(st) })
-      .then((handle) => {
-        if (cancelled) { handle.stop(); return; }
-        s.handle = handle;
-        setWriteTick((n) => n + 1);
-      })
-      .catch(() => {
-        if (cancelled) return;
-        setSyncStatus('offline');
-        setReady(true);
-      });
+    // Skip parsing Firebase (~580KB) while offline; wait until connectivity returns.
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+      s.phase = 'off';
+      setSyncStatus('offline');
+      setReady(true);
+      onlineHandler = () => {
+        if (onlineHandler && typeof window !== 'undefined') {
+          window.removeEventListener('online', onlineHandler);
+          onlineHandler = null;
+        }
+        beginSync();
+      };
+      if (typeof window !== 'undefined') window.addEventListener('online', onlineHandler);
+    } else if (typeof window !== 'undefined' && typeof window.requestIdleCallback === 'function') {
+      // Defer loading Firebase until after initial paint so cold start stays instant on old phones.
+      bootIdle = window.requestIdleCallback(() => { bootIdle = null; beginSync(); }, { timeout: 250 });
+    } else {
+      bootTimer = setTimeout(() => { bootTimer = null; beginSync(); }, 100);
+    }
 
     return () => {
       cancelled = true;
-      clearTimeout(fallback);
+      if (bootTimer !== null) clearTimeout(bootTimer);
+      if (bootIdle !== null && typeof window !== 'undefined' && typeof window.cancelIdleCallback === 'function') {
+        window.cancelIdleCallback(bootIdle);
+      }
+      if (fallback !== null) clearTimeout(fallback);
+      if (onlineHandler && typeof window !== 'undefined') window.removeEventListener('online', onlineHandler);
       s.handle?.stop();
       s.handle = null;
       s.phase = 'off';
@@ -159,6 +232,8 @@ export function StoreProvider({ children, onEvent }) {
   // ---- Automatic cycle renewal ----
   useEffect(() => {
     if (!ready) return;
+    const end = cycleEndFor(stateRef.current.cycleStartDate);
+    if (Number.isNaN(end.getTime()) || now < end) return;
     const result = renewCycles(stateRef.current, now);
     if (!result.renewed) return;
     update((s) => {
@@ -174,12 +249,16 @@ export function StoreProvider({ children, onEvent }) {
   useEffect(() => {
     if (!ready) return;
     const s = stateRef.current;
+    // Fast-path: once today's streak is recorded, avoid scanning transactions again today.
+    if (s.streak.lastDate === dayKey) return;
+    const nowDate = new Date();
+    const { todaySpent } = wasmHomeDashboard(s, nowDate);
     const next = updateStreak({
       streak: s.streak.count,
       lastDate: s.streak.lastDate,
-      todaySpent: spentOnDay(s.transactions, now),
+      todaySpent,
       dailyLimit: dailyBudget(s.categories),
-      now
+      now: nowDate
     });
     if (!next) return;
     const unlocked = [];
@@ -191,7 +270,7 @@ export function StoreProvider({ children, onEvent }) {
       achievements: unlocked.length ? [...cur.achievements, ...unlocked] : cur.achievements
     }));
     unlocked.forEach((a) => emit('achievement', a));
-  }, [ready, now, state.transactions, update]);
+  }, [ready, dayKey, state.transactions, update]);
 
   // ---- Actions ----
   const actions = useMemo(() => {
@@ -205,6 +284,18 @@ export function StoreProvider({ children, onEvent }) {
       const category = s.categories.find((c) => c.id === categoryId);
       if (!category || !(amount > 0)) return s;
       return addTransactions(s, [buildTransaction({ type: 'expense', amount, description, category, tags })]);
+    };
+
+    const removeMany = (s, match) => {
+      const toRemove = s.transactions.filter(match);
+      if (!toRemove.length) return s;
+      let categories = s.categories;
+      const ids = new Set();
+      for (let i = 0; i < toRemove.length; i += 1) {
+        ids.add(toRemove[i].id);
+        categories = applyTransactionImpact(categories, toRemove[i], -1);
+      }
+      return { ...s, categories, transactions: s.transactions.filter((t) => !ids.has(t.id)) };
     };
 
     return {
@@ -235,7 +326,7 @@ export function StoreProvider({ children, onEvent }) {
       removeTransactions: (ids) => {
         const set = new Set(ids);
         const removed = stateRef.current.transactions.filter((t) => set.has(t.id));
-        update((s) => removed.reduce((acc, t) => removeTransaction(acc, t.id), s));
+        update((s) => removeMany(s, (t) => set.has(t.id)));
         return removed;
       },
       importBatch: ({ transactions, rules, profiles }) => update((s) => {
@@ -251,9 +342,7 @@ export function StoreProvider({ children, onEvent }) {
         });
         return preview;
       },
-      undoImport: (batchId) => update((s) => s.transactions
-        .filter((t) => t.importBatch === batchId)
-        .reduce((acc, t) => removeTransaction(acc, t.id), s)),
+      undoImport: (batchId) => update((s) => removeMany(s, (t) => t.importBatch === batchId)),
       setRules: (rules) => update((s) => ({ ...s, importRules: rules })),
 
       addCategory: (cat) => {
@@ -352,6 +441,7 @@ export function StoreProvider({ children, onEvent }) {
       restoreBackup: (restored) => update(() => restored),
       resetAll: () => {
         clearAllData();
+        savedRef.current = null;
         update((s) => {
           const fresh = normalizeState({ prefs: { theme: s.prefs.theme, cloudSync: s.prefs.cloudSync } });
           fresh.cycleStartDate = new Date().toISOString();
@@ -361,8 +451,23 @@ export function StoreProvider({ children, onEvent }) {
     };
   }, [update]);
 
+  const syncMeta = useMemo(() => ({ syncStatus, ready }), [syncStatus, ready]);
   const value = useMemo(() => ({ state, actions, now, syncStatus, ready }), [state, actions, now, syncStatus, ready]);
-  return <StoreContext.Provider value={value}>{children}</StoreContext.Provider>;
+  return (
+    <ActionsContext.Provider value={actions}>
+      <SyncContext.Provider value={syncMeta}>
+        <NowContext.Provider value={now}>
+          <DayContext.Provider value={dayKey}>
+            <CurrencyContext.Provider value={state.prefs.currency}>
+              <StateContext.Provider value={state}>
+                <StoreContext.Provider value={value}>{children}</StoreContext.Provider>
+              </StateContext.Provider>
+            </CurrencyContext.Provider>
+          </DayContext.Provider>
+        </NowContext.Provider>
+      </SyncContext.Provider>
+    </ActionsContext.Provider>
+  );
 }
 
 // Indirection so tests / offline builds can stub the cloud module.

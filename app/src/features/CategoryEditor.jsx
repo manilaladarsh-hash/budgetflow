@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Trash2 } from 'lucide-react';
-import { useStore } from '../state/store.jsx';
+import { useStoreActions } from '../state/store.jsx';
 import { useFeedback } from '../ui/feedback.jsx';
 import { parseAmount } from '../lib/money.js';
 import { Sheet, Field, TextInput, MoneyInput, Segmented, Button, cx } from '../ui/primitives.jsx';
@@ -8,26 +8,27 @@ import { CatIcon, CATEGORY_ICON_CHOICES, PALETTE, PALETTE_CHOICES, tintFor } fro
 import { useMoney } from './shared.jsx';
 
 const empty = { name: '', limit: '', balance: '', frequency: 'weekly', icon: 'shopping-bag', color: 'emerald' };
+const initCategoryForm = (category) => (category ? {
+  name: category.name,
+  limit: String(category.limit),
+  balance: String(category.balance),
+  frequency: category.frequency,
+  icon: category.icon,
+  color: category.color
+} : empty);
 
 export default function CategoryEditor({ open, category, onClose, onDeleted, onCreated }) {
-  const { actions } = useStore();
+  const actions = useStoreActions();
   const { notify, ask } = useFeedback();
   const money = useMoney();
-  const [form, setForm] = useState(empty);
+  const [form, setForm] = useState(() => initCategoryForm(category));
   const [error, setError] = useState('');
   const isNew = !category;
 
   useEffect(() => {
     if (!open) return;
     setError('');
-    setForm(category ? {
-      name: category.name,
-      limit: String(category.limit),
-      balance: String(category.balance),
-      frequency: category.frequency,
-      icon: category.icon,
-      color: category.color
-    } : empty);
+    setForm(initCategoryForm(category));
   }, [open, category]);
 
   const set = (patch) => setForm((f) => ({ ...f, ...patch }));
@@ -78,6 +79,21 @@ export default function CategoryEditor({ open, category, onClose, onDeleted, onC
       )}
     >
       <form onSubmit={save} className="space-y-4">
+        <div className="flex items-center gap-3 rounded-2xl bg-surface-2 border border-line px-3.5 py-2.5">
+          <span
+            className="w-11 h-11 rounded-2xl inline-flex items-center justify-center shrink-0"
+            style={{ background: `color-mix(in srgb, ${tint} 16%, var(--surface))`, color: tint }}
+            aria-hidden="true"
+          >
+            <CatIcon name={form.icon} size={21} />
+          </span>
+          <div className="min-w-0 flex-1">
+            <p className="text-[15px] font-semibold text-ink truncate">{form.name.trim() || 'Budget name'}</p>
+            <p className="text-xs text-muted tabular">
+              {Number.isFinite(parseAmount(form.limit)) && parseAmount(form.limit) >= 0 ? money(parseAmount(form.limit)) : money(0)} · {form.frequency}
+            </p>
+          </div>
+        </div>
         <Field label="Name">
           <TextInput value={form.name} onChange={(e) => set({ name: e.target.value })} placeholder="e.g. Groceries" maxLength={40} data-autofocus={isNew ? true : undefined} />
         </Field>

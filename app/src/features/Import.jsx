@@ -1,8 +1,8 @@
-import { useMemo, useRef, useState } from 'react';
+import { Suspense, lazy, memo, useCallback, useMemo, useRef, useState } from 'react';
 import {
   Upload, FileText, X, ChevronDown, ChevronRight, Check, CircleAlert, ArrowLeft, Sparkles, History, ShieldCheck, Wand2, Undo2, ListChecks, Plus
 } from 'lucide-react';
-import { useStore } from '../state/store.jsx';
+import { useStoreActions, useStoreDay, useStoreState } from '../state/store.jsx';
 import { useNav } from '../state/nav.js';
 import { useFeedback } from '../ui/feedback.jsx';
 import {
@@ -15,8 +15,10 @@ import { newId } from '../lib/transactions.js';
 import { roundMoney } from '../lib/money.js';
 import { Card, Button, Sheet, TextInput, Segmented, Toggle, Badge, EmptyState, IconButton, Chip, cx } from '../ui/primitives.jsx';
 import { tintFor } from '../ui/icons.jsx';
-import { CategoryBadge, CategoryPicker, useMoney, useSortedCategories } from './shared.jsx';
-import CategoryEditor from './CategoryEditor.jsx';
+import { CategoryBadge, CategoryPicker, useCategoryMap, useMoney, useSortedCategories } from './shared.jsx';
+
+const loadCategoryEditor = () => import('./CategoryEditor.jsx');
+const CategoryEditor = lazy(loadCategoryEditor);
 
 const PAGE = 60;
 const SOURCE_LABEL = { rule: 'Your rule', history: 'Learned', guess: 'Suggested', bank: 'Bank category' };
@@ -29,10 +31,14 @@ const readFile = (file) => new Promise((resolve, reject) => {
 });
 
 export default function Import() {
-  const { state, actions, now } = useStore();
+  const state = useStoreState();
+  const actions = useStoreActions();
+  const dayKey = useStoreDay();
+  const now = useMemo(() => dateFromDayKey(dayKey), [dayKey]);
   const nav = useNav();
   const { notify } = useFeedback();
   const money = useMoney();
+  const catMap = useCategoryMap();
   const [files, setFiles] = useState([]); // { id, name, text, account, options, parsed }
   const [overrides, setOverrides] = useState({}); // itemId -> partial item
   const [choices, setChoices] = useState({}); // merchant key -> { categoryId, always, skip }
@@ -77,11 +83,11 @@ export default function Import() {
     setOverrides({});
   };
 
-  const usable = files.filter((f) => !f.parsed.error && f.parsed.rows?.length);
+  const usable = useMemo(() => files.filter((f) => !f.parsed.error && f.parsed.rows?.length), [files]);
   const baseItems = useMemo(
     () => buildReview({ files: usable.map((f) => ({ id: f.id, account: f.account.trim() || 'Card', parsed: f.parsed })), state, now }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [files, state.transactions, state.categories, state.importRules, state.cycleStartDate]
+    [usable, state.transactions, state.categories, state.importRules, state.cycleStartDate, state.prefs.name, now]
   );
   const items = useMemo(() => baseItems.map((it) => {
     let next = it;
@@ -93,21 +99,33 @@ export default function Import() {
     return next;
   }), [baseItems, choices, overrides, state]);
 
-  const summary = summarise(items);
-  const groups = {
-    ready: items.filter((i) => i.include && i.categoryId !== 'income'),
-    needs: items.filter((i) => !i.include && i.status === 'needs'),
-    income: items.filter((i) => i.include && i.categoryId === 'income'),
-    skipped: items.filter((i) => !i.include && i.status === 'skipped')
-  };
+  const summary = useMemo(() => summarise(items), [items]);
+  const groups = useMemo(() => {
+    const ready = [];
+    const needs = [];
+    const income = [];
+    const skipped = [];
+    for (let i = 0; i < items.length; i += 1) {
+      const it = items[i];
+      if (it.include) {
+        if (it.categoryId === 'income') income.push(it);
+        else ready.push(it);
+      } else if (it.status === 'needs') {
+        needs.push(it);
+      } else if (it.status === 'skipped') {
+        skipped.push(it);
+      }
+    }
+    return { ready, needs, income, skipped };
+  }, [items]);
   const visible = groups[tab] || [];
   const budgetIdeas = useMemo(() => suggestBudgets(items, state.categories), [items, state.categories]);
-  const hasETransfers = items.some((i) => /^E-Transfer (to|from) /.test(i.merchant));
+  const hasETransfers = useMemo(() => items.some((i) => /^E-Transfer (to|from) /.test(i.merchant)), [items]);
 
-  const toggle = (item) => {
+  const toggle = useCallback((item) => {
     if (!item.categoryId) { setChooser(item); return; }
     setOverrides((o) => ({ ...o, [item.id]: { ...o[item.id], include: !item.include } }));
-  };
+  }, []);
 
   const confirm = () => {
     const batchId = newId();
@@ -245,11 +263,31 @@ export default function Import() {
             {tab === 'skipped' && 'Card payments, transfers, duplicates and entries you already logged. Tap the tick to add one anyway.'}
           </p>
 
+          {tab === 'ready' && groups.needs.length > 0 && (
+            <button
+              type="button"
+              onClick={() => { setTab('needs'); setLimit(PAGE); }}
+              className="press w-full flex items-center justify-between gap-3 rounded-2xl bg-warn-soft px-4 py-3 text-left text-sm font-semibold text-warn"
+            >
+              <span>{groups.needs.length} {groups.needs.length === 1 ? 'entry still needs' : 'entries still need'} a budget</span>
+              <span className="inline-flex items-center gap-0.5 shrink-0">Review <ChevronRight size={16} /></span>
+            </button>
+          )}
+
           <Card className="divide-y divide-[var(--border)] overflow-hidden">
             {visible.length === 0 ? (
               <EmptyState icon={<ListChecks size={22} />} title="Nothing here" body={tab === 'needs' ? 'Every entry has a budget.' : undefined} />
-            ) : visible.slice(0, limit).map((it) => (
-              <ReviewRow key={it.id} item={it} onToggle={() => toggle(it)} onChoose={() => setChooser(it)} showAccount={usable.length > 1} />
+            ) : visible.slice(0, limit).map((it, i) => (
+              <ReviewRow
+                key={it.id}
+                item={it}
+                category={it.categoryId ? (catMap.get(it.categoryId) || null) : null}
+                money={money}
+                onToggle={toggle}
+                onChoose={setChooser}
+                showAccount={usable.length > 1}
+                virtualize={i >= 15}
+              />
             ))}
           </Card>
           {visible.length > limit && <Button variant="secondary" className="w-full" onClick={() => setLimit((l) => l + PAGE)}>Show more ({visible.length - limit})</Button>}
@@ -266,28 +304,30 @@ export default function Import() {
         </div>
       )}
 
-      <CategoryChooser
-        item={chooser}
-        count={chooser ? items.filter((i) => i.status !== 'skipped' && (chooser.key ? i.key === chooser.key : !i.key && i.account === chooser.account && i.merchant === chooser.merchant)).length : 0}
-        onClose={() => setChooser(null)}
-        onPick={({ categoryId, always, skip, applyAll }) => {
-          const choiceKey = chooser.key || (applyAll ? `group:${chooser.account}|${chooser.merchant}` : `id:${chooser.id}`);
-          setChoices((c) => ({ ...c, [choiceKey]: { categoryId, always: always && !!chooser.key, skip } }));
-          setOverrides((o) => {
-            const next = { ...o };
-            items.filter((i) => (i.key || `id:${i.id}`) === choiceKey || (!i.key && choiceKey === `group:${i.account}|${i.merchant}`)).forEach((i) => { delete next[i.id]; });
-            if (chooser.status === 'skipped' && !skip) next[chooser.id] = { ...assignCategory({ ...chooser, status: 'ready' }, categoryId, state), reason: '' };
-            return next;
-          });
-          setChooser(null);
-        }}
-      />
+      {chooser && (
+        <CategoryChooser
+          item={chooser}
+          count={items.filter((i) => i.status !== 'skipped' && (chooser.key ? i.key === chooser.key : !i.key && i.account === chooser.account && i.merchant === chooser.merchant)).length}
+          onClose={() => setChooser(null)}
+          onPick={({ categoryId, always, skip, applyAll }) => {
+            const choiceKey = chooser.key || (applyAll ? `group:${chooser.account}|${chooser.merchant}` : `id:${chooser.id}`);
+            setChoices((c) => ({ ...c, [choiceKey]: { categoryId, always: always && !!chooser.key, skip } }));
+            setOverrides((o) => {
+              const next = { ...o };
+              items.filter((i) => (i.key || `id:${i.id}`) === choiceKey || (!i.key && choiceKey === `group:${i.account}|${i.merchant}`)).forEach((i) => { delete next[i.id]; });
+              if (chooser.status === 'skipped' && !skip) next[chooser.id] = { ...assignCategory({ ...chooser, status: 'ready' }, categoryId, state), reason: '' };
+              return next;
+            });
+            setChooser(null);
+          }}
+        />
+      )}
     </div>
   );
 }
 
 function PasteCode({ onDone }) {
-  const { actions } = useStore();
+  const actions = useStoreActions();
   const { notify } = useFeedback();
   const [open, setOpen] = useState(false);
   const [code, setCode] = useState('');
@@ -336,7 +376,7 @@ function PasteCode({ onDone }) {
 }
 
 function NamePrompt() {
-  const { actions } = useStore();
+  const actions = useStoreActions();
   const [name, setName] = useState('');
   return (
     <Card className="p-4">
@@ -351,7 +391,7 @@ function NamePrompt() {
 }
 
 function BudgetIdeas({ ideas }) {
-  const { actions } = useStore();
+  const actions = useStoreActions();
   const { notify } = useFeedback();
   const money = useMoney();
   const [picked, setPicked] = useState(() => new Set(ideas.map((i) => i.concept)));
@@ -384,16 +424,13 @@ function BudgetIdeas({ ideas }) {
   );
 }
 
-function ReviewRow({ item, onToggle, onChoose, showAccount }) {
-  const { state } = useStore();
-  const money = useMoney();
-  const category = state.categories.find((c) => c.id === item.categoryId);
+const ReviewRow = memo(function ReviewRow({ item, category, money, onToggle, onChoose, showAccount, virtualize }) {
   const tint = category ? tintFor(category) : null;
   return (
-    <div className="flex items-start gap-3 px-3 py-3">
+    <div className={cx('flex items-start gap-3 px-3 py-3 contain-card', virtualize && 'cv-row')} style={virtualize ? { containIntrinsicSize: 'auto 96px' } : undefined}>
       <button
         type="button"
-        onClick={onToggle}
+        onClick={() => onToggle(item)}
         role="checkbox"
         aria-checked={item.include}
         aria-label={`${item.include ? 'Leave out' : 'Add'} ${item.merchant} ${money(item.amount)}`}
@@ -415,7 +452,7 @@ function ReviewRow({ item, onToggle, onChoose, showAccount }) {
           {item.kind !== 'payment' && (
             <button
               type="button"
-              onClick={onChoose}
+              onClick={() => onChoose(item)}
               className={cx('h-8 pl-2 pr-2.5 rounded-full text-[13px] font-medium inline-flex items-center gap-1.5 border transition', category ? 'border-transparent' : item.categoryId === 'income' ? 'border-transparent bg-accent-soft text-accent-strong pl-3' : 'border-dashed border-warn text-warn')}
               style={category ? { background: `color-mix(in srgb, ${tint} 14%, transparent)`, color: tint } : undefined}
               aria-label={category ? `Budget: ${category.name}. Change` : `Choose a budget for ${item.merchant}`}
@@ -433,7 +470,7 @@ function ReviewRow({ item, onToggle, onChoose, showAccount }) {
       </div>
     </div>
   );
-}
+});
 
 function FileCard({ file, onChange, onRemove }) {
   const [open, setOpen] = useState(false);
@@ -514,7 +551,7 @@ function CategoryChooser({ item, count, onClose, onPick }) {
           </Button>
         )}
         {isIncome && <p className="text-xs text-subtle mt-2">Pick a budget above only if this is a refund for something you bought.</p>}
-        <Button variant="ghost" size="sm" className="mt-3" onClick={() => setCreating(true)}><Plus size={16} /> New budget</Button>
+        <Button variant="ghost" size="sm" className="mt-3" onClick={() => setCreating(true)} onPointerEnter={loadCategoryEditor}><Plus size={16} /> New budget</Button>
         <div className="mt-4 space-y-3">
           {learnable ? (
             <Toggle
@@ -543,12 +580,16 @@ function CategoryChooser({ item, count, onClose, onPick }) {
           )}
         </div>
       </Sheet>
-      <CategoryEditor
-        open={creating}
-        category={null}
-        onClose={() => setCreating(false)}
-        onCreated={(categoryId) => { setCreating(false); onPick({ categoryId, always: remember, applyAll }); }}
-      />
+      {creating && (
+        <Suspense fallback={null}>
+          <CategoryEditor
+            open={creating}
+            category={null}
+            onClose={() => setCreating(false)}
+            onCreated={(categoryId) => { setCreating(false); onPick({ categoryId, always: remember, applyAll }); }}
+          />
+        </Suspense>
+      )}
     </>
   );
 }

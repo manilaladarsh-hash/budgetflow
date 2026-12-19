@@ -448,6 +448,151 @@ await test('Apple Pay link logs known merchants and asks about new ones', async 
   return page;
 });
 
+await test('user-friendly flows: safe-to-spend, inline budget, stacked Escape, form helpers', async () => {
+  const page = await newPage({ seed: legacyStorage() });
+  await go(page, 'home');
+
+  // Tappable safe-to-spend math breakdown & direct link to Plan -> Bills.
+  await page.getByRole('button', { name: /safe to spend/ }).click();
+  await page.getByText('Left across budgets').waitFor();
+  await page.getByText('Extra safe to spend').waitFor();
+  await page.getByRole('button', { name: 'Unpaid monthly bills' }).click();
+  await page.waitForTimeout(200);
+  expect(page.url().endsWith('#/plan'), 'unpaid bills link did not open Plan');
+  expect(await page.getByRole('tab', { name: 'Bills' }).getAttribute('aria-selected') === 'true', 'Bills tab not auto-selected');
+
+  // Coming up subscription deep-links directly to Plan -> Subscriptions.
+  await go(page, 'home');
+  await page.getByRole('button', { name: /Netflix/ }).click();
+  await page.waitForTimeout(200);
+  expect(await page.getByRole('tab', { name: 'Subscriptions' }).getAttribute('aria-selected') === 'true', 'Subscriptions tab not auto-selected');
+
+  // Home + New budget shortcut opens CategoryEditor directly with live preview.
+  await go(page, 'home');
+  await page.locator('section').filter({ hasText: 'Budgets' }).getByRole('button', { name: 'New' }).click();
+  await page.getByRole('dialog', { name: 'New budget' }).waitFor();
+  await page.keyboard.press('Escape');
+  await page.waitForTimeout(150);
+  expect(!(await page.getByRole('dialog').count()), 'Escape did not close New budget dialog');
+
+  // AddSheet: balance preview, Clear amount, collapsible More options, stacked Escape & inline budget creation.
+  await page.getByRole('button', { name: 'Add transaction' }).click();
+  const sheet = page.getByRole('dialog', { name: 'New expense' });
+  await sheet.getByLabel('Amount', { exact: true }).fill('12.50');
+  await sheet.getByRole('radio', { name: /^Grocery/ }).click();
+  await sheet.getByText('Grocery after this').waitFor();
+  await sheet.getByText('$19 left').waitFor();
+  await sheet.getByRole('button', { name: 'Clear amount' }).click();
+  expect(await sheet.getByLabel('Amount', { exact: true }).inputValue() === '', 'Clear amount did not empty field');
+
+  await sheet.getByRole('button', { name: /More options/ }).click();
+  await sheet.getByRole('radiogroup', { name: 'Repeat' }).getByRole('radio', { name: 'Weekly' }).click();
+  await sheet.getByRole('button', { name: /More options/ }).click();
+  await sheet.getByText(/Repeats weekly/).waitFor();
+
+  // Stacked Escape closes only the topmost dialog (New budget), keeping AddSheet open.
+  await sheet.getByRole('button', { name: 'New', exact: true }).click();
+  await page.getByRole('dialog', { name: 'New budget' }).waitFor();
+  await page.keyboard.press('Escape');
+  await page.waitForTimeout(150);
+  expect(await page.getByRole('dialog', { name: 'New budget' }).count() === 0, 'topmost dialog did not close on Escape');
+  expect(await sheet.isVisible(), 'Escape closed underlying AddSheet');
+
+  // Inline budget creation auto-selects the newly created budget.
+  await sheet.getByRole('button', { name: 'New', exact: true }).click();
+  const editor = page.getByRole('dialog', { name: 'New budget' });
+  await editor.getByPlaceholder('e.g. Groceries').fill('Transit');
+  await editor.getByPlaceholder('0').fill('40');
+  await editor.getByRole('button', { name: 'Create budget' }).click();
+  await page.waitForTimeout(200);
+  expect(await sheet.getByRole('radio', { name: /^Transit/ }).getAttribute('aria-checked') === 'true', 'new budget was not auto-selected');
+
+  // Move helpers: Move all + live preview + Swap.
+  await sheet.getByRole('radio', { name: 'Move', exact: true }).click();
+  const moveSheet = dialog(page);
+  const pickers = moveSheet.getByRole('radiogroup', { name: 'Category' });
+  await pickers.nth(0).getByRole('radio', { name: /^Shopping/ }).click();
+  await pickers.nth(1).getByRole('radio', { name: /^Coffee/ }).click();
+  await moveSheet.getByRole('button', { name: /Move all \(\$65\)/ }).click();
+  expect(await moveSheet.getByPlaceholder('0.00').inputValue() === '65', 'Move all did not fill balance');
+  await moveSheet.getByText('Shopping:').waitFor();
+  await moveSheet.getByRole('button', { name: 'Swap from and to budgets' }).click();
+  expect(await pickers.nth(0).getByRole('radio', { name: /^Coffee/ }).getAttribute('aria-checked') === 'true', 'Swap did not exchange From/To');
+
+  // Split helper: Split evenly divides across parts cleanly.
+  await moveSheet.getByRole('radio', { name: 'Split', exact: true }).click();
+  const splitSheet = dialog(page);
+  await splitSheet.getByLabel('Total amount to split evenly').fill('25');
+  await splitSheet.getByRole('button', { name: 'Split evenly' }).click();
+  expect(await splitSheet.getByLabel('Amount for part 1').inputValue() === '12.5', 'Split evenly part 1 wrong');
+  expect(await splitSheet.getByLabel('Amount for part 2').inputValue() === '12.5', 'Split evenly part 2 wrong');
+  return page;
+});
+
+await test('user-friendly charts, filters, plan presets & desktop shortcuts', async () => {
+  const page = await newPage({ seed: legacyStorage(), viewport: { width: 1280, height: 860 }, colorScheme: 'light' });
+  await go(page, 'home');
+
+  // Keyboard shortcuts: N opens AddSheet, Escape closes it, / jumps to Activity search.
+  await page.keyboard.press('n');
+  await page.getByRole('dialog', { name: 'New expense' }).waitFor();
+  await page.keyboard.press('Escape');
+  await page.waitForTimeout(150);
+  expect(!(await page.getByRole('dialog').count()), 'N shortcut sheet did not close');
+
+  await page.keyboard.press('/');
+  await page.waitForTimeout(200);
+  expect(page.url().endsWith('#/activity'), '/ shortcut did not open Activity');
+  const search = page.getByLabel('Search activity');
+  expect(await search.evaluate((el) => document.activeElement === el), '/ shortcut did not focus search');
+  await search.fill('costco');
+  await page.getByRole('button', { name: 'Clear filters' }).waitFor();
+  await page.getByText('of 9').waitFor();
+  await search.press('Escape');
+  expect(await search.inputValue() === '', 'Escape inside search did not clear query');
+
+  // One-tap theme toggle in desktop sidebar.
+  await page.getByRole('button', { name: 'Switch to dark mode' }).click();
+  expect(await page.evaluate(() => document.documentElement.getAttribute('data-theme')) === 'dark', 'sidebar theme toggle did not switch to dark');
+
+  // Insights: This month jump, interactive Daily spending bar, interactive Calendar day drill-down.
+  await go(page, 'insights');
+  await page.getByRole('button', { name: 'Previous month' }).click();
+  await page.getByRole('button', { name: 'This month' }).waitFor();
+  await page.getByRole('button', { name: 'This month' }).click();
+  await page.waitForTimeout(150);
+  expect(!(await page.getByRole('button', { name: 'This month' }).count()), 'This month button did not hide on current month');
+
+  await page.locator('section').filter({ hasText: 'Daily spending' }).getByRole('button', { name: /\$24/ }).first().click();
+  await page.locator('section').filter({ hasText: 'Daily spending' }).getByRole('button', { name: 'Reset' }).waitFor();
+  await page.locator('section').filter({ hasText: 'Daily spending' }).getByRole('button', { name: 'Reset' }).click();
+
+  await page.locator('section').filter({ hasText: 'Calendar' }).getByRole('button', { name: /\$24/ }).first().click();
+  await page.getByRole('button', { name: 'See entries' }).click();
+  await dialog(page).getByRole('button', { name: /Coffee beans/ }).waitFor();
+  await page.keyboard.press('Escape');
+
+  // Plan: Goal remaining + preset deposit + toast dismiss; Net worth ratio bar; Wishlist shortfall.
+  await go(page, 'plan');
+  await page.getByRole('tab', { name: 'Goals' }).click();
+  await page.getByText('$1,550 to go').waitFor();
+  await page.getByRole('button', { name: 'Deposit' }).click();
+  await dialog(page).getByRole('button', { name: '$100', exact: true }).click();
+  await dialog(page).getByRole('button', { name: 'Deposit', exact: true }).click();
+  await page.getByText('$550 of $2,000').first().waitFor();
+  await page.getByRole('button', { name: 'Dismiss notification' }).click();
+  await page.waitForTimeout(150);
+  expect(!(await page.getByRole('status').count()), 'toast dismiss button did not close toast');
+
+  await page.getByRole('tab', { name: 'Net worth' }).click();
+  await page.getByText('Assets 31%').waitFor();
+  await page.getByText('Debts 69%').waitFor();
+
+  await page.getByRole('tab', { name: 'Wishlist' }).click();
+  await page.getByText(/Need \$\d+ more/).waitFor();
+  return page;
+});
+
 // Cloud sync round-trip against the real Firebase project (opt-in, creates
 // one anonymous user): E2E_CLOUD=1 npm run e2e
 if (process.env.E2E_CLOUD) {

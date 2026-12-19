@@ -1,6 +1,6 @@
-import { useRef, useState } from 'react';
-import { Plus, ChevronUp, ChevronDown, Pencil, Download, Upload, FileSpreadsheet, Printer, Trash2, Eye, EyeOff, X, Sun, Moon, Monitor, ExternalLink } from 'lucide-react';
-import { useStore } from '../state/store.jsx';
+import { Suspense, lazy, useRef, useState } from 'react';
+import { Plus, ChevronUp, ChevronDown, Pencil, Download, Upload, FileSpreadsheet, Printer, Trash2, Eye, EyeOff, X, Sun, Moon, Monitor, ExternalLink, Pin, PinOff } from 'lucide-react';
+import { useStoreActions, useStoreState, useStoreSync } from '../state/store.jsx';
 import { useNav } from '../state/nav.js';
 import { useFeedback } from '../ui/feedback.jsx';
 import { CURRENCIES, parseAmount, roundMoney } from '../lib/money.js';
@@ -9,8 +9,10 @@ import { createBackup, parseBackup, transactionsToCsv, downloadFile } from '../l
 import { localDayKey } from '../lib/dates.js';
 import { Card, SectionHeader, Field, TextInput, MoneyInput, Segmented, Toggle, Button, Chip, IconButton, cx } from '../ui/primitives.jsx';
 import { CategoryBadge, useMoney, useSortedCategories } from './shared.jsx';
-import CategoryEditor from './CategoryEditor.jsx';
 import { ImportSection, ApplePaySection } from './SettingsExtras.jsx';
+
+const loadCategoryEditor = () => import('./CategoryEditor.jsx');
+const CategoryEditor = lazy(loadCategoryEditor);
 
 const SYNC_TEXT = {
   synced: 'Backed up to the cloud for this browser.',
@@ -20,8 +22,21 @@ const SYNC_TEXT = {
   off: 'Data stays only on this device.'
 };
 
+const QUICK_JUMPS = [
+  ['sec-profile', 'Profile'],
+  ['sec-appearance', 'Theme'],
+  ['categories', 'Budgets'],
+  ['sec-guards', 'Guards'],
+  ['sec-tags', 'Tags'],
+  ['sec-ai', 'AI'],
+  ['sec-import', 'Import'],
+  ['sec-data', 'Data']
+];
+
 export default function Settings() {
-  const { state, actions, syncStatus } = useStore();
+  const state = useStoreState();
+  const actions = useStoreActions();
+  const { syncStatus } = useStoreSync();
   const nav = useNav();
   const { notify, ask } = useFeedback();
   const money = useMoney();
@@ -32,6 +47,11 @@ export default function Settings() {
   const [tagDraft, setTagDraft] = useState('');
   const [limits, setLimits] = useState({ daily: state.prefs.dailyLimit ? String(state.prefs.dailyLimit) : '', alert: state.prefs.alertThreshold ? String(state.prefs.alertThreshold) : '' });
   const fileRef = useRef(null);
+
+  const limitsDirty = limits.daily.trim() !== (state.prefs.dailyLimit ? String(state.prefs.dailyLimit) : '')
+    || limits.alert.trim() !== (state.prefs.alertThreshold ? String(state.prefs.alertThreshold) : '');
+
+  const jumpTo = (id) => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
 
   const saveLimits = () => {
     const daily = limits.daily.trim() ? parseAmount(limits.daily) : 0;
@@ -90,7 +110,20 @@ export default function Settings() {
 
   return (
     <div className="space-y-7 pt-2">
-      <section>
+      <nav aria-label="Settings sections" className="flex gap-2 overflow-x-auto no-scrollbar -mx-4 px-4 pb-0.5">
+        {QUICK_JUMPS.map(([id, label]) => (
+          <button
+            key={id}
+            type="button"
+            onClick={() => jumpTo(id)}
+            className="h-8 px-3 rounded-full bg-surface border border-line text-xs font-semibold text-muted hover:text-ink hover:border-line-strong transition whitespace-nowrap shrink-0"
+          >
+            {label}
+          </button>
+        ))}
+      </nav>
+
+      <section id="sec-profile" className="scroll-mt-20 contain-card">
         <SectionHeader title="Profile" />
         <Card className="p-4 space-y-4">
           <Field label="Your name">
@@ -107,7 +140,7 @@ export default function Settings() {
         </Card>
       </section>
 
-      <section>
+      <section id="sec-appearance" className="scroll-mt-20 contain-card">
         <SectionHeader title="Appearance" />
         <Card className="p-4">
           <Segmented
@@ -123,27 +156,33 @@ export default function Settings() {
         </Card>
       </section>
 
-      <section id="categories">
-        <SectionHeader title="Budgets" action={<Button size="sm" variant="soft" onClick={() => setEditing(null)}><Plus size={16} /> New</Button>} />
+      <section id="categories" className="scroll-mt-20 contain-card">
+        <SectionHeader title="Budgets" action={<Button size="sm" variant="soft" onClick={() => setEditing(null)} onPointerEnter={loadCategoryEditor}><Plus size={16} /> New</Button>} />
         <Card className="divide-y divide-[var(--border)] overflow-hidden">
           {categories.map((c, i) => (
-            <div key={c.id} className="flex items-center gap-2 pl-4 pr-2 py-2.5 min-h-[60px]">
+            <div key={c.id} className={cx('flex items-center gap-1.5 pl-4 pr-2 py-2.5 min-h-[60px]', i >= 12 && 'cv-row')}>
               <CategoryBadge category={c} size={36} iconSize={18} />
-              <button type="button" onClick={() => setEditing(c)} className="flex-1 min-w-0 text-left px-1">
-                <span className="block text-[15px] font-medium truncate">{c.name}</span>
-                <span className="block text-[13px] text-muted tabular">{money(c.limit)} {c.frequency}{c.pinned ? ' · pinned' : ''}</span>
+              <button type="button" onClick={() => setEditing(c)} onPointerEnter={loadCategoryEditor} className="flex-1 min-w-0 text-left px-1.5">
+                <span className="flex items-center gap-1.5 min-w-0">
+                  <span className="text-[15px] font-medium truncate">{c.name}</span>
+                  {c.pinned && <Pin size={12} className="text-brand shrink-0" aria-hidden="true" />}
+                </span>
+                <span className="block text-[13px] text-muted tabular truncate">{money(c.limit)} {c.frequency}</span>
               </button>
-              <IconButton label={`Move ${c.name} up`} size={36} disabled={i === 0 || c.pinned} onClick={() => actions.moveCategory(c.id, -1)} className="disabled:opacity-25"><ChevronUp size={18} /></IconButton>
-              <IconButton label={`Move ${c.name} down`} size={36} disabled={i === categories.length - 1 || c.pinned} onClick={() => actions.moveCategory(c.id, 1)} className="disabled:opacity-25"><ChevronDown size={18} /></IconButton>
-              <IconButton label={`Edit ${c.name}`} size={36} onClick={() => setEditing(c)}><Pencil size={16} /></IconButton>
+              <IconButton label={c.pinned ? `Unpin ${c.name}` : `Pin ${c.name}`} size={34} onClick={() => actions.togglePin(c.id)} className={c.pinned ? 'text-brand' : 'text-subtle'}>
+                {c.pinned ? <PinOff size={15} /> : <Pin size={15} />}
+              </IconButton>
+              <IconButton label={`Move ${c.name} up`} size={34} disabled={i === 0 || c.pinned} onClick={() => actions.moveCategory(c.id, -1)} className="disabled:opacity-25"><ChevronUp size={17} /></IconButton>
+              <IconButton label={`Move ${c.name} down`} size={34} disabled={i === categories.length - 1 || c.pinned} onClick={() => actions.moveCategory(c.id, 1)} className="disabled:opacity-25"><ChevronDown size={17} /></IconButton>
+              <IconButton label={`Edit ${c.name}`} size={34} onClick={() => setEditing(c)} onPointerEnter={loadCategoryEditor}><Pencil size={15} /></IconButton>
             </div>
           ))}
           {categories.length === 0 && <p className="px-4 py-4 text-sm text-muted">No budgets yet.</p>}
         </Card>
-        <p className="text-xs text-subtle px-1 mt-2">Weekly budgets refill every Sunday; monthly ones on the first cycle of each month. <button type="button" className="underline" onClick={nav.openCycle}>How cycles work</button></p>
+        <p className="text-xs text-subtle px-1 mt-2">Pinned budgets stay at the top. Weekly budgets refill every Sunday; monthly ones on the first cycle of each month. <button type="button" className="underline" onClick={nav.openCycle}>How cycles work</button></p>
       </section>
 
-      <section>
+      <section id="sec-guards" className="scroll-mt-20 contain-card">
         <SectionHeader title="Spending guards" />
         <Card className="p-4 space-y-4">
           <div className="grid grid-cols-2 gap-3">
@@ -154,11 +193,14 @@ export default function Settings() {
               <MoneyInput symbol={money.symbol} value={limits.alert} onChange={(e) => setLimits((l) => ({ ...l, alert: e.target.value }))} placeholder="Off" />
             </Field>
           </div>
-          <Button variant="secondary" size="sm" onClick={saveLimits}>Save limits</Button>
+          <div className="flex items-center gap-3">
+            <Button variant={limitsDirty ? 'primary' : 'secondary'} size="sm" onClick={saveLimits} disabled={!limitsDirty}>Save limits</Button>
+            {!limitsDirty && <span className="text-xs text-subtle">Up to date</span>}
+          </div>
         </Card>
       </section>
 
-      <section>
+      <section id="sec-tags" className="scroll-mt-20 contain-card">
         <SectionHeader title="Tags" />
         <Card className="p-4">
           <div className="flex flex-wrap gap-2">
@@ -176,7 +218,7 @@ export default function Settings() {
         </Card>
       </section>
 
-      <section>
+      <section id="sec-ai" className="scroll-mt-20 contain-card">
         <SectionHeader title="AI assistant (optional)" />
         <Card className="p-4 space-y-4">
           <p className="text-sm text-muted">Gemini can read receipts, turn a sentence into an entry, and answer questions about your spending. Your key stays in this browser and is only sent to Google.</p>
@@ -208,11 +250,12 @@ export default function Settings() {
         </Card>
       </section>
 
-      <ImportSection />
+      <div id="sec-import" className="scroll-mt-20 space-y-7">
+        <ImportSection />
+        <ApplePaySection />
+      </div>
 
-      <ApplePaySection />
-
-      <section>
+      <section id="sec-data" className="scroll-mt-20 contain-card">
         <SectionHeader title="Sync & data" />
         <Card className="p-4 space-y-4">
           <Toggle
@@ -232,16 +275,20 @@ export default function Settings() {
         </Card>
       </section>
 
-      <section>
+      <section className="contain-card">
         <SectionHeader title="Danger zone" />
         <Card className="p-4">
           <Button variant="danger-soft" className="w-full" onClick={reset}><Trash2 size={17} /> Erase all data</Button>
         </Card>
       </section>
 
-      <p className="text-center text-xs text-subtle pb-4">BudgetFlow 4.0 · data saved on this device</p>
+      <p className="text-center text-xs text-subtle pb-4">BudgetFlow 5.0 · data saved on this device</p>
 
-      <CategoryEditor open={editing !== undefined} category={editing || null} onClose={() => setEditing(undefined)} onDeleted={() => setEditing(undefined)} />
+      {editing !== undefined && (
+        <Suspense fallback={null}>
+          <CategoryEditor open category={editing || null} onClose={() => setEditing(undefined)} onDeleted={() => setEditing(undefined)} />
+        </Suspense>
+      )}
     </div>
   );
 }

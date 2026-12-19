@@ -1,12 +1,13 @@
 import { useMemo } from 'react';
-import { useStore } from '../state/store.jsx';
+import { useStoreNow, useStoreState } from '../state/store.jsx';
 import { cycleEndFor, rolloverPreview, ROLLOVER_CAP } from '../lib/cycle.js';
 import { formatCountdown, formatDay } from '../lib/dates.js';
 import { Sheet, ProgressBar, cx } from '../ui/primitives.jsx';
 import { CategoryBadge, useMoney } from './shared.jsx';
 
 export default function CycleSheet({ open, onClose }) {
-  const { state, now } = useStore();
+  const state = useStoreState();
+  const now = useStoreNow();
   const money = useMoney();
   const end = cycleEndFor(state.cycleStartDate);
   const start = new Date(state.cycleStartDate);

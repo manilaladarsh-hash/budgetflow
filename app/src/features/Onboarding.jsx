@@ -1,14 +1,15 @@
 import { useState } from 'react';
-import { Wallet, ArrowRight, X, Upload } from 'lucide-react';
-import { useStore } from '../state/store.jsx';
+import { Wallet, ArrowRight, X, Upload, RotateCcw } from 'lucide-react';
+import { useStoreActions, useStoreState } from '../state/store.jsx';
 import { useFeedback } from '../ui/feedback.jsx';
-import { CURRENCIES, parseAmount, roundMoney } from '../lib/money.js';
+import { CURRENCIES, formatMoney, parseAmount, roundMoney } from '../lib/money.js';
 import { parseBackup } from '../lib/backup.js';
 import { Button, TextInput, Chip, MoneyInput, cx } from '../ui/primitives.jsx';
 import { CategoryBadge } from './shared.jsx';
 
 export default function Onboarding() {
-  const { state, actions } = useStore();
+  const state = useStoreState();
+  const actions = useStoreActions();
   const { notify, ask } = useFeedback();
   const [step, setStep] = useState(0);
   const [name, setName] = useState(state.prefs.name);
@@ -16,6 +17,10 @@ export default function Onboarding() {
   const [budgets, setBudgets] = useState(() => state.categories.map((c) => ({ ...c, draft: String(c.limit) })));
   const hasHistory = state.transactions.length > 0;
   const lastStep = hasHistory ? 1 : 2;
+  const activeBudgets = budgets.filter((b) => !b.removed);
+  const removedCount = budgets.length - activeBudgets.length;
+  const weeklyTotal = activeBudgets.filter((b) => b.frequency !== 'monthly').reduce((s, b) => s + (parseAmount(b.draft) || 0), 0);
+  const monthlyTotal = activeBudgets.filter((b) => b.frequency === 'monthly').reduce((s, b) => s + (parseAmount(b.draft) || 0), 0);
 
   const finish = () => {
     if (!hasHistory) {
@@ -45,8 +50,11 @@ export default function Onboarding() {
   return (
     <div className="min-h-dvh flex flex-col items-center justify-center px-5 py-10">
       <div className="w-full max-w-md">
-        <div className="flex gap-1.5 justify-center mb-8" aria-hidden="true">
-          {Array.from({ length: lastStep + 1 }, (_, i) => <span key={i} className={cx('h-1.5 rounded-full transition-all', i === step ? 'w-8 bg-brand' : 'w-3 bg-surface-3')} />)}
+        <div className="flex flex-col items-center mb-8">
+          <div className="flex gap-1.5 justify-center" aria-hidden="true">
+            {Array.from({ length: lastStep + 1 }, (_, i) => <span key={i} className={cx('h-1.5 rounded-full transition-all', i === step ? 'w-8 bg-brand' : 'w-3 bg-surface-3')} />)}
+          </div>
+          <p className="text-xs font-medium text-subtle mt-2">Step {step + 1} of {lastStep + 1}</p>
         </div>
 
         {step === 0 && (
@@ -59,10 +67,14 @@ export default function Onboarding() {
               <TextInput id="ob-name" value={name} onChange={(e) => setName(e.target.value)} placeholder="Your name (optional)" autoFocus onKeyDown={(e) => { if (e.key === 'Enter') setStep(1); }} />
             </div>
             <Button size="lg" className="w-full mt-4" onClick={() => setStep(1)}>Continue <ArrowRight size={18} /></Button>
-            <label className="mt-4 inline-flex items-center gap-1.5 text-sm font-medium text-muted cursor-pointer h-10">
-              <Upload size={15} /> Restore from a backup file
-              <input type="file" accept="application/json,.json" hidden onChange={restore} />
-            </label>
+            <div className="mt-4 flex items-center justify-center gap-4 text-sm font-medium text-muted">
+              <label className="inline-flex items-center gap-1.5 cursor-pointer h-10 hover:text-ink transition">
+                <Upload size={15} /> Restore from a backup file
+                <input type="file" accept="application/json,.json" hidden onChange={restore} />
+              </label>
+              <span className="text-line-strong" aria-hidden="true">·</span>
+              <button type="button" onClick={finish} className="h-10 hover:text-ink transition">Skip setup</button>
+            </div>
           </div>
         )}
 
@@ -87,7 +99,7 @@ export default function Onboarding() {
             <h1 className="text-2xl font-semibold tracking-tight text-center">Starter budgets</h1>
             <p className="text-muted mt-2 text-center text-[15px]">Adjust the amounts or remove what you don't need. You can add more any time.</p>
             <div className="mt-6 space-y-2">
-              {budgets.filter((b) => !b.removed).map((b) => (
+              {activeBudgets.map((b) => (
                 <div key={b.id} className="flex items-center gap-3 rounded-2xl bg-surface border border-line p-2.5 pl-3">
                   <CategoryBadge category={b} size={36} iconSize={18} />
                   <div className="flex-1 min-w-0">
@@ -99,7 +111,24 @@ export default function Onboarding() {
                 </div>
               ))}
             </div>
-            <div className="grid grid-cols-2 gap-3 mt-8">
+            <div className="mt-3 flex items-center justify-between gap-2 px-1 text-xs text-muted tabular">
+              <span>
+                {[
+                  weeklyTotal > 0 ? `${formatMoney(roundMoney(weeklyTotal), currency)}/wk` : null,
+                  monthlyTotal > 0 ? `${formatMoney(roundMoney(monthlyTotal), currency)}/mo` : null
+                ].filter(Boolean).join(' · ') || 'You can add budgets anytime'}
+              </span>
+              {removedCount > 0 && (
+                <button
+                  type="button"
+                  onClick={() => setBudgets((list) => list.map((x) => ({ ...x, removed: false })))}
+                  className="inline-flex items-center gap-1 font-semibold text-brand hover:underline"
+                >
+                  <RotateCcw size={12} /> Restore removed ({removedCount})
+                </button>
+              )}
+            </div>
+            <div className="grid grid-cols-2 gap-3 mt-6">
               <Button variant="secondary" size="lg" onClick={() => setStep(1)}>Back</Button>
               <Button size="lg" onClick={finish}>Start budgeting</Button>
             </div>

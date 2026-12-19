@@ -144,14 +144,24 @@
   html { -webkit-text-size-adjust: 100%; background: var(--bg); }
   body {
     margin: 0;
-    background: var(--bg-glow), var(--bg);
-    background-attachment: fixed;
+    background: transparent;
     color: var(--text);
     font-family: var(--font-sans);
     font-feature-settings: "cv11", "ss01";
     -webkit-font-smoothing: antialiased;
     -webkit-tap-highlight-color: transparent;
     overscroll-behavior-y: none;
+  }
+  /* GPU-composited fixed ambient glow layer — prevents iOS Safari / Android scroll repaints. */
+  body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background: var(--bg-glow), var(--bg);
+    transform: translateZ(0);
+    contain: layout style paint;
   }
   h1, h2, h3 { font-family: var(--font-display); }
   button, a, input, select, textarea, [role="button"] { touch-action: manipulation; }
@@ -172,18 +182,36 @@
   .safe-top { padding-top: env(safe-area-inset-top); }
   .no-scrollbar { scrollbar-width: none; }
   .no-scrollbar::-webkit-scrollbar { display: none; }
+  .contain-card { contain: layout style; }
+  .cv-group {
+    content-visibility: auto;
+    contain-intrinsic-size: auto 180px;
+  }
+  .cv-row {
+    content-visibility: auto;
+    contain-intrinsic-size: auto 64px;
+  }
+  .cv-section {
+    content-visibility: auto;
+    contain-intrinsic-size: auto 260px;
+  }
   .glass {
     background: var(--nav-bg);
-    backdrop-filter: saturate(1.85) blur(22px);
     -webkit-backdrop-filter: saturate(1.85) blur(22px);
+    backdrop-filter: saturate(1.85) blur(22px);
     box-shadow: var(--glass-rim);
+    transform: translateZ(0);
+    backface-visibility: hidden;
   }
   .bg-hero {
     background: var(--hero);
     color: var(--hero-fg);
-    backdrop-filter: saturate(1.85) blur(28px);
     -webkit-backdrop-filter: saturate(1.85) blur(28px);
+    backdrop-filter: saturate(1.85) blur(28px);
     box-shadow: var(--hero-shadow);
+    transform: translateZ(0);
+    backface-visibility: hidden;
+    contain: layout style;
   }
   .bg-brand-grad {
     background: linear-gradient(155deg, color-mix(in srgb, var(--brand) 92%, #ffffff 8%) 0%, var(--brand) 100%);
@@ -195,8 +223,8 @@
     color: var(--hero-fg);
     border: 1px solid var(--hero-chip-border);
     box-shadow: var(--hero-chip-rim);
-    backdrop-filter: blur(12px);
     -webkit-backdrop-filter: blur(12px);
+    backdrop-filter: blur(12px);
   }
   .press { transition: transform 0.12s ease, filter 0.12s ease; }
   .press:active { transform: scale(0.97); }
@@ -210,39 +238,41 @@
 .hero-shine::before { background: var(--hero-glare); }
 .hero-shine::after { background: var(--hero-caustic); }
 
-/* ---------- Motion ---------- */
-@keyframes sheet-up { from { transform: translateY(100%); } to { transform: translateY(0); } }
-@keyframes pop-in { from { opacity: 0; transform: translateY(8px) scale(0.98); } to { opacity: 1; transform: none; } }
-@keyframes rise { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+/* ---------- Motion (compositor-only GPU properties) ---------- */
+@keyframes sheet-up { from { transform: translate3d(0, 100%, 0); } to { transform: translate3d(0, 0, 0); } }
+@keyframes pop-in { from { opacity: 0; transform: translate3d(0, 8px, 0) scale(0.98); } to { opacity: 1; transform: none; } }
+@keyframes rise { from { opacity: 0; transform: translate3d(0, 6px, 0); } to { opacity: 1; transform: none; } }
 @keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
-@keyframes toast-in { from { opacity: 0; transform: translate(-50%, 12px); } to { opacity: 1; transform: translate(-50%, 0); } }
+@keyframes toast-in { from { opacity: 0; transform: translate3d(-50%, 12px, 0); } to { opacity: 1; transform: translate3d(-50%, 0, 0); } }
 @keyframes ring-in { from { stroke-dashoffset: var(--ring-from); } }
 @keyframes grow-x { from { transform: scaleX(0); } to { transform: scaleX(1); } }
 @keyframes confetti-fall {
-  0% { transform: translateY(-10vh) rotate(0); opacity: 1; }
-  100% { transform: translateY(105vh) rotate(720deg); opacity: 0; }
+  0% { transform: translate3d(0, -10vh, 0) rotate(0deg); opacity: 1; }
+  100% { transform: translate3d(0, 105vh, 0) rotate(720deg); opacity: 0; }
 }
 @keyframes spin { to { transform: rotate(360deg); } }
+@keyframes delayed-fade { 0%, 60% { opacity: 0; } 100% { opacity: 1; } }
 
-.anim-sheet { animation: sheet-up 0.34s cubic-bezier(0.2, 0.9, 0.25, 1); }
+.anim-sheet { animation: sheet-up 0.34s cubic-bezier(0.2, 0.9, 0.25, 1); will-change: transform; backface-visibility: hidden; }
 .anim-pop { animation: pop-in 0.22s ease-out; }
 .anim-fade { animation: fade-in 0.2s ease-out; }
 .anim-screen { animation: fade-in 0.18s ease-out; }
 .anim-rise { animation: rise 0.28s cubic-bezier(0.2, 0.9, 0.25, 1) both; }
-.anim-toast { animation: toast-in 0.24s ease-out; }
-.anim-spin { animation: spin 0.9s linear infinite; }
+.anim-toast { animation: toast-in 0.24s ease-out; will-change: transform, opacity; }
+.anim-spin { animation: spin 0.9s linear infinite; will-change: transform; }
 .anim-ring { animation: ring-in 0.9s cubic-bezier(0.2, 0.9, 0.25, 1) both; }
 .anim-grow { transform-origin: left center; animation: grow-x 0.7s cubic-bezier(0.2, 0.9, 0.25, 1) both; }
+.anim-fallback { animation: delayed-fade 0.28s ease-out both; }
 .stagger > * { animation: rise 0.28s cubic-bezier(0.2, 0.9, 0.25, 1) both; }
 .stagger > *:nth-child(2) { animation-delay: 0.025s; }
 .stagger > *:nth-child(3) { animation-delay: 0.05s; }
 .stagger > *:nth-child(4) { animation-delay: 0.075s; }
 .stagger > *:nth-child(5) { animation-delay: 0.10s; }
 .stagger > *:nth-child(n+6) { animation-delay: 0.12s; }
-.confetti-piece { position: fixed; top: 0; width: 8px; height: 12px; z-index: 90; pointer-events: none; animation: confetti-fall 2.6s ease-in forwards; }
+.confetti-piece { position: fixed; top: 0; width: 8px; height: 12px; z-index: 90; pointer-events: none; animation: confetti-fall 2.6s ease-in forwards; will-change: transform, opacity; }
 
 @media (min-width: 768px) {
-  .anim-sheet { animation: pop-in 0.22s ease-out; }
+  .anim-sheet { animation: pop-in 0.22s ease-out; will-change: transform, opacity; }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -253,6 +283,7 @@
 @media print {
   .no-print { display: none !important; }
   body { background: #fff; color: #000; }
+  body::before { display: none !important; }
   main { padding: 0 !important; }
   .bg-hero { background: #fff !important; color: #000 !important; border: 1px solid #ccc; }
 }

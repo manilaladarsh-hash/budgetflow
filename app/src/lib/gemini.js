@@ -1,6 +1,8 @@
 // Optional Gemini integration. The key stays in this browser and is sent only
 // to Google's API, in a request header rather than the URL.
 
+import { callStrToJson } from './wasm.js';
+
 const ENDPOINT = 'https://generativelanguage.googleapis.com/v1beta/models';
 
 export const callGemini = async ({ apiKey, model, prompt, image }) => {
@@ -26,19 +28,8 @@ export const callGemini = async ({ apiKey, model, prompt, image }) => {
   return text;
 };
 
-// Pull the first JSON object/array out of a model reply.
-export const extractJson = (text) => {
-  if (!text) throw new Error('Empty response');
-  const cleaned = String(text).replace(/```json/gi, '').replace(/```/g, '').trim();
-  try { return JSON.parse(cleaned); } catch { /* fall through */ }
-  const start = cleaned.search(/[[{]/);
-  if (start === -1) throw new Error('No JSON found');
-  const open = cleaned[start];
-  const close = open === '{' ? '}' : ']';
-  const end = cleaned.lastIndexOf(close);
-  if (end <= start) throw new Error('No JSON found');
-  return JSON.parse(cleaned.slice(start, end + 1));
-};
+// Pull the first JSON object/array out of a model reply (delegated to Rust WASM).
+export const extractJson = (text) => callStrToJson('bf_extract_json', String(text ?? ''));
 
 const categoryIndex = (categories) => JSON.stringify(categories.map((c) => ({ id: c.id, name: c.name })));
 

@@ -1,6 +1,6 @@
-import { useMemo } from 'react';
+import { memo, useMemo } from 'react';
 import { Minus, Repeat, ArrowLeftRight, RefreshCw, Scissors, HandCoins } from 'lucide-react';
-import { useStore } from '../state/store.jsx';
+import { useStoreCurrency, useStoreState } from '../state/store.jsx';
 import { formatMoney } from '../lib/money.js';
 import { sortCategories } from '../lib/storage.js';
 import { formatTime } from '../lib/dates.js';
@@ -8,9 +8,15 @@ import { txType } from '../lib/transactions.js';
 import { CatIcon, tintFor } from '../ui/icons.jsx';
 import { ProgressBar, cx } from '../ui/primitives.jsx';
 
+const shortDateFmt = new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric' });
+const formatRowDate = (iso) => {
+  const d = new Date(iso);
+  return Number.isNaN(d.getTime()) ? '' : shortDateFmt.format(d);
+};
+
 export const useMoney = () => {
-  const { state } = useStore();
-  const symbol = state.prefs.currency || '$';
+  const currency = useStoreCurrency();
+  const symbol = currency || '$';
   return useMemo(() => {
     const fmt = (v, opts) => formatMoney(v, symbol, opts);
     fmt.symbol = symbol;
@@ -19,11 +25,16 @@ export const useMoney = () => {
 };
 
 export const useSortedCategories = () => {
-  const { state } = useStore();
+  const state = useStoreState();
   return useMemo(() => sortCategories(state.categories), [state.categories]);
 };
 
-export function CategoryBadge({ category, size = 40, iconSize = 20 }) {
+export const useCategoryMap = () => {
+  const state = useStoreState();
+  return useMemo(() => new Map(state.categories.map((c) => [c.id, c])), [state.categories]);
+};
+
+export const CategoryBadge = memo(function CategoryBadge({ category, size = 40, iconSize = 20 }) {
   const tint = tintFor(category);
   return (
     <span
@@ -34,10 +45,10 @@ export function CategoryBadge({ category, size = 40, iconSize = 20 }) {
       <CatIcon name={category?.icon} size={iconSize} />
     </span>
   );
-}
+});
 
 // Fixed grid: [badge] [name + bar] [left] [44px quick-spend]
-export function CategoryRow({ category, onOpen, onQuickSpend }) {
+export const CategoryRow = memo(function CategoryRow({ category, onOpen, onQuickSpend }) {
   const money = useMoney();
   const limit = Number(category.limit) || 0;
   const left = Number(category.balance) || 0;
@@ -45,7 +56,7 @@ export function CategoryRow({ category, onOpen, onQuickSpend }) {
   const ratio = limit > 0 ? left / limit : 0;
   const tone = left < 0 ? 'danger' : ratio < 0.2 ? 'warn' : 'accent';
   return (
-    <div className="grid grid-cols-[1fr_auto] items-center">
+    <div className="grid grid-cols-[1fr_auto] items-center contain-card">
       <button type="button" onClick={onOpen} className="grid grid-cols-[40px_1fr_auto] items-center gap-3 pl-4 pr-2 py-3 text-left min-h-[68px] hover:bg-surface-2 transition rounded-l-3xl">
         <CategoryBadge category={category} />
         <span className="min-w-0">
@@ -75,7 +86,7 @@ export function CategoryRow({ category, onOpen, onQuickSpend }) {
       </div>
     </div>
   );
-}
+});
 
 const txIcon = (tx, category) => {
   const t = txType(tx);
@@ -85,10 +96,7 @@ const txIcon = (tx, category) => {
   return <CategoryBadge category={category || { name: tx.categoryName, icon: 'circle' }} />;
 };
 
-export function TxRow({ tx, onClick, showDate = false }) {
-  const money = useMoney();
-  const { state } = useStore();
-  const category = state.categories.find((c) => c.id === tx.categoryId);
+const TxRowView = memo(function TxRowView({ tx, category, money, onClick, onSelect, showDate = false, className }) {
   const t = txType(tx);
   const isSystem = t === 'system' || (tx.categoryId === 'system' && t !== 'transfer');
   const amount = Number(tx.amount) || 0;
@@ -96,15 +104,16 @@ export function TxRow({ tx, onClick, showDate = false }) {
   const meta = [
     t === 'transfer' ? 'Transfer' : isSystem ? 'Cycle' : (category?.name || tx.categoryName || 'Uncategorised'),
     tx.account,
-    showDate ? new Date(tx.date).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) : formatTime(tx.date),
+    showDate ? formatRowDate(tx.date) : formatTime(tx.date),
     ...(tx.tags || []).slice(0, 2).map((x) => `#${x}`)
   ].filter(Boolean).join(' · ');
+  const handleClick = isSystem ? undefined : (onSelect ? () => onSelect(tx) : onClick);
   return (
     <button
       type="button"
-      onClick={isSystem ? undefined : onClick}
+      onClick={handleClick}
       disabled={isSystem}
-      className="w-full grid grid-cols-[40px_1fr_auto] items-center gap-3 px-4 py-3 min-h-[64px] text-left enabled:hover:bg-surface-2 transition disabled:cursor-default"
+      className={cx('w-full grid grid-cols-[40px_1fr_auto] items-center gap-3 px-4 py-3 min-h-[64px] text-left enabled:hover:bg-surface-2 transition disabled:cursor-default contain-card', className)}
     >
       {txIcon(tx, category)}
       <span className="min-w-0">
@@ -120,12 +129,26 @@ export function TxRow({ tx, onClick, showDate = false }) {
       </span>
     </button>
   );
+});
+
+function TxRowConnected({ tx, onClick, onSelect, showDate = false, className }) {
+  const money = useMoney();
+  const state = useStoreState();
+  const category = state.categories.find((c) => c.id === tx.categoryId) || null;
+  return <TxRowView tx={tx} category={category} money={money} onClick={onClick} onSelect={onSelect} showDate={showDate} className={className} />;
 }
 
+export const TxRow = memo(function TxRow(props) {
+  if (props.money !== undefined && props.category !== undefined) {
+    return <TxRowView {...props} />;
+  }
+  return <TxRowConnected {...props} />;
+});
+
 // Grid of category choices (replaces native <select>).
-export function CategoryPicker({ value, onChange, categories, columns = 4, showBalance = true, exclude }) {
+export const CategoryPicker = memo(function CategoryPicker({ value, onChange, categories, columns = 4, showBalance = true, exclude }) {
   const money = useMoney();
-  const list = exclude ? categories.filter((c) => c.id !== exclude) : categories;
+  const list = useMemo(() => (exclude ? categories.filter((c) => c.id !== exclude) : categories), [categories, exclude]);
   return (
     <div className="grid gap-2" style={{ gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))` }} role="radiogroup" aria-label="Category">
       {list.map((c) => {
@@ -152,18 +175,18 @@ export function CategoryPicker({ value, onChange, categories, columns = 4, showB
       })}
     </div>
   );
-}
+});
 
-export function StatTile({ label, value, sub, tone }) {
+export const StatTile = memo(function StatTile({ label, value, sub, tone }) {
   const toneCls = { good: 'text-accent-strong', warn: 'text-warn', bad: 'text-danger' }[tone] || 'text-ink';
   return (
-    <div className="rounded-2xl bg-surface-2 border border-line px-3.5 py-3 min-w-0">
+    <div className="rounded-2xl bg-surface-2 border border-line px-3.5 py-3 min-w-0 contain-card">
       <p className="text-xs text-muted truncate">{label}</p>
       <p className={cx('text-lg font-semibold tabular mt-0.5 truncate', toneCls)}>{value}</p>
       {sub && <p className="text-[11px] text-subtle mt-0.5 truncate">{sub}</p>}
     </div>
   );
-}
+});
 
 export function MarkdownText({ text }) {
   if (!text) return null;

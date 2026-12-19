@@ -17,11 +17,19 @@ jobs:
         with:
           node-version: 22
           cache: npm
+      - name: Setup Rust wasm32 target
+        run: rustup target add wasm32-unknown-unknown
       - run: npm ci
-      - run: npm test
-      - run: npm run build
-      - name: Committed build matches source
+      - run: npm run test:rust
+      - name: Build and test fresh Rust WASM from source
         run: |
+          npm run build:wasm
+          npm test
+      - name: Verify committed WASM and JS/CSS build match source
+        run: |
+          git checkout -- app/src/lib/budgetflow_core.wasm
+          npm test
+          SKIP_WASM_BUILD=1 npm run build
           if ! git diff --quiet -- index.html assets sw.js manifest.webmanifest; then
             git status --short -- index.html assets sw.js manifest.webmanifest
             echo "::error::Run 'npm run build' and commit the updated root files."

@@ -1,35 +1,39 @@
 import { useEffect, useState } from 'react';
 import { Trash2, Copy, ArrowLeftRight } from 'lucide-react';
-import { useStore } from '../state/store.jsx';
+import { useStoreActions, useStoreState } from '../state/store.jsx';
 import { useNav } from '../state/nav.js';
 import { useFeedback } from '../ui/feedback.jsx';
 import { parseAmount, roundMoney } from '../lib/money.js';
 import { localDayKey, isoForDay, formatDay, formatTime } from '../lib/dates.js';
 import { txType, INCOME_CATEGORY, INCOME_ID } from '../lib/transactions.js';
 import { Sheet, Segmented, MoneyInput, TextInput, Chip, Button, Field } from '../ui/primitives.jsx';
-import { CategoryPicker, useMoney, useSortedCategories } from './shared.jsx';
+import { CategoryPicker, useCategoryMap, useMoney, useSortedCategories } from './shared.jsx';
+
+const initForm = (tx) => (tx ? {
+  type: txType(tx) === 'income' ? 'income' : 'expense',
+  amount: String(tx.amount ?? ''),
+  categoryId: tx.categoryId,
+  description: tx.description || '',
+  day: localDayKey(tx.date),
+  recurring: tx.recurring || 'none',
+  tags: tx.tags || []
+} : null);
 
 export default function TransactionSheet({ tx, onClose }) {
-  const { state, actions } = useStore();
+  const state = useStoreState();
+  const actions = useStoreActions();
   const nav = useNav();
   const { notify } = useFeedback();
   const money = useMoney();
   const categories = useSortedCategories();
-  const [form, setForm] = useState(null);
+  const catMap = useCategoryMap();
+  const [form, setForm] = useState(() => initForm(tx));
   const [error, setError] = useState('');
 
   useEffect(() => {
     if (!tx) return;
     setError('');
-    setForm({
-      type: txType(tx) === 'income' ? 'income' : 'expense',
-      amount: String(tx.amount ?? ''),
-      categoryId: tx.categoryId,
-      description: tx.description || '',
-      day: localDayKey(tx.date),
-      recurring: tx.recurring || 'none',
-      tags: tx.tags || []
-    });
+    setForm(initForm(tx));
   }, [tx]);
 
   if (!tx || !form) return null;
@@ -58,7 +62,7 @@ export default function TransactionSheet({ tx, onClose }) {
     // Income stays out of budgets; a credit you file under a budget is a refund.
     const category = form.type === 'income' && (form.categoryId === INCOME_ID || !form.categoryId)
       ? INCOME_CATEGORY
-      : state.categories.find((c) => c.id === form.categoryId);
+      : catMap.get(form.categoryId);
     if (!Number.isFinite(amount) || amount <= 0) return setError('Enter an amount above zero.');
     if (!category) return setError('Choose a budget.');
     const sameDay = localDayKey(tx.date) === form.day;
@@ -79,8 +83,8 @@ export default function TransactionSheet({ tx, onClose }) {
   };
 
   if (isTransfer) {
-    const from = state.categories.find((c) => c.id === tx.fromId);
-    const to = state.categories.find((c) => c.id === tx.toId);
+    const from = catMap.get(tx.fromId);
+    const to = catMap.get(tx.toId);
     return (
       <Sheet open onClose={onClose} title="Transfer" footer={<Button variant="danger-soft" className="w-full" onClick={remove}><Trash2 size={18} /> Delete transfer</Button>}>
         <div className="flex items-center gap-3 py-2">
@@ -114,6 +118,13 @@ export default function TransactionSheet({ tx, onClose }) {
       )}
     >
       <form onSubmit={save} className="space-y-5">
+        {(tx.source || tx.account) && (
+          <div className="flex flex-wrap items-center gap-2 text-xs text-muted rounded-2xl bg-surface-2 border border-line px-3.5 py-2">
+            <span>{tx.source === 'applepay' ? 'Logged via Apple Pay' : tx.source === 'import' ? 'Imported from statement' : 'Recorded entry'}</span>
+            {tx.account && <span className="font-semibold text-ink">· {tx.account}</span>}
+            {tx.affectsBalance === false && <span className="text-subtle">· History only</span>}
+          </div>
+        )}
         <Segmented ariaLabel="Entry type" value={form.type} onChange={(type) => set({ type })} options={[{ value: 'expense', label: 'Expense' }, { value: 'income', label: 'Income' }]} />
         <Field label="Amount">
           <MoneyInput symbol={money.symbol} value={form.amount} onChange={(e) => set({ amount: e.target.value })} inputClassName="text-xl font-semibold" />
@@ -130,7 +141,7 @@ export default function TransactionSheet({ tx, onClose }) {
         <div>
           <p className="text-[13px] font-medium text-muted mb-2">Budget</p>
           <CategoryPicker categories={categories} value={form.categoryId} onChange={(categoryId) => set({ categoryId })} />
-          {!state.categories.some((c) => c.id === tx.categoryId) && (
+          {!catMap.has(tx.categoryId) && (
             <p className="text-xs text-warn mt-2">The original budget “{tx.categoryName}” was deleted. Pick one to keep editing.</p>
           )}
         </div>

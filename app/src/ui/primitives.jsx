@@ -1,4 +1,5 @@
-import { useEffect, useId, useRef } from 'react';
+import { memo, useEffect, useId, useRef } from 'react';
+import { createPortal } from 'react-dom';
 import { X, LoaderCircle } from 'lucide-react';
 
 export const cx = (...parts) => parts.filter(Boolean).join(' ');
@@ -170,18 +171,21 @@ export function Toggle({ checked, onChange, label, description }) {
   );
 }
 
-export function ProgressBar({ value, max = 1, tone = 'accent', marker, className, height = 6 }) {
-  const pct = max > 0 ? Math.max(0, Math.min(100, (value / max) * 100)) : 0;
+export const ProgressBar = memo(function ProgressBar({ value, max = 1, tone = 'accent', marker, className, height = 6 }) {
+  const ratio = max > 0 ? Math.max(0, Math.min(1, value / max)) : 0;
   const color = { accent: 'var(--accent)', brand: 'var(--brand)', warn: 'var(--warn)', danger: 'var(--danger)', info: 'var(--info)' }[tone] || tone;
   return (
     <div className={cx('relative w-full rounded-full bg-surface-3 overflow-hidden', className)} style={{ height }}>
-      <div className="h-full rounded-full transition-[width] duration-500" style={{ width: `${pct}%`, background: color }} />
+      <div
+        className="h-full w-full rounded-full origin-left transition-transform duration-500 ease-out"
+        style={{ transform: `scaleX(${ratio})`, background: color }}
+      />
       {marker !== undefined && (
         <div className="absolute top-0 bottom-0 w-0.5 bg-ink/50" style={{ left: `${Math.max(0, Math.min(100, marker * 100))}%` }} aria-hidden="true" />
       )}
     </div>
   );
-}
+});
 
 export function EmptyState({ icon, title, body, action }) {
   return (
@@ -194,7 +198,7 @@ export function EmptyState({ icon, title, body, action }) {
   );
 }
 
-export function Badge({ tone = 'neutral', children, className }) {
+export const Badge = memo(function Badge({ tone = 'neutral', children, className }) {
   const tones = {
     neutral: 'bg-surface-2 text-muted',
     good: 'bg-accent-soft text-accent-strong',
@@ -205,7 +209,7 @@ export function Badge({ tone = 'neutral', children, className }) {
     info: 'bg-info-soft text-info'
   };
   return <span className={cx('inline-flex items-center gap-1 h-6 px-2 rounded-full text-xs font-semibold whitespace-nowrap', tones[tone], className)}>{children}</span>;
-}
+});
 
 // Bottom sheet on phones, centred dialog on larger screens.
 export function Sheet({ open, onClose, title, children, footer, size = 'md', labelledBy }) {
@@ -218,7 +222,33 @@ export function Sheet({ open, onClose, title, children, footer, size = 'md', lab
   useEffect(() => {
     if (!open) return undefined;
     lastFocus.current = document.activeElement;
-    const onKey = (e) => { if (e.key === 'Escape') { e.stopPropagation(); closeRef.current?.(); } };
+    const isTopmost = () => {
+      const dialogs = document.querySelectorAll('[role="dialog"]');
+      return dialogs.length > 0 && dialogs[dialogs.length - 1] === panelRef.current;
+    };
+    const onKey = (e) => {
+      if (!isTopmost()) return;
+      if (e.key === 'Escape') {
+        e.stopPropagation();
+        closeRef.current?.();
+        return;
+      }
+      if (e.key === 'Tab' && panelRef.current) {
+        const focusable = [...panelRef.current.querySelectorAll(
+          'a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+        )].filter((el) => el.offsetParent !== null);
+        if (!focusable.length) return;
+        const first = focusable[0];
+        const last = focusable[focusable.length - 1];
+        if (e.shiftKey && (document.activeElement === first || document.activeElement === panelRef.current)) {
+          e.preventDefault();
+          last.focus();
+        } else if (!e.shiftKey && document.activeElement === last) {
+          e.preventDefault();
+          first.focus();
+        }
+      }
+    };
     window.addEventListener('keydown', onKey);
     const prevOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
@@ -236,7 +266,7 @@ export function Sheet({ open, onClose, title, children, footer, size = 'md', lab
   }, [open]);
   if (!open) return null;
   const width = size === 'lg' ? 'md:max-w-2xl' : size === 'sm' ? 'md:max-w-sm' : 'md:max-w-lg';
-  return (
+  const node = (
     <div className="fixed inset-0 z-[70] flex items-end md:items-center justify-center" role="presentation">
       <div className="absolute inset-0 anim-fade" style={{ background: 'var(--scrim)' }} onClick={onClose} aria-hidden="true" />
       <div
@@ -259,11 +289,12 @@ export function Sheet({ open, onClose, title, children, footer, size = 'md', lab
       </div>
     </div>
   );
+  return typeof document !== 'undefined' ? createPortal(node, document.body) : node;
 }
 
-export function Spinner({ size = 18 }) {
+export const Spinner = memo(function Spinner({ size = 18 }) {
   return <LoaderCircle size={size} className="anim-spin text-muted" aria-label="Loading" />;
-}
+});
 
 export function ListRow({ icon, iconTint, title, subtitle, trailing, onClick, className, children }) {
   const Tag = onClick ? 'button' : 'div';
@@ -292,7 +323,7 @@ export function ListRow({ icon, iconTint, title, subtitle, trailing, onClick, cl
 }
 
 // Circular progress. value/max fills clockwise from 12 o'clock.
-export function Ring({ value, max = 1, size = 56, stroke = 6, color = 'var(--accent)', track = 'var(--surface-3)', children, className, label }) {
+export const Ring = memo(function Ring({ value, max = 1, size = 56, stroke = 6, color = 'var(--accent)', track = 'var(--surface-3)', children, className, label }) {
   const r = (size - stroke) / 2;
   const c = 2 * Math.PI * r;
   const pct = max > 0 ? Math.max(0, Math.min(1, value / max)) : 0;
@@ -321,4 +352,4 @@ export function Ring({ value, max = 1, size = 56, stroke = 6, color = 'var(--acc
       {children && <div className="absolute inset-0 flex items-center justify-center">{children}</div>}
     </div>
   );
-}
+});

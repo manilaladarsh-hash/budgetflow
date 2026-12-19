@@ -1,0 +1,17 @@
+[package]
+name = "budgetflow_core"
+version = "5.0.0"
+edition = "2021"
+description = "BudgetFlow high-performance WebAssembly core engine"
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+
+[profile.release]
+opt-level = "z"
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true

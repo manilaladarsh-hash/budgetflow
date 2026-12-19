@@ -16,8 +16,21 @@ export default defineConfig({
     outDir: '../dist',
     emptyOutDir: true,
     assetsDir: 'assets',
+    assetsInlineLimit: 4096,
     target: 'es2020',
-    chunkSizeWarningLimit: 900
+    chunkSizeWarningLimit: 900,
+    rolldownOptions: {
+      output: {
+        codeSplitting: {
+          includeDependenciesRecursively: false,
+          groups: [
+            { name: 'react', test: /[\\/]node_modules[\\/](react|react-dom|scheduler)[\\/]/, priority: 30 },
+            { name: 'firebase', test: /[\\/]node_modules[\\/](@?firebase|idb)[\\/]/, priority: 25 },
+            { name: 'icons', test: /[\\/]node_modules[\\/]lucide-react[\\/]/, priority: 20 }
+          ]
+        }
+      }
+    }
   },
   test: {
     root: repoRoot,

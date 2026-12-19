@@ -1,19 +1,21 @@
 import { useMemo, useState } from 'react';
 import { Upload, Trash2, Plus, Copy, Check, Smartphone, Wand2, ChevronDown, ChevronRight, Info } from 'lucide-react';
-import { useStore } from '../state/store.jsx';
+import { useStoreActions, useStoreState } from '../state/store.jsx';
 import { useNav } from '../state/nav.js';
 import { useFeedback } from '../ui/feedback.jsx';
 import { quickAddTemplate } from '../lib/quickadd.js';
 import { Card, SectionHeader, Button, Sheet, TextInput, Field, IconButton, Segmented, EmptyState } from '../ui/primitives.jsx';
-import { CategoryBadge, CategoryPicker, useSortedCategories } from './shared.jsx';
+import { CategoryBadge, CategoryPicker, useCategoryMap, useSortedCategories } from './shared.jsx';
 
 const pretty = (key) => key.toLowerCase().replace(/\b[a-z]/g, (c) => c.toUpperCase());
 
 export function ImportSection() {
-  const { state, actions } = useStore();
+  const state = useStoreState();
+  const actions = useStoreActions();
   const nav = useNav();
   const { notify, ask } = useFeedback();
   const categories = useSortedCategories();
+  const catMap = useCategoryMap();
   const [showAll, setShowAll] = useState(false);
   const [adding, setAdding] = useState(false);
   const [draft, setDraft] = useState({ match: '', categoryId: '', action: 'categorize' });
@@ -39,49 +41,53 @@ export function ImportSection() {
   };
 
   return (
-    <section>
-      <SectionHeader title="Bank & card import" />
-      <Card className="p-4 space-y-3">
-        <p className="text-sm text-muted">Download CSV or QFX files from your banks and cards and import them together. Duplicates and card payments are skipped automatically.</p>
-        <Button className="w-full" onClick={() => nav.go('import')}><Upload size={17} /> Import statements</Button>
-      </Card>
-      <div className="flex items-center justify-between px-1 mt-5 mb-2.5">
-        <h3 className="text-[13px] font-semibold uppercase tracking-wide text-subtle">Auto-sort rules ({rules.length})</h3>
-        <Button size="sm" variant="soft" onClick={() => setAdding(true)}><Plus size={16} /> Rule</Button>
-      </div>
-      <Card className="divide-y divide-[var(--border)] overflow-hidden">
-        {rules.length === 0 ? (
-          <EmptyState icon={<Wand2 size={22} />} title="No rules yet" body="Rules are learned as you import. Pick a budget for a merchant once and it's sorted automatically after that." />
-        ) : shown.map((r) => {
-          const cat = state.categories.find((c) => c.id === r.categoryId);
-          return (
-            <div key={r.id} className="flex items-center gap-3 pl-4 pr-2 py-2.5 min-h-[56px]">
-              <div className="flex-1 min-w-0">
-                <p className="text-[15px] font-medium truncate">{r.mode === 'contains' ? `Contains “${r.match}”` : pretty(r.match)}</p>
-                <p className="text-[13px] text-muted truncate flex items-center gap-1.5">
-                  {r.action === 'skip' ? 'Always skip' : cat ? <><CategoryBadge category={cat} size={16} iconSize={10} /> {cat.name}</> : 'Budget was deleted'}
-                </p>
-              </div>
-              <IconButton label={`Delete rule ${r.match}`} size={40} onClick={() => actions.setRules(state.importRules.filter((x) => x.id !== r.id))}><Trash2 size={17} /></IconButton>
-            </div>
-          );
-        })}
-        {rules.length > 8 && (
-          <button type="button" className="w-full h-11 text-sm font-medium text-brand" onClick={() => setShowAll((s) => !s)}>{showAll ? 'Show fewer' : `Show all ${rules.length}`}</button>
-        )}
-      </Card>
-      {rules.length > 0 && <button type="button" onClick={clearAll} className="text-xs text-subtle underline px-1 mt-2">Forget all rules</button>}
-
-      <Sheet open={adding} onClose={() => setAdding(false)} title="New rule" footer={<Button className="w-full" onClick={saveRule}>Save rule</Button>}>
-        <div className="space-y-4">
-          <Field label="When the description contains" hint="Not case-sensitive. Example: “E-TRANSFER TO J SMITH” or “PRESTO”.">
-            <TextInput value={draft.match} onChange={(e) => setDraft((d) => ({ ...d, match: e.target.value }))} placeholder="Text to look for" data-autofocus />
-          </Field>
-          <Segmented ariaLabel="Then" value={draft.action} onChange={(action) => setDraft((d) => ({ ...d, action }))} options={[{ value: 'categorize', label: 'Put in a budget' }, { value: 'skip', label: 'Always skip' }]} />
-          {draft.action === 'categorize' && <CategoryPicker categories={categories} value={draft.categoryId} onChange={(categoryId) => setDraft((d) => ({ ...d, categoryId }))} showBalance={false} />}
+    <>
+      <section className="contain-card">
+        <SectionHeader title="Bank & card import" />
+        <Card className="p-4 space-y-3">
+          <p className="text-sm text-muted">Download CSV or QFX files from your banks and cards and import them together. Duplicates and card payments are skipped automatically.</p>
+          <Button className="w-full" onClick={() => nav.go('import')} onPointerEnter={() => nav.prefetch?.('import')}><Upload size={17} /> Import statements</Button>
+        </Card>
+        <div className="flex items-center justify-between px-1 mt-5 mb-2.5">
+          <h3 className="text-[13px] font-semibold uppercase tracking-wide text-subtle">Auto-sort rules ({rules.length})</h3>
+          <Button size="sm" variant="soft" onClick={() => setAdding(true)}><Plus size={16} /> Rule</Button>
         </div>
-      </Sheet>
-    </section>
+        <Card className="divide-y divide-[var(--border)] overflow-hidden">
+          {rules.length === 0 ? (
+            <EmptyState icon={<Wand2 size={22} />} title="No rules yet" body="Rules are learned as you import. Pick a budget for a merchant once and it's sorted automatically after that." />
+          ) : shown.map((r, i) => {
+            const cat = catMap.get(r.categoryId);
+            return (
+              <div key={r.id} className={i >= 12 ? 'flex items-center gap-3 pl-4 pr-2 py-2.5 min-h-[56px] cv-row' : 'flex items-center gap-3 pl-4 pr-2 py-2.5 min-h-[56px]'}>
+                <div className="flex-1 min-w-0">
+                  <p className="text-[15px] font-medium truncate">{r.mode === 'contains' ? `Contains “${r.match}”` : pretty(r.match)}</p>
+                  <p className="text-[13px] text-muted truncate flex items-center gap-1.5">
+                    {r.action === 'skip' ? 'Always skip' : cat ? <><CategoryBadge category={cat} size={16} iconSize={10} /> {cat.name}</> : 'Budget was deleted'}
+                  </p>
+                </div>
+                <IconButton label={`Delete rule ${r.match}`} size={40} onClick={() => actions.setRules(state.importRules.filter((x) => x.id !== r.id))}><Trash2 size={17} /></IconButton>
+              </div>
+            );
+          })}
+          {rules.length > 8 && (
+            <button type="button" className="w-full h-11 text-sm font-medium text-brand" onClick={() => setShowAll((s) => !s)}>{showAll ? 'Show fewer' : `Show all ${rules.length}`}</button>
+          )}
+        </Card>
+        {rules.length > 0 && <button type="button" onClick={clearAll} className="text-xs text-subtle underline px-1 mt-2">Forget all rules</button>}
+      </section>
+
+      {adding && (
+        <Sheet open onClose={() => setAdding(false)} title="New rule" footer={<Button className="w-full" onClick={saveRule}>Save rule</Button>}>
+          <div className="space-y-4">
+            <Field label="When the description contains" hint="Not case-sensitive. Example: “E-TRANSFER TO J SMITH” or “PRESTO”.">
+              <TextInput value={draft.match} onChange={(e) => setDraft((d) => ({ ...d, match: e.target.value }))} placeholder="Text to look for" data-autofocus />
+            </Field>
+            <Segmented ariaLabel="Then" value={draft.action} onChange={(action) => setDraft((d) => ({ ...d, action }))} options={[{ value: 'categorize', label: 'Put in a budget' }, { value: 'skip', label: 'Always skip' }]} />
+            {draft.action === 'categorize' && <CategoryPicker categories={categories} value={draft.categoryId} onChange={(categoryId) => setDraft((d) => ({ ...d, categoryId }))} showBalance={false} />}
+          </div>
+        </Sheet>
+      )}
+    </>
   );
 }
 
@@ -104,7 +110,7 @@ export function ApplePaySection() {
   };
 
   return (
-    <section>
+    <section className="contain-card">
       <SectionHeader title="Apple Pay auto-log (iPhone)" />
       <Card className="p-4 space-y-3">
         <div className="flex gap-3">
