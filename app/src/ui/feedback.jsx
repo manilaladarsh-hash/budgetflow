@@ -5,7 +5,8 @@ import { Button, Sheet, TextInput, cx } from './primitives.jsx';
 const FeedbackContext = createContext(null);
 export const useFeedback = () => useContext(FeedbackContext);
 
-const CONFETTI_COLORS = ['#10b981', '#0ea5e9', '#8b5cf6', '#f43f5e', '#f59e0b'];
+// Warm editorial pigment confetti (zero neon purple)
+const CONFETTI_COLORS = ['#0f7656', '#34d399', '#cb5c32', '#d49428', '#237d9b', '#c94558'];
 
 export function FeedbackProvider({ children }) {
   const [toast, setToast] = useState(null);
@@ -59,13 +60,32 @@ export function FeedbackProvider({ children }) {
           className="fixed left-1/2 z-[80] anim-toast no-print w-[min(92vw,420px)]"
           style={{ bottom: 'calc(env(safe-area-inset-bottom) + 96px)', transform: 'translateX(-50%)' }}
         >
-          <div className="flex items-center gap-3 pl-4 pr-2 py-2 min-h-12 rounded-2xl bg-[#1a1d23] text-white border border-white/10 shadow-pop">
-            <ToneIcon size={18} className={cx('shrink-0', toast.tone === 'bad' ? 'text-[#fb7185]' : 'text-[#34d399]')} />
-            <span className="flex-1 text-sm font-medium">{toast.message}</span>
+          <div
+            className="flex items-center gap-3 pl-4 pr-2 py-2 min-h-12 rounded-[16px] shadow-pop"
+            style={{
+              background: 'var(--toast-bg)',
+              color: 'var(--toast-fg)',
+              border: '1px solid var(--toast-border)'
+            }}
+          >
+            <ToneIcon
+              size={18}
+              className="shrink-0"
+              style={{
+                color: toast.tone === 'bad'
+                  ? '#f56c7c'
+                  : toast.tone === 'info'
+                    ? '#68a4f8'
+                    : 'var(--toast-accent)'
+              }}
+              aria-hidden="true"
+            />
+            <span className="flex-1 text-[14px] font-medium leading-snug">{toast.message}</span>
             {toast.actionLabel && (
               <button
                 type="button"
-                className="h-9 px-3 rounded-xl text-sm font-semibold text-[#34d399] hover:bg-white/10"
+                className="press h-8 px-3 rounded-[10px] text-[13.5px] font-semibold hover:bg-white/10 transition"
+                style={{ color: 'var(--toast-accent)' }}
                 onClick={() => { const fn = toast.onAction; setToast(null); fn?.(); }}
               >
                 {toast.actionLabel}
@@ -76,14 +96,16 @@ export function FeedbackProvider({ children }) {
       )}
 
       <Sheet open={!!confirm} onClose={() => closeConfirm(false)} title={confirm?.title} size="sm">
-        {confirm?.message && <p className="text-[15px] text-muted leading-relaxed">{confirm.message}</p>}
+        {confirm?.message && <p className="text-[14.5px] text-muted leading-relaxed">{confirm.message}</p>}
         {needsTyping && (
           <div className="mt-4">
-            <p className="text-sm text-muted mb-2">Type <b className="text-ink">{confirm.typeToConfirm}</b> to confirm.</p>
+            <p className="text-[13.5px] text-muted mb-2">
+              Type <code className="font-mono-num px-1.5 py-0.5 rounded-md bg-surface-2 border border-line text-ink font-semibold">{confirm.typeToConfirm}</code> to confirm.
+            </p>
             <TextInput value={typed} onChange={(e) => setTyped(e.target.value)} autoCapitalize="characters" data-autofocus aria-label="Confirmation text" />
           </div>
         )}
-        <div className="grid grid-cols-2 gap-3 mt-6">
+        <div className="grid grid-cols-2 gap-2.5 mt-6">
           <Button variant="secondary" onClick={() => closeConfirm(false)}>{confirm?.cancelLabel || 'Cancel'}</Button>
           <Button
             variant={confirm?.destructive ? 'danger' : 'primary'}

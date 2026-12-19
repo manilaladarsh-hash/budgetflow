@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import {
-  Minus, Plus, Flame, Trophy, ChevronRight, CalendarClock, Wallet, Pin, PinOff, Pencil, ArrowLeftRight, Upload, ArrowDownLeft, ArrowUpRight, Repeat
+  Minus, Plus, Flame, Trophy, ChevronRight, CalendarClock, Wallet, Pin, PinOff,
+  Pencil, ArrowLeftRight, Upload, ArrowDownLeft, ArrowUpRight, Repeat
 } from 'lucide-react';
 import { useStore } from '../state/store.jsx';
 import { useNav } from '../state/nav.js';
@@ -10,7 +11,7 @@ import { sameMonth, formatShortDate } from '../lib/dates.js';
 import { formatMoneyCompact } from '../lib/money.js';
 import { Card, Button, SectionHeader, Badge, EmptyState, Sheet, Ring, cx } from '../ui/primitives.jsx';
 import { CatIcon, tintFor } from '../ui/icons.jsx';
-import { TxRow, useMoney, useSortedCategories, StatTile } from './shared.jsx';
+import { CategoryBadge, TxRow, useMoney, useSortedCategories, StatTile } from './shared.jsx';
 import CategoryEditor from './CategoryEditor.jsx';
 
 const ACHIEVEMENTS = {
@@ -20,8 +21,12 @@ const ACHIEVEMENTS = {
 };
 
 const LinkButton = ({ onClick, children }) => (
-  <button type="button" className="text-sm font-semibold text-brand h-9 px-2 -mr-2 inline-flex items-center gap-0.5" onClick={onClick}>
-    {children} <ChevronRight size={16} />
+  <button
+    type="button"
+    className="text-[13.5px] font-semibold text-brand hover:text-brand-strong h-8 px-2 -mr-2 rounded-[10px] hover:bg-brand-soft/60 inline-flex items-center gap-0.5 transition"
+    onClick={onClick}
+  >
+    {children} <ChevronRight size={15} />
   </button>
 );
 
@@ -39,22 +44,27 @@ export default function Home() {
 
   return (
     <div className="space-y-7 pt-1 stagger">
-      <Hero o={o} streak={state.streak.count} />
-
-      <QuickActions />
-
-      <MonthStrip flow={flow} now={now} onOpen={() => nav.go('insights')} />
+      {/* Composed 12-column upper band on desktop, calm stacked rhythm on mobile */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 lg:gap-5 lg:items-stretch">
+        <div className="lg:col-span-7 min-w-0 flex">
+          <Hero o={o} streak={state.streak.count} />
+        </div>
+        <div className="lg:col-span-5 min-w-0 h-full flex flex-col gap-4">
+          <QuickActions />
+          <MonthStrip flow={flow} now={now} onOpen={() => nav.go('insights')} />
+        </div>
+      </div>
 
       {(dueBills.length > 0 || dueSubs.length > 0) && (
         <section>
-          <SectionHeader title="Coming up" action={<LinkButton onClick={() => nav.go('plan')}>Plan</LinkButton>} />
-          <div className="flex gap-3 overflow-x-auto no-scrollbar -mx-4 px-4 pb-1 snap-x">
+          <SectionHeader eyebrow="Schedule" title="Coming up" action={<LinkButton onClick={() => nav.go('plan')}>Plan</LinkButton>} />
+          <div className="flex gap-3 overflow-x-auto no-scrollbar -mx-4 px-4 sm:-mx-6 sm:px-6 lg:mx-0 lg:px-0 pb-1 snap-x">
             {dueBills.map((b) => (
               <DueCard
                 key={`b${b.id}`}
                 onClick={() => nav.go('plan')}
                 tone={b.isOverdue ? 'danger' : 'warn'}
-                icon={<CalendarClock size={18} />}
+                icon={<CalendarClock size={17} />}
                 name={b.name}
                 when={b.isOverdue ? `Overdue ${-b.daysUntilDue}d` : b.daysUntilDue === 0 ? 'Due today' : `Due in ${b.daysUntilDue}d`}
                 amount={b.amount}
@@ -65,7 +75,7 @@ export default function Home() {
                 key={`s${s.id}`}
                 onClick={() => nav.go('plan')}
                 tone="info"
-                icon={<Repeat size={18} />}
+                icon={<Repeat size={17} />}
                 name={s.name}
                 when={`Renews ${formatShortDate(`${s.nextDue}T12:00:00`)}`}
                 amount={s.amount}
@@ -76,11 +86,18 @@ export default function Home() {
       )}
 
       <section>
-        <SectionHeader title="Budgets" action={<LinkButton onClick={() => nav.go('settings')}>Manage</LinkButton>} />
+        <SectionHeader eyebrow="Envelopes" title="Budgets" action={<LinkButton onClick={() => nav.go('settings')}>Manage</LinkButton>} />
         {categories.length === 0 ? (
-          <Card><EmptyState icon={<Wallet size={24} />} title="No budgets yet" body="Create a budget to start tracking." action={<Button size="sm" onClick={() => nav.go('settings')}>Add a budget</Button>} /></Card>
+          <Card>
+            <EmptyState
+              icon={<Wallet size={22} />}
+              title="No budgets yet"
+              body="Create a budget to start tracking."
+              action={<Button size="sm" onClick={() => nav.go('settings')}>Add a budget</Button>}
+            />
+          </Card>
         ) : (
-          <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
             {categories.map((c) => (
               <BudgetTile
                 key={c.id}
@@ -94,7 +111,7 @@ export default function Home() {
       </section>
 
       <section>
-        <SectionHeader title="Recent" action={<LinkButton onClick={() => nav.go('activity')}>See all</LinkButton>} />
+        <SectionHeader eyebrow="Ledger" title="Recent" action={<LinkButton onClick={() => nav.go('activity')}>See all</LinkButton>} />
         <Card className="divide-y divide-[var(--border)] overflow-hidden">
           {recent.length === 0 ? (
             <EmptyState title="Nothing logged yet" body="Tap + to add your first expense, or import a bank statement." />
@@ -103,8 +120,13 @@ export default function Home() {
       </section>
 
       {state.achievements.length > 0 && (
-        <section className="flex flex-wrap gap-2 px-1">
-          {state.achievements.map((a) => ACHIEVEMENTS[a] && <Badge key={a} tone="warn"><Trophy size={12} /> {ACHIEVEMENTS[a]}</Badge>)}
+        <section className="flex flex-wrap items-center gap-2 px-0.5">
+          <span className="eyebrow mr-1">Milestones</span>
+          {state.achievements.map((a) => ACHIEVEMENTS[a] && (
+            <Badge key={a} tone="warn" mono>
+              <Trophy size={11.5} /> {ACHIEVEMENTS[a]}
+            </Badge>
+          ))}
         </section>
       )}
 
@@ -113,64 +135,113 @@ export default function Home() {
   );
 }
 
+const heroSize = (text) => (text.length > 11 ? 30 : text.length > 9 ? 36 : 44);
+
 function Hero({ o, streak }) {
   const money = useMoney();
   const nav = useNav();
+  const balanceText = money(o.balance);
   const used = o.pace.budget > 0 ? o.pace.spent / o.pace.budget : 0;
   const paceLabel = { under: 'Under pace', on: 'On pace', over: 'Over pace' }[o.pace.status];
-  const paceDot = { under: '#7ef0c1', on: '#ffd36e', over: '#ff9fb4' }[o.pace.status];
+  const paceDot = { under: '#5eead4', on: '#f2b444', over: '#f56c7c' }[o.pace.status];
+
   return (
-    <section className="bg-hero hero-shine rounded-[30px] p-5 pb-4 shadow-brand" aria-label="Overview">
-      <div className="flex items-center justify-between gap-2">
-        <p className="text-[13px] font-medium text-hero-muted">Left in your budgets</p>
-        <div className="flex items-center gap-1.5">
-          <Badge tone="hero" className="h-7 px-2.5 text-[12px]">Grade {o.grade.grade}</Badge>
-          {streak > 0 && <Badge tone="hero" className="h-7 px-2.5 text-[12px]"><Flame size={12} /> {streak}d</Badge>}
-        </div>
-      </div>
-      <div className="flex items-center justify-between gap-3 mt-1">
-        <div className="min-w-0">
-          <p className="num leading-[1.05] font-extrabold truncate" style={{ fontSize: heroSize(money(o.balance)) }}>{money(o.balance)}</p>
-          <p className="text-sm text-hero-muted mt-1.5">
-            <span className="font-bold text-hero-fg tabular">{money(o.safeToSpend)}</span> safe to spend
+    <section
+      className="w-full h-full bg-hero hero-card rounded-[26px] p-5 sm:p-6 shadow-hero flex flex-col justify-between min-w-0"
+      aria-label="Overview"
+    >
+      <div>
+        <div className="flex items-center justify-between gap-2">
+          <p className="font-mono-num text-[11px] font-semibold uppercase tracking-[0.09em] text-hero-muted truncate">
+            Left in budgets
           </p>
+          <div className="flex items-center gap-1.5 shrink-0">
+            <Badge tone="hero" mono className="h-[26px] px-2.5 text-[11px]">Grade {o.grade.grade}</Badge>
+            {streak > 0 && (
+              <Badge tone="hero" mono className="h-[26px] px-2.5 text-[11px]">
+                <Flame size={11.5} className="text-hero-accent" /> {streak}d
+              </Badge>
+            )}
+          </div>
         </div>
-        <button type="button" onClick={nav.openCycle} className="press shrink-0 rounded-full" aria-label={`This week: ${Math.round(used * 100)}% of the weekly budget used. Open cycle details`}>
-          <Ring value={o.pace.spent} max={o.pace.budget || 1} size={96} stroke={9} color="#ffffff" track="rgba(255,255,255,0.22)">
-            <span className="text-center leading-none">
-              <span className="num block text-xl font-extrabold">{Math.round(used * 100)}%</span>
-              <span className="block text-[10px] font-semibold uppercase tracking-wider text-hero-muted mt-1">of week</span>
-            </span>
-          </Ring>
-        </button>
+
+        <div className="flex items-center justify-between gap-4 mt-3.5">
+          <div className="min-w-0 flex-1">
+            <p
+              className="font-serif-display font-semibold leading-[1.03] text-hero-fg truncate"
+              style={{ fontSize: `clamp(28px, 9.5vw, ${heroSize(balanceText)}px)` }}
+            >
+              {balanceText}
+            </p>
+            <p className="text-[13.5px] text-hero-muted mt-2 flex items-baseline gap-1.5 flex-wrap">
+              <span className="font-mono-num font-semibold text-hero-accent">{money(o.safeToSpend)}</span>
+              <span>safe to spend</span>
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={nav.openCycle}
+            className="press shrink-0 rounded-full"
+            aria-label={`This week: ${Math.round(used * 100)}% of the weekly budget used. Open cycle details`}
+          >
+            <Ring
+              value={o.pace.spent}
+              max={o.pace.budget || 1}
+              size={104}
+              stroke={6.5}
+              ticks={24}
+              color="var(--hero-accent)"
+              track="rgba(255,255,255,0.16)"
+              tickColor="rgba(255,255,255,0.34)"
+            >
+              <span className="text-center leading-none">
+                <span className="font-mono-num block text-[19px] font-bold text-hero-fg">{Math.round(used * 100)}%</span>
+                <span className="block font-mono-num text-[9.5px] font-medium uppercase tracking-[0.09em] text-hero-muted mt-1">of week</span>
+              </span>
+            </Ring>
+          </button>
+        </div>
+
+        <div className="mt-5 flex items-center justify-between gap-2 text-[12.5px]">
+          <span className="text-hero-muted truncate">
+            This week · <b className="font-mono-num font-semibold text-hero-fg">{money(o.pace.spent)}</b> of <span className="font-mono-num">{money(o.pace.budget)}</span>
+          </span>
+          <span className="inline-flex items-center gap-1.5 font-mono-num text-[11.5px] font-medium text-hero-fg shrink-0">
+            <span className="w-2 h-2 rounded-full shrink-0" style={{ background: paceDot }} />
+            {paceLabel}
+          </span>
+        </div>
+        <div className="relative mt-2.5 h-[5px] rounded-full bg-white/15" aria-hidden="true">
+          <div
+            className="h-full rounded-full anim-grow"
+            style={{ width: `${Math.min(100, used * 100)}%`, background: paceDot }}
+          />
+          <div
+            className="absolute -top-[3px] -bottom-[3px] w-[1.5px] bg-hero-fg/85 rounded-full"
+            style={{ left: `${Math.min(100, o.pace.elapsed * 100)}%` }}
+          />
+        </div>
       </div>
 
-      <div className="mt-4 flex items-center justify-between text-[13px]">
-        <span className="text-hero-muted">This week · <b className="text-hero-fg tabular font-semibold">{money(o.pace.spent)}</b> of <span className="tabular">{money(o.pace.budget)}</span></span>
-        <span className="inline-flex items-center gap-1.5 font-semibold"><span className="w-2 h-2 rounded-full" style={{ background: paceDot }} />{paceLabel}</span>
-      </div>
-      <div className="relative mt-2 h-2 rounded-full bg-white/20 overflow-hidden" aria-hidden="true">
-        <div className="h-full rounded-full bg-white anim-grow" style={{ width: `${Math.min(100, used * 100)}%` }} />
-        <div className="absolute top-0 bottom-0 w-0.5 bg-white/70" style={{ left: `${Math.min(100, o.pace.elapsed * 100)}%` }} />
-      </div>
-
-      <div className="grid grid-cols-3 gap-2 mt-4">
+      <div className="grid grid-cols-3 mt-5 pt-4 border-t border-hero-line divide-x divide-hero-line">
         <HeroStat label="Per day" value={money(Math.round(o.pace.perDayLeft))} sub={`${o.pace.daysLeft}d left`} />
         <HeroStat label="This month" value={money(Math.round(o.monthSpent))} sub="spent" />
-        <HeroStat label="Month end" value={formatMoneyCompact(Math.abs(o.forecastMonthEnd), money.symbol)} sub={o.forecastMonthEnd < 0 ? 'over budget' : 'under budget'} />
+        <HeroStat
+          label="Month end"
+          value={formatMoneyCompact(Math.abs(o.forecastMonthEnd), money.symbol)}
+          sub={o.forecastMonthEnd < 0 ? 'over budget' : 'under budget'}
+        />
       </div>
     </section>
   );
 }
 
-const heroSize = (text) => (text.length > 11 ? 30 : text.length > 9 ? 36 : 44);
-
 function HeroStat({ label, value, sub }) {
   return (
-    <div className="hero-chip rounded-[18px] px-3 py-2.5 min-w-0">
-      <p className="text-[11px] font-medium text-hero-muted truncate">{label}</p>
-      <p className="num text-[17px] font-bold mt-0.5 truncate">{value}</p>
-      <p className="text-[10.5px] text-hero-muted truncate">{sub}</p>
+    <div className="min-w-0 px-3 first:pl-0 last:pr-0">
+      <p className="font-mono-num text-[10px] font-medium uppercase tracking-[0.07em] text-hero-muted truncate">{label}</p>
+      <p className="num text-[16px] sm:text-[18px] font-bold text-hero-fg mt-1 leading-tight truncate">{value}</p>
+      <p className="text-[11px] text-hero-muted mt-0.5 truncate">{sub}</p>
     </div>
   );
 }
@@ -178,22 +249,36 @@ function HeroStat({ label, value, sub }) {
 function QuickActions() {
   const nav = useNav();
   const items = [
-    { label: 'Expense', Icon: Minus, color: 'var(--danger)', onClick: () => nav.openAdd({ type: 'expense' }) },
-    { label: 'Income', Icon: Plus, color: 'var(--accent)', onClick: () => nav.openAdd({ type: 'income' }) },
-    { label: 'Move', Icon: ArrowLeftRight, color: 'var(--info)', onClick: () => nav.openAdd({ type: 'transfer' }) },
-    { label: 'Import', Icon: Upload, color: 'var(--brand)', onClick: () => nav.go('import') }
+    { label: 'Expense', sub: 'Log spend', Icon: Minus, color: 'var(--danger)', onClick: () => nav.openAdd({ type: 'expense' }) },
+    { label: 'Income', sub: 'Add funds', Icon: Plus, color: 'var(--accent)', onClick: () => nav.openAdd({ type: 'income' }) },
+    { label: 'Move', sub: 'Reallocate', Icon: ArrowLeftRight, color: 'var(--info)', onClick: () => nav.openAdd({ type: 'transfer' }) },
+    { label: 'Import', sub: 'Bank CSV', Icon: Upload, color: 'var(--brand)', onClick: () => nav.go('import') }
   ];
+
   return (
-    <section className="grid grid-cols-4 gap-2 no-print" aria-label="Quick actions">
-      {items.map(({ label, Icon, color, onClick }) => (
-        <button key={label} type="button" onClick={onClick} className="press flex flex-col items-center gap-1.5 py-1">
+    <section className="grid grid-cols-4 lg:grid-cols-2 gap-2 lg:gap-2.5 shrink-0 no-print" aria-label="Quick actions">
+      {items.map(({ label, sub, Icon, color, onClick }) => (
+        <button
+          key={label}
+          type="button"
+          onClick={onClick}
+          className="press flex flex-col lg:flex-row items-center text-center lg:text-left gap-1.5 lg:gap-3 px-1.5 py-2.5 sm:px-2.5 lg:px-3.5 lg:py-3 rounded-[18px] bg-surface border border-line hover:border-line-strong shadow-card transition min-w-0"
+        >
           <span
-            className="w-14 h-14 rounded-[20px] inline-flex items-center justify-center border border-line shadow-card"
-            style={{ background: `color-mix(in srgb, ${color} 13%, var(--surface))`, color }}
+            className="w-10 h-10 rounded-[12px] inline-flex items-center justify-center shrink-0"
+            style={{
+              background: `color-mix(in srgb, ${color} 13%, var(--surface))`,
+              border: `1px solid color-mix(in srgb, ${color} 22%, transparent)`,
+              color
+            }}
+            aria-hidden="true"
           >
-            <Icon size={23} strokeWidth={2.4} />
+            <Icon size={19} strokeWidth={2.25} />
           </span>
-          <span className="text-[12.5px] font-semibold text-ink">{label}</span>
+          <span className="min-w-0">
+            <span className="block text-[12.5px] lg:text-[14px] font-semibold tracking-[-0.01em] text-ink leading-tight truncate">{label}</span>
+            <span className="hidden lg:block text-[11.5px] text-muted leading-tight mt-0.5 truncate" aria-hidden="true">{sub}</span>
+          </span>
         </button>
       ))}
     </section>
@@ -202,19 +287,29 @@ function QuickActions() {
 
 function MonthStrip({ flow, now, onOpen }) {
   const money = useMoney();
-  const total = Math.max(flow.income + flow.refunds, flow.spent, 1);
+  const inflow = flow.income + flow.refunds;
+  const total = Math.max(inflow, flow.spent, 1);
   const monthName = now.toLocaleDateString(undefined, { month: 'long' });
+
   return (
-    <button type="button" onClick={onOpen} className="press w-full text-left bg-surface border border-line rounded-[26px] shadow-card p-4" aria-label={`${monthName} so far: ${money(flow.income + flow.refunds)} in, ${money(flow.spent)} out. Open insights`}>
-      <div className="flex items-center justify-between">
-        <p className="font-display text-[15px] font-bold">{monthName} so far</p>
-        <span className={cx('text-[13px] font-semibold tabular', flow.net >= 0 ? 'text-accent-strong' : 'text-danger')}>
+    <button
+      type="button"
+      onClick={onOpen}
+      className="press w-full flex-1 flex flex-col justify-between text-left bg-surface border border-line hover:border-line-strong rounded-[22px] shadow-card p-4 sm:p-5 transition"
+      aria-label={`${monthName} so far: ${money(inflow)} in, ${money(flow.spent)} out. Open insights`}
+    >
+      <div className="flex items-start justify-between gap-2">
+        <div className="min-w-0">
+          <p className="eyebrow text-[10px]">Cashflow</p>
+          <p className="font-display text-[15.5px] font-bold tracking-[-0.015em] text-ink mt-0.5 truncate">{monthName} so far</p>
+        </div>
+        <Badge tone={flow.net >= 0 ? 'good' : 'bad'} mono className="shrink-0">
           {flow.net >= 0 ? '+' : '−'}{money(Math.abs(flow.net))} net
-        </span>
+        </Badge>
       </div>
-      <div className="grid grid-cols-2 gap-3 mt-3">
-        <FlowBar icon={<ArrowDownLeft size={14} />} label="Money in" value={money(Math.round(flow.income + flow.refunds))} pct={(flow.income + flow.refunds) / total} color="var(--accent)" />
-        <FlowBar icon={<ArrowUpRight size={14} />} label="Money out" value={money(Math.round(flow.spent))} pct={flow.spent / total} color="var(--danger)" />
+      <div className="grid grid-cols-2 gap-4 mt-4 pt-3.5 border-t border-line">
+        <FlowBar icon={<ArrowDownLeft size={13.5} />} label="Money in" value={money(Math.round(inflow))} pct={inflow / total} color="var(--accent)" />
+        <FlowBar icon={<ArrowUpRight size={13.5} />} label="Money out" value={money(Math.round(flow.spent))} pct={flow.spent / total} color="var(--danger)" />
       </div>
     </button>
   );
@@ -223,10 +318,16 @@ function MonthStrip({ flow, now, onOpen }) {
 function FlowBar({ icon, label, value, pct, color }) {
   return (
     <div className="min-w-0">
-      <p className="text-xs text-muted inline-flex items-center gap-1"><span style={{ color }}>{icon}</span>{label}</p>
-      <p className="num text-lg font-bold mt-0.5 truncate">{value}</p>
-      <div className="h-1.5 rounded-full bg-surface-3 mt-1.5 overflow-hidden">
-        <div className="h-full rounded-full anim-grow" style={{ width: `${Math.max(pct > 0 ? 4 : 0, Math.min(100, pct * 100))}%`, background: color }} />
+      <p className="text-[12px] text-muted inline-flex items-center gap-1">
+        <span style={{ color }}>{icon}</span>
+        <span className="truncate">{label}</span>
+      </p>
+      <p className="num text-[18px] font-bold text-ink mt-0.5 leading-tight truncate">{value}</p>
+      <div className="h-[5px] rounded-full bg-surface-3 mt-2 overflow-hidden">
+        <div
+          className="h-full rounded-full anim-grow"
+          style={{ width: `${Math.max(pct > 0 ? 5 : 0, Math.min(100, pct * 100))}%`, background: color }}
+        />
       </div>
     </div>
   );
@@ -236,11 +337,26 @@ function DueCard({ onClick, tone, icon, name, when, amount }) {
   const money = useMoney();
   const color = { danger: 'var(--danger)', warn: 'var(--warn)', info: 'var(--info)' }[tone];
   return (
-    <button type="button" onClick={onClick} className="press snap-start shrink-0 w-[152px] text-left bg-surface border border-line rounded-[22px] shadow-card p-3.5">
-      <span className="w-9 h-9 rounded-[12px] inline-flex items-center justify-center" style={{ background: `color-mix(in srgb, ${color} 14%, transparent)`, color }}>{icon}</span>
-      <p className="text-[15px] font-semibold truncate mt-2.5">{name}</p>
-      <p className="text-xs font-medium truncate" style={{ color }}>{when}</p>
-      <p className="num text-lg font-bold mt-1">{money(amount)}</p>
+    <button
+      type="button"
+      onClick={onClick}
+      className="press snap-start shrink-0 w-[166px] text-left bg-surface border border-line hover:border-line-strong rounded-[20px] shadow-card p-3.5 transition"
+    >
+      <div className="flex items-center justify-between gap-2">
+        <span
+          className="w-8 h-8 rounded-[10px] inline-flex items-center justify-center shrink-0"
+          style={{
+            background: `color-mix(in srgb, ${color} 13%, var(--surface))`,
+            border: `1px solid color-mix(in srgb, ${color} 22%, transparent)`,
+            color
+          }}
+        >
+          {icon}
+        </span>
+        <span className="font-mono-num text-[10.5px] font-medium truncate" style={{ color }}>{when}</span>
+      </div>
+      <p className="text-[14.5px] font-semibold tracking-[-0.01em] text-ink truncate mt-3">{name}</p>
+      <p className="num text-[18px] font-bold text-ink mt-0.5 leading-tight truncate">{money(amount)}</p>
     </button>
   );
 }
@@ -250,31 +366,60 @@ export function BudgetTile({ category, onOpen, onQuickSpend }) {
   const limit = Number(category.limit) || 0;
   const left = Number(category.balance) || 0;
   const ratio = limit > 0 ? left / limit : 0;
-  const tint = tintFor(category);
-  const ringColor = left < 0 ? 'var(--danger)' : ratio < 0.2 ? 'var(--warn)' : tint;
+  const isOver = left < 0;
+  const isLow = !isOver && ratio < 0.2;
+  const barColor = isOver ? 'var(--danger)' : isLow ? 'var(--warn)' : 'var(--accent)';
+  const barWidth = isOver ? 100 : limit > 0 ? Math.max(0, Math.min(100, ratio * 100)) : 0;
+
   return (
-    <div className="relative bg-surface border border-line rounded-[24px] shadow-card p-3.5 min-w-0">
-      <button type="button" onClick={onOpen} className="press absolute inset-0 rounded-[24px] hover:bg-surface-2/60 transition" aria-label={`${category.name}: ${money(left)} ${left < 0 ? 'over' : 'left'}. Open details`} />
-      <div className="relative flex items-start justify-between pointer-events-none">
-        <Ring value={Math.max(0, left)} max={limit || 1} size={50} stroke={5} color={ringColor} track={`color-mix(in srgb, ${tint} 16%, var(--surface-2))`}>
-          <span style={{ color: tint }}><CatIcon name={category.icon} size={20} /></span>
-        </Ring>
+    <div className="group relative bg-surface border border-line hover:border-line-strong rounded-[22px] shadow-card hover:shadow-elevated p-4 min-w-0 transition">
+      <button
+        type="button"
+        onClick={onOpen}
+        className="press absolute inset-0 rounded-[22px]"
+        aria-label={`${category.name}: ${money(left)} ${isOver ? 'over' : 'left'}. Open details`}
+      />
+      <div className="relative flex items-center justify-between gap-2.5 pointer-events-none">
+        <div className="flex items-center gap-2.5 min-w-0">
+          <CategoryBadge category={category} size={38} iconSize={18} />
+          <div className="min-w-0">
+            <p className="flex items-center gap-1.5 text-[14.5px] font-semibold tracking-[-0.01em] text-ink">
+              <span className="truncate">{category.name}</span>
+              {category.pinned && <Pin size={11.5} className="text-brand shrink-0" aria-label="Pinned" />}
+            </p>
+            <p className="font-mono-num text-[10px] uppercase tracking-[0.07em] text-subtle mt-0.5">
+              {category.frequency === 'monthly' ? 'Monthly' : 'Weekly'}
+            </p>
+          </div>
+        </div>
         <button
           type="button"
           onClick={onQuickSpend}
           aria-label={`Add expense to ${category.name}`}
-          className="press pointer-events-auto w-10 h-10 -mr-1 -mt-1 rounded-full bg-surface-2 border border-line text-muted hover:text-danger hover:bg-danger-soft inline-flex items-center justify-center transition"
+          className="press relative z-10 pointer-events-auto w-9 h-9 rounded-[11px] bg-surface-2 border border-line text-muted hover:text-danger hover:bg-danger-soft hover:border-danger/25 inline-flex items-center justify-center shrink-0 transition"
         >
-          <Minus size={19} strokeWidth={2.4} />
+          <Minus size={17} strokeWidth={2.3} />
         </button>
       </div>
-      <div className="relative pointer-events-none mt-3 min-w-0">
-        <p className="flex items-center gap-1 text-[14px] font-semibold text-ink">
-          <span className="truncate">{category.name}</span>
-          {category.pinned && <Pin size={12} className="text-subtle shrink-0" aria-label="Pinned" />}
+
+      <div className="relative pointer-events-none mt-4 min-w-0">
+        <div className="flex items-baseline justify-between gap-2">
+          <p className={cx('num text-[24px] font-bold leading-none truncate', isOver ? 'text-danger' : 'text-ink')}>
+            {money(left)}
+          </p>
+          <span className={cx('font-mono-num text-[11px] font-medium shrink-0', isOver ? 'text-danger' : isLow ? 'text-warn' : 'text-subtle')}>
+            {isOver ? 'Over' : limit > 0 ? `${Math.round(Math.max(0, ratio) * 100)}%` : '—'}
+          </span>
+        </div>
+        <div className="mt-2.5 h-[5px] w-full rounded-full bg-surface-3 overflow-hidden" aria-hidden="true">
+          <div
+            className="h-full rounded-full transition-[width] duration-500 ease-out"
+            style={{ width: `${barWidth}%`, background: barColor }}
+          />
+        </div>
+        <p className="mt-2 font-mono-num text-[11.5px] text-muted truncate">
+          {isOver ? 'over' : 'left'} of {money(limit)} · {category.frequency === 'monthly' ? 'month' : 'week'}
         </p>
-        <p className={cx('num text-[22px] font-extrabold leading-tight mt-0.5 truncate', left < 0 ? 'text-danger' : 'text-ink')}>{money(left)}</p>
-        <p className="text-[11.5px] text-muted truncate tabular">{left < 0 ? 'over' : 'left'} of {money(limit)} · {category.frequency === 'monthly' ? 'month' : 'week'}</p>
       </div>
     </div>
   );
@@ -293,36 +438,78 @@ function CategoryDetail({ id, onClose }) {
   const limit = Number(category.limit) || 0;
   const left = Number(category.balance) || 0;
   const tint = tintFor(category);
+
   return (
     <>
-      <Sheet open={!!id && !editing} onClose={onClose} title={category.name}>
-        <div className="flex items-center gap-4 mb-5">
-          <Ring value={Math.max(0, left)} max={limit || 1} size={76} stroke={7} color={left < 0 ? 'var(--danger)' : tint} track={`color-mix(in srgb, ${tint} 16%, var(--surface-2))`}>
-            <span style={{ color: tint }}><CatIcon name={category.icon} size={28} /></span>
+      <Sheet
+        open={!!id && !editing}
+        onClose={onClose}
+        title={category.name}
+        subtitle={`${category.frequency === 'monthly' ? 'Monthly' : 'Weekly'} envelope · ${money(limit)} limit`}
+      >
+        <div className="flex items-center gap-4 mb-5 p-4 rounded-[18px] bg-surface-2/65 border border-line">
+          <Ring
+            value={Math.max(0, left)}
+            max={limit || 1}
+            size={74}
+            stroke={6.5}
+            color={left < 0 ? 'var(--danger)' : tint}
+            track={`color-mix(in srgb, ${tint} 16%, var(--surface-3))`}
+          >
+            <span style={{ color: tint }}><CatIcon name={category.icon} size={26} strokeWidth={2.1} /></span>
           </Ring>
-          <div>
-            <p className={cx('num text-3xl font-extrabold', left < 0 ? 'text-danger' : 'text-ink')}>{money(left)}</p>
-            <p className="text-sm text-muted">{left < 0 ? 'over' : 'left'} of {money(limit)} · {category.frequency}</p>
+          <div className="min-w-0">
+            <p className={cx('font-serif-display text-[32px] font-semibold leading-none truncate', left < 0 ? 'text-danger' : 'text-ink')}>
+              {money(left)}
+            </p>
+            <p className="font-mono-num text-[12px] text-muted mt-1.5 truncate">
+              {left < 0 ? 'over' : 'left'} of {money(limit)} · {category.frequency}
+            </p>
           </div>
         </div>
-        <div className="grid grid-cols-2 gap-2 mb-4">
+
+        <div className="grid grid-cols-2 gap-2.5 mb-4">
           <StatTile label="Spent this month" value={money(Math.round(monthSpent))} />
-          <StatTile label="Last rollover" value={category.lastRollover !== undefined && category.lastRollover !== null ? money(category.lastRollover, { signed: true }) : '—'} />
+          <StatTile
+            label="Last rollover"
+            value={category.lastRollover !== undefined && category.lastRollover !== null ? money(category.lastRollover, { signed: true }) : '—'}
+          />
         </div>
+
         <div className="grid grid-cols-2 gap-2.5">
-          <Button variant="danger-soft" onClick={() => start(() => nav.openAdd({ type: 'expense', categoryId: id }))}><Minus size={18} /> Expense</Button>
-          <Button variant="good" onClick={() => start(() => nav.openAdd({ type: 'income', categoryId: id }))}><Plus size={18} /> Income</Button>
-          <Button variant="secondary" onClick={() => setEditing(true)}><Pencil size={16} /> Edit</Button>
-          <Button variant="secondary" onClick={() => actions.togglePin(id)}>{category.pinned ? <><PinOff size={16} /> Unpin</> : <><Pin size={16} /> Pin to top</>}</Button>
+          <Button variant="danger-soft" onClick={() => start(() => nav.openAdd({ type: 'expense', categoryId: id }))}>
+            <Minus size={17} /> Expense
+          </Button>
+          <Button variant="good" onClick={() => start(() => nav.openAdd({ type: 'income', categoryId: id }))}>
+            <Plus size={17} /> Income
+          </Button>
+          <Button variant="secondary" onClick={() => setEditing(true)}>
+            <Pencil size={15} /> Edit
+          </Button>
+          <Button variant="secondary" onClick={() => actions.togglePin(id)}>
+            {category.pinned ? <><PinOff size={15} /> Unpin</> : <><Pin size={15} /> Pin to top</>}
+          </Button>
         </div>
-        <p className="font-display text-[15px] font-bold mt-6 mb-1">Recent in {category.name}</p>
-        <div className="-mx-5 divide-y divide-[var(--border)]">
-          {txs.length === 0 ? <p className="px-5 py-4 text-sm text-muted">No entries yet.</p>
-            : txs.slice(0, 8).map((t) => <TxRow key={t.id} tx={t} showDate onClick={() => start(() => nav.openTransaction(t))} />)}
+
+        <div className="mt-6 pt-5 border-t border-line">
+          <p className="eyebrow mb-2">Recent in {category.name}</p>
+          <div className="-mx-5 divide-y divide-[var(--border)]">
+            {txs.length === 0 ? (
+              <p className="px-5 py-4 text-sm text-muted">No entries yet.</p>
+            ) : txs.slice(0, 8).map((t) => (
+              <TxRow key={t.id} tx={t} showDate onClick={() => start(() => nav.openTransaction(t))} />
+            ))}
+          </div>
         </div>
       </Sheet>
-      <CategoryEditor open={editing} category={category} onClose={() => setEditing(false)} onDeleted={() => { setEditing(false); onClose(); }} />
+      <CategoryEditor
+        open={editing}
+        category={category}
+        onClose={() => setEditing(false)}
+        onDeleted={() => { setEditing(false); onClose(); }}
+      />
     </>
   );
 }
+
 

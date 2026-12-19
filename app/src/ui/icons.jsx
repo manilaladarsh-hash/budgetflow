@@ -79,17 +79,31 @@ export function CatIcon({ name, size = 20, strokeWidth = 2, className }) {
 // Category tint. Legacy categories stored Tailwind class names such as
 // "text-neon-green"; new ones store a palette key.
 export const PALETTE = {
-  emerald: '#10b981',
-  sky: '#0ea5e9',
-  violet: '#8b5cf6',
-  rose: '#f43f5e',
-  amber: '#f59e0b',
-  teal: '#14b8a6',
-  indigo: '#6366f1',
-  orange: '#f97316',
-  pink: '#ec4899',
-  slate: '#64748b'
+  emerald: '#158562', // Forest emerald
+  sky: '#237d9b',     // Ocean slate
+  violet: '#755c6e',  // Warm plum (muted aubergine-slate)
+  rose: '#c94558',    // Crimson berry
+  amber: '#c57f17',   // Warm ochre
+  teal: '#158780',    // Deep teal
+  indigo: '#3d67bd',  // Cobalt ink
+  orange: '#cb5c32',  // Burnt terracotta
+  pink: '#b55373',    // Mulberry rose
+  slate: '#6b7982'    // Mineral slate
 };
+
+export const PALETTE_LABELS = {
+  emerald: 'Forest Emerald',
+  sky: 'Ocean Slate',
+  violet: 'Warm Plum',
+  rose: 'Crimson Berry',
+  amber: 'Warm Ochre',
+  teal: 'Deep Teal',
+  indigo: 'Cobalt Ink',
+  orange: 'Burnt Terracotta',
+  pink: 'Mulberry Rose',
+  slate: 'Mineral Slate'
+};
+
 const LEGACY = {
   'text-neon-green': 'emerald',
   'text-neon-blue': 'sky',
