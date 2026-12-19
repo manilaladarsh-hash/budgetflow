@@ -16,6 +16,7 @@ pub mod importpack;
 pub mod json;
 pub mod merchants;
 pub mod money;
+pub mod planning;
 pub mod quickadd;
 pub mod transactions;
 
@@ -897,4 +898,33 @@ pub extern "C" fn bf_decode_pack(ptr: u32, len: u32) -> i32 {
 #[no_mangle]
 pub extern "C" fn bf_apply_pack(ptr: u32, len: u32) -> i32 {
     handle_json(ptr, len, importpack::wasm_apply_pack)
+}
+
+// =========================================================================
+// Planning, Forecast Calendar, Trend & Pattern Detector exports
+// =========================================================================
+
+#[no_mangle]
+pub extern "C" fn bf_advance_schedule(ptr: u32, len: u32) -> i32 {
+    handle_json_to_str(ptr, len, planning::wasm_advance_schedule)
+}
+
+#[no_mangle]
+pub extern "C" fn bf_debt_payoff_plan(ptr: u32, len: u32) -> i32 {
+    handle_json(ptr, len, planning::wasm_debt_payoff_plan)
+}
+
+#[no_mangle]
+pub extern "C" fn bf_engine_cashflow_trend(ptr: u32, len: u32) -> i32 {
+    handle_json(ptr, len, planning::wasm_engine_cashflow_trend)
+}
+
+#[no_mangle]
+pub extern "C" fn bf_engine_detect_patterns(ptr: u32, len: u32) -> i32 {
+    handle_json(ptr, len, planning::wasm_engine_detect_patterns)
+}
+
+#[no_mangle]
+pub extern "C" fn bf_engine_forecast_calendar(ptr: u32, len: u32) -> i32 {
+    handle_json(ptr, len, planning::wasm_engine_forecast_calendar)
 }

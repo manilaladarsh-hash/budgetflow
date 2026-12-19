@@ -681,6 +681,104 @@ await test('user-friendly power flows: inline math, note autocomplete, multi-add
   return page;
 });
 
+await test('new features: favorites, auto-scheduler, forecast calendar, debt planner, 6m trend, bulk edit & scanner', async () => {
+  const seed = legacyStorage();
+  // Inject a duplicate + recurring monthly charge to verify the Rust pattern detector end-to-end.
+  const txs = JSON.parse(seed.tx_v33);
+  const now = new Date();
+  const prevMo = new Date(now);
+  prevMo.setDate(prevMo.getDate() - 30);
+  txs.unshift(
+    { id: 'dup_1', date: new Date(now.getTime() - 3600000).toISOString(), amount: 6.5, description: 'Blue Bottle', categoryId: '2', categoryName: 'Coffee', type: 'expense', tags: [] },
+    { id: 'dup_2', date: new Date(now.getTime() - 7200000).toISOString(), amount: 6.5, description: 'Blue Bottle', categoryId: '2', categoryName: 'Coffee', type: 'expense', tags: [] },
+    { id: 'rec_1', date: new Date(now.getTime() - 86400000).toISOString(), amount: 14.99, description: 'Spotify Duo', categoryId: '3', categoryName: 'Shopping', type: 'expense', tags: [] },
+    { id: 'rec_2', date: prevMo.toISOString(), amount: 14.99, description: 'Spotify Duo', categoryId: '3', categoryName: 'Shopping', type: 'expense', tags: [] }
+  );
+  seed.tx_v33 = JSON.stringify(txs);
+
+  const page = await newPage({ seed, viewport: { width: 390, height: 844 }, colorScheme: 'dark' });
+  await go(page, 'home');
+
+  // 1. Save a 1-tap Favorite from AddSheet and trigger it directly from Home.
+  await page.getByRole('button', { name: 'Add transaction' }).click();
+  const addDlg = dialog(page);
+  await addDlg.getByLabel('Amount', { exact: true }).fill('4.50');
+  await addDlg.getByPlaceholder('e.g. Coffee').fill('Morning espresso');
+  await addDlg.getByRole('radio', { name: /^Coffee/ }).click();
+  await addDlg.getByRole('button', { name: 'Save as favorite' }).click();
+  await page.getByRole('status').getByText(/1-tap favorite/).waitFor();
+  await addDlg.getByRole('button', { name: 'Close' }).click();
+
+  await page.getByRole('button', { name: /Log favorite Morning espresso/ }).click();
+  await page.waitForTimeout(200);
+  expect(await balance(page, 'Coffee') === -8.5, `1-tap favorite did not deduct balance (${await balance(page, 'Coffee')})`);
+  await page.getByRole('status').getByRole('button', { name: 'Undo' }).click();
+  await page.waitForTimeout(200);
+  expect(await balance(page, 'Coffee') === -4, '1-tap favorite undo failed');
+
+  // 2. Plan -> Schedules: create biweekly Paycheque & run it once.
+  await go(page, 'plan');
+  await page.getByRole('tab', { name: /Schedules/ }).click();
+  await page.getByRole('button', { name: /Schedule/ }).first().click();
+  const scDlg = dialog(page);
+  await scDlg.getByPlaceholder(/Paycheque/).fill('Biweekly Pay');
+  await scDlg.getByPlaceholder('0.00').fill('1500');
+  const nextMonthDay = new Date(now.getFullYear(), now.getMonth(), Math.min(28, now.getDate() + 1)).toISOString().slice(0, 10);
+  await scDlg.getByLabel('Next date').fill(nextMonthDay);
+  await scDlg.getByRole('button', { name: 'Save schedule' }).click();
+  await page.getByText('Biweekly Pay').waitFor();
+  await page.screenshot({ path: `${outDir}feature-schedules-favorites.png`, fullPage: true });
+  await page.getByRole('button', { name: 'Run Biweekly Pay now' }).click();
+  await page.getByRole('status').getByText('$1,500 income recorded').waitFor();
+
+  // 3. Plan -> Calendar: verify projected bills + paycheque on forecast calendar.
+  await page.getByRole('tab', { name: /Calendar/ }).click();
+  await page.getByText('Planned cashflow').waitFor();
+  await page.getByText('Biweekly Pay').first().waitFor();
+  await page.screenshot({ path: `${outDir}feature-forecast-calendar.png`, fullPage: true });
+
+  // 4. Plan -> Net worth: edit Student loan APR & inspect Debt Payoff Planner (Avalanche vs Snowball).
+  await page.getByRole('tab', { name: /Net worth/ }).click();
+  await page.getByRole('button', { name: /Student loan/ }).click();
+  const nwDlg = dialog(page);
+  await nwDlg.getByLabel('Interest rate (APR %)').fill('8.5');
+  await nwDlg.getByLabel('Min payment / mo').fill('260');
+  await nwDlg.getByRole('button', { name: 'Save' }).click();
+  await page.getByRole('region', { name: 'Debt payoff planner' }).waitFor();
+  await page.getByRole('radio', { name: /Snowball/ }).click();
+  await page.getByRole('radio', { name: /Avalanche/ }).click();
+  await page.getByRole('button', { name: '+$250' }).click();
+  await page.screenshot({ path: `${outDir}feature-debt-planner.png`, fullPage: true });
+
+  // 5. Insights: verify 6-month Cashflow & Net worth trend chart.
+  await go(page, 'insights');
+  const trendRegion = page.getByRole('region', { name: '6-month trend' });
+  await trendRegion.waitFor();
+  await trendRegion.getByRole('radio', { name: 'Net worth' }).click();
+  await trendRegion.getByText('3-month forecast').waitFor();
+  await page.screenshot({ path: `${outDir}feature-insights-trend.png`, fullPage: true });
+
+  // 6. Activity: Bulk select + tag + Undo + Rust Pattern Scanner (duplicates + recurring).
+  await go(page, 'activity');
+  await page.getByRole('button', { name: 'Select entries' }).click();
+  await page.getByRole('button', { name: /^Select Blue Bottle/ }).first().click();
+  await page.getByRole('button', { name: /^Select Coffee beans/ }).first().click();
+  await page.getByRole('region', { name: 'Bulk actions' }).getByRole('button', { name: 'Tag' }).click();
+  await dialog(page).getByRole('button', { name: '#bills' }).click();
+  await page.getByRole('status').getByText(/Tagged 2 entries with #bills/).waitFor();
+  await page.getByRole('status').getByRole('button', { name: 'Undo' }).click();
+  await page.waitForTimeout(150);
+
+  await page.getByRole('button', { name: 'Scan recurring and duplicates' }).click();
+  const scanDlg = dialog(page);
+  await scanDlg.getByText('Blue Bottle').waitFor();
+  await scanDlg.getByText('Spotify Duo').waitFor();
+  await page.screenshot({ path: `${outDir}feature-bulk-scanner.png` });
+  await scanDlg.getByRole('button', { name: 'Track' }).first().click();
+  await page.getByRole('status').getByText(/Now tracking Spotify Duo/).waitFor();
+  return page;
+});
+
 // Cloud sync round-trip against the real Firebase project (opt-in, creates
 // one anonymous user): E2E_CLOUD=1 npm run e2e
 if (process.env.E2E_CLOUD) {

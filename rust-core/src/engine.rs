@@ -45,31 +45,31 @@ struct CatEntry {
     raw: JsonValue,
 }
 
-struct TxEntry {
-    ts_ms: f64,
-    has_valid_date: bool,
-    local_year: i32,
-    local_month: u32,
-    local_day: u32,
-    local_days: i64,
-    day_key: String,
+pub(crate) struct TxEntry {
+    pub(crate) ts_ms: f64,
+    pub(crate) has_valid_date: bool,
+    pub(crate) local_year: i32,
+    pub(crate) local_month: u32,
+    pub(crate) local_day: u32,
+    pub(crate) local_days: i64,
+    pub(crate) day_key: String,
     kind: TxKind,
-    is_spending: bool,
-    is_income: bool,
+    pub(crate) is_spending: bool,
+    pub(crate) is_income: bool,
     is_budget_free_income: bool,
     is_recurring_any: bool,
-    amount: f64,
-    category_id: String,
+    pub(crate) amount: f64,
+    pub(crate) category_id: String,
     category_name: String,
     cat_idx: Option<usize>,
     from_id: String,
     to_id: String,
     account: String,
-    merchant_key: String,
-    desc_trimmed: String,
+    pub(crate) merchant_key: String,
+    pub(crate) desc_trimmed: String,
     tags: Vec<String>,
     search_haystack: String,
-    raw: JsonValue,
+    pub(crate) raw: JsonValue,
 }
 
 #[derive(Default)]
@@ -80,15 +80,19 @@ pub struct EngineState {
     weekly_cat_ids: HashSet<String>,
     total_balance: f64,
     weekly_budget: f64,
-    transactions: Vec<TxEntry>,
-    bills: Vec<JsonValue>,
-    subscriptions: Vec<JsonValue>,
+    pub(crate) transactions: Vec<TxEntry>,
+    pub(crate) bills: Vec<JsonValue>,
+    pub(crate) subscriptions: Vec<JsonValue>,
     cycle_start_ms: f64,
     accounts: Vec<String>,
 }
 
 thread_local! {
     static ENGINE: RefCell<EngineState> = RefCell::new(EngineState::default());
+}
+
+pub(crate) fn with_engine<R>(f: impl FnOnce(&EngineState) -> R) -> R {
+    ENGINE.with(|cell| f(&cell.borrow()))
 }
 
 impl EngineState {

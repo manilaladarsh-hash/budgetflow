@@ -1,5 +1,5 @@
 import { memo, useEffect, useMemo, useState } from 'react';
-import { Plus, Target, CalendarClock, Repeat, Landmark, Star, Check, ExternalLink, Pencil, Trash2, Undo2, ArrowDownToLine, ArrowUpFromLine, History, ChevronDown, ChevronRight } from 'lucide-react';
+import { Plus, Target, CalendarClock, Repeat, Landmark, Star, Check, ExternalLink, Pencil, Trash2, Undo2, ArrowDownToLine, ArrowUpFromLine, History, ChevronDown, ChevronRight, CalendarDays, Zap } from 'lucide-react';
 import { useStoreActions, useStoreDay, useStoreState } from '../state/store.jsx';
 import { useNav } from '../state/nav.js';
 import { useFeedback } from '../ui/feedback.jsx';
@@ -9,6 +9,7 @@ import { billsWithStatus, totalMonthlySubscriptions, subscriptionMonthly, goalPl
 import { Card, Button, Sheet, Field, TextInput, MoneyInput, Segmented, Toggle, Badge, EmptyState, IconButton, Chip, Ring, DonutRing, cx } from '../ui/primitives.jsx';
 import { CatIcon, GOAL_ICON_CHOICES, PALETTE, PALETTE_CHOICES } from '../ui/icons.jsx';
 import { CategoryPicker, useCategoryMap, useMoney, useSortedCategories } from './shared.jsx';
+import { ForecastCalendar, SchedulesAndFavorites, DebtPayoffPlanner } from './PlanExtras.jsx';
 
 const monthLongFmt = new Intl.DateTimeFormat(undefined, { month: 'long' });
 const monthShortFmt = new Intl.DateTimeFormat(undefined, { month: 'short' });
@@ -16,8 +17,10 @@ const shortMonthLabel = (date) => monthShortFmt.format(date).replace(/\.$/, '').
 
 const SECTIONS = [
   { id: 'goals', label: 'Goals', Icon: Target },
+  { id: 'calendar', label: 'Calendar', Icon: CalendarDays },
   { id: 'bills', label: 'Bills', Icon: CalendarClock },
   { id: 'subs', label: 'Subscriptions', Icon: Repeat },
+  { id: 'schedules', label: 'Schedules', Icon: Zap },
   { id: 'worth', label: 'Net worth', Icon: Landmark },
   { id: 'wish', label: 'Wishlist', Icon: Star }
 ];
@@ -58,11 +61,13 @@ export default function Plan() {
   const dueBillCount = useMemo(() => billList.filter((b) => b.isOverdue || b.isDueSoon).length, [billList]);
   const counts = useMemo(() => ({
     goals: state.goals.length,
+    calendar: 0,
     bills: billList.filter((b) => !b.isPaid).length,
     subs: state.subscriptions.filter((s) => s.active).length,
+    schedules: (state.schedules || []).filter((s) => s.active !== false).length + (state.templates || []).length,
     worth: state.netWorth.length,
     wish: state.wishlist.filter((w) => !w.purchased).length
-  }), [state.goals.length, billList, state.subscriptions, state.netWorth.length, state.wishlist]);
+  }), [state.goals.length, billList, state.subscriptions, state.schedules, state.templates, state.netWorth.length, state.wishlist]);
   return (
     <div className="space-y-3 sm:space-y-4 pt-0.5">
       <div className="overflow-x-auto no-scrollbar -mx-4 px-4 sm:mx-0 sm:px-0 py-0.5">
@@ -107,8 +112,10 @@ export default function Plan() {
         </div>
       </div>
       {section === 'goals' && <Goals />}
+      {section === 'calendar' && <ForecastCalendar SummaryCard={SummaryCard} />}
       {section === 'bills' && <Bills />}
       {section === 'subs' && <Subscriptions />}
+      {section === 'schedules' && <SchedulesAndFavorites SummaryCard={SummaryCard} AddButton={AddButton} />}
       {section === 'worth' && <NetWorth />}
       {section === 'wish' && <Wishlist />}
     </div>
@@ -793,6 +800,8 @@ function NetWorth() {
     totalL > 0 ? { id: 'debts', value: totalL, color: 'var(--danger)', label: 'Debts' } : null
   ].filter(Boolean), [totalA, totalL]);
 
+  const dayKey = useStoreDay();
+  const dayDate = useMemo(() => dateFromDayKey(dayKey), [dayKey]);
   const vault = (title, items, total, tone, dotCls) => items.length > 0 && (
     <Card className="overflow-hidden contain-card">
       <div className="flex items-center justify-between gap-3 px-4 py-3 border-b border-[var(--glass-divider)]">
@@ -805,8 +814,15 @@ function NetWorth() {
       <div className="divide-y divide-[var(--glass-divider)]">
         {items.map((i) => (
           <button key={i.id} type="button" onClick={() => setEditing(i)} className="w-full flex items-center justify-between gap-3 px-4 py-3 min-h-[52px] text-left hover:bg-[var(--glass-hover)] transition">
-            <span className="text-[14.5px] font-medium text-ink truncate">{i.name}</span>
-            <span className="num text-[14.5px] font-semibold text-ink">{money(i.amount)}</span>
+            <div className="min-w-0">
+              <p className="text-[14.5px] font-medium text-ink truncate">{i.name}</p>
+              {i.type === 'liability' && (i.apr > 0 || i.minPayment > 0) && (
+                <p className="text-[11px] text-subtle tabular mt-0.5">
+                  {[i.apr > 0 ? `${i.apr}% APR` : null, i.minPayment > 0 ? `${money(i.minPayment)}/mo min` : null].filter(Boolean).join(' · ')}
+                </p>
+              )}
+            </div>
+            <span className="num text-[14.5px] font-semibold text-ink shrink-0">{money(i.amount)}</span>
           </button>
         ))}
       </div>
@@ -852,6 +868,7 @@ function NetWorth() {
           {vault('Debts', debts, totalL, 'text-danger', 'bg-danger')}
         </div>
       )}
+      {debts.length > 0 && <DebtPayoffPlanner debts={debts} money={money} dayDate={dayDate} />}
       {editing && (
         <NetWorthEditor
           item={editing}
@@ -874,13 +891,21 @@ function NetWorthEditor({ item, onClose, onSave, onDelete }) {
   const [form, setForm] = useState(() => ({
     name: item?.name || '',
     amount: item?.amount !== undefined ? String(item.amount) : '',
-    type: item?.type || 'asset'
+    type: item?.type || 'asset',
+    apr: item?.apr ? String(item.apr) : '',
+    minPayment: item?.minPayment ? String(item.minPayment) : ''
   }));
   const [error, setError] = useState('');
   useEffect(() => {
     if (!item) return;
     setError('');
-    setForm({ name: item.name || '', amount: item.amount !== undefined ? String(item.amount) : '', type: item.type || 'asset' });
+    setForm({
+      name: item.name || '',
+      amount: item.amount !== undefined ? String(item.amount) : '',
+      type: item.type || 'asset',
+      apr: item.apr ? String(item.apr) : '',
+      minPayment: item.minPayment ? String(item.minPayment) : ''
+    });
   }, [item]);
   const set = (p) => { setForm((f) => ({ ...f, ...p })); setError(''); };
   const save = (e) => {
@@ -888,7 +913,14 @@ function NetWorthEditor({ item, onClose, onSave, onDelete }) {
     const amount = parseAmount(form.amount);
     if (!form.name.trim()) return setError('Add a name.');
     if (!Number.isFinite(amount) || amount < 0) return setError('Enter the current value.');
-    onSave({ name: form.name.trim(), amount: roundMoney(amount), type: form.type });
+    const payload = { name: form.name.trim(), amount: roundMoney(amount), type: form.type };
+    if (form.type === 'liability') {
+      const apr = parseFloat(form.apr);
+      const mp = parseAmount(form.minPayment);
+      payload.apr = Number.isFinite(apr) && apr > 0 ? Math.min(100, roundMoney(apr)) : 0;
+      payload.minPayment = Number.isFinite(mp) && mp > 0 ? roundMoney(mp) : 0;
+    }
+    onSave(payload);
     return undefined;
   };
   return (
@@ -898,6 +930,16 @@ function NetWorthEditor({ item, onClose, onSave, onDelete }) {
         <Segmented ariaLabel="Kind" value={form.type} onChange={(type) => set({ type })} options={[{ value: 'asset', label: 'Asset' }, { value: 'liability', label: 'Debt' }]} />
         <Field label="Name"><TextInput value={form.name || ''} onChange={(e) => set({ name: e.target.value })} placeholder={form.type === 'asset' ? 'e.g. Savings account' : 'e.g. Student loan'} data-autofocus maxLength={40} /></Field>
         <Field label="Current value"><MoneyInput symbol={money.symbol} value={form.amount || ''} onChange={(e) => set({ amount: e.target.value })} placeholder="0" /></Field>
+        {form.type === 'liability' && (
+          <div className="grid grid-cols-2 gap-3">
+            <Field label="Interest rate (APR %)" hint="Optional">
+              <TextInput inputMode="decimal" value={form.apr} onChange={(e) => set({ apr: e.target.value })} placeholder="e.g. 19.99" />
+            </Field>
+            <Field label="Min payment / mo" hint="Optional">
+              <MoneyInput symbol={money.symbol} value={form.minPayment} onChange={(e) => set({ minPayment: e.target.value })} placeholder="Auto 2%" />
+            </Field>
+          </div>
+        )}
         {error && <p className="text-sm text-danger" role="alert">{error}</p>}
         <button type="submit" hidden aria-hidden="true" />
       </form>

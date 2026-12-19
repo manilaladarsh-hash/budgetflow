@@ -9,8 +9,15 @@ import {
   wasmInsightsBundle,
   wasmQueryActivity,
   wasmCategoryDetail,
-  wasmExportFilteredCsv
+  wasmExportFilteredCsv,
+  wasmAdvanceSchedule,
+  wasmDebtPayoffPlan,
+  wasmCashflowTrend,
+  wasmDetectPatterns,
+  wasmForecastCalendar
 } from '../../app/src/lib/wasm.js';
+import { createBackup, parseBackup } from '../../app/src/lib/backup.js';
+import { normalizeState } from '../../app/src/lib/storage.js';
 import {
   overview,
   cashFlow,
@@ -110,6 +117,11 @@ describe('Rust/WASM core integrity and stateful engine parity', () => {
     expect(typeof exp.bf_build_review).toBe('function');
     expect(typeof exp.bf_encode_pack).toBe('function');
     expect(typeof exp.bf_decode_pack).toBe('function');
+    expect(typeof exp.bf_debt_payoff_plan).toBe('function');
+    expect(typeof exp.bf_engine_cashflow_trend).toBe('function');
+    expect(typeof exp.bf_engine_detect_patterns).toBe('function');
+    expect(typeof exp.bf_engine_forecast_calendar).toBe('function');
+    expect(typeof exp.bf_advance_schedule).toBe('function');
   });
 
   it('matches stateless analytics 100% in single-pass Home and Insights engines', () => {
@@ -223,5 +235,64 @@ describe('Rust/WASM core integrity and stateful engine parity', () => {
     expect(parsed.rows.length).toBe(2000);
     expect(summary.total).toBe(2000);
     expect(tImport).toBeLessThan(400);
+  });
+
+  it('runs Debt Payoff Planner, 6-month Trend, Pattern Detector, Forecast Calendar, and Backup round-trip in Rust', () => {
+    const plan = wasmDebtPayoffPlan([
+      { id: 'd1', name: 'Small Loan', amount: 1200, apr: 5, minPayment: 60 },
+      { id: 'd2', name: 'Credit Card', amount: 4500, apr: 22.99, minPayment: 135 }
+    ], 150);
+    expect(plan.totalDebt).toBe(5700);
+    expect(plan.avalanche.totalInterest).toBeLessThan(plan.snowball.totalInterest);
+    expect(plan.interestSaved).toBeGreaterThan(0);
+    expect(plan.avalanche.points[0].balance).toBe(5700);
+    expect(plan.avalanche.points.at(-1).balance).toBe(0);
+
+    expect(wasmAdvanceSchedule('2026-01-31', 'monthly')).toBe('2026-02-28');
+    expect(wasmAdvanceSchedule('2026-12-01', 'biweekly')).toBe('2026-12-15');
+
+    const now = new Date('2026-12-19T18:00:00Z');
+    const state = normalizeState({
+      categories: [{ id: '1', name: 'Coffee', limit: 40, balance: 20, frequency: 'weekly' }],
+      transactions: [
+        { id: 'a1', date: '2026-12-18T14:00:00.000Z', amount: 15.99, description: 'Apple Music', type: 'expense', categoryId: '1' },
+        { id: 'a2', date: '2026-11-18T14:00:00.000Z', amount: 15.99, description: 'Apple Music', type: 'expense', categoryId: '1' },
+        { id: 'd1', date: '2026-12-19T11:00:00.000Z', amount: 5.25, description: 'Latte', type: 'expense', categoryId: '1' },
+        { id: 'd2', date: '2026-12-19T12:30:00.000Z', amount: 5.25, description: 'Latte', type: 'expense', categoryId: '1' },
+        { id: 'inc1', date: '2026-12-15T12:00:00.000Z', amount: 2000, description: 'Paycheque', type: 'income', categoryId: 'income' }
+      ],
+      bills: [{ id: 'b1', name: 'Hydro', amount: 85, dueDay: 21 }],
+      subscriptions: [{ id: 's1', name: 'Netflix', amount: 16.49, frequency: 'monthly', nextDue: '2026-12-21', active: true }],
+      netWorth: [
+        { id: 'n1', name: 'Savings', amount: 5000, type: 'asset' },
+        { id: 'n2', name: 'Visa', amount: 2500, type: 'liability', apr: 19.99, minPayment: 75 }
+      ],
+      templates: [{ id: 'tpl1', name: 'Daily Coffee', type: 'expense', amount: 4.5, categoryId: '1', description: 'Daily Coffee', tags: [] }],
+      schedules: [{ id: 'sc1', name: 'Paycheque', type: 'income', amount: 1500, categoryId: 'income', frequency: 'biweekly', nextRun: '2026-12-15', autoPost: true, active: true, tags: [] }],
+      cycleStartDate: '2026-12-13T05:00:00.000Z'
+    }, now);
+
+    invalidateWasmEngine();
+    const trend = wasmCashflowTrend(state, 6, now);
+    expect(trend.months.length).toBe(6);
+    expect(trend.projected.length).toBe(3);
+    expect(trend.currentNetWorth).toBe(2500);
+
+    const patterns = wasmDetectPatterns(state, now);
+    expect(patterns.duplicates.length).toBe(1);
+    expect(patterns.duplicates[0].description).toBe('Latte');
+    expect(patterns.recurring.length).toBe(1);
+    expect(patterns.recurring[0].name).toBe('Apple Music');
+
+    const cal = wasmForecastCalendar(state, 2026, 11, now);
+    expect(cal.daysInMonth).toBe(31);
+    expect(cal.totals.plannedIn).toBe(4500);
+    expect(cal.totals.plannedOut).toBe(101.49);
+
+    const backup = createBackup(state);
+    const restored = parseBackup(JSON.stringify(backup), normalizeState({}), now);
+    expect(restored.templates.length).toBe(1);
+    expect(restored.schedules.length).toBe(1);
+    expect(restored.netWorth.find((x) => x.id === 'n2').apr).toBe(19.99);
   });
 });

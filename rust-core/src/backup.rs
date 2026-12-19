@@ -256,6 +256,12 @@ pub fn normalize_state(raw: &JsonValue, now_ms: f64) -> JsonValue {
             };
             i.set("amount", JsonValue::from(amount));
             i.set("type", JsonValue::Str(kind.into()));
+            if let Some(apr) = i.get("apr").and_then(|v| v.as_num_loose()).filter(|n| n.is_finite() && *n >= 0.0) {
+                i.set("apr", JsonValue::from(apr.min(100.0)));
+            }
+            if let Some(mp) = i.get("minPayment").and_then(|v| v.as_num_loose()).filter(|n| n.is_finite() && *n >= 0.0) {
+                i.set("minPayment", JsonValue::from(mp));
+            }
             i
         })
         .collect();
@@ -266,6 +272,46 @@ pub fn normalize_state(raw: &JsonValue, now_ms: f64) -> JsonValue {
             let price = num_or(w.get("price"), 0.0);
             w.set("price", JsonValue::from(price));
             w
+        })
+        .collect();
+
+    let templates: Vec<JsonValue> = list_or_empty(raw.get("templates"))
+        .into_iter()
+        .filter(|t| matches!(t, JsonValue::Object(_)))
+        .map(|mut t| {
+            let amount = num_or(t.get("amount"), 0.0).max(0.0);
+            let kind = if t.get_str("type") == Some("income") { "income" } else { "expense" };
+            t.set("amount", JsonValue::from(amount));
+            t.set("type", JsonValue::Str(kind.into()));
+            if !matches!(t.get("tags"), Some(JsonValue::Array(_))) {
+                t.set("tags", JsonValue::Array(vec![]));
+            }
+            t
+        })
+        .collect();
+
+    let schedules: Vec<JsonValue> = list_or_empty(raw.get("schedules"))
+        .into_iter()
+        .filter(|s| matches!(s, JsonValue::Object(_)))
+        .map(|mut s| {
+            let amount = num_or(s.get("amount"), 0.0).max(0.0);
+            let kind = if s.get_str("type") == Some("income") { "income" } else { "expense" };
+            let freq = match s.get_str("frequency") {
+                Some("weekly") => "weekly",
+                Some("biweekly") => "biweekly",
+                _ => "monthly",
+            };
+            let active = s.get_bool_opt("active") != Some(false);
+            let auto_post = s.get_bool_opt("autoPost") != Some(false);
+            s.set("amount", JsonValue::from(amount));
+            s.set("type", JsonValue::Str(kind.into()));
+            s.set("frequency", JsonValue::Str(freq.into()));
+            s.set("active", JsonValue::Bool(active));
+            s.set("autoPost", JsonValue::Bool(auto_post));
+            if !matches!(s.get("tags"), Some(JsonValue::Array(_))) {
+                s.set("tags", JsonValue::Array(vec![]));
+            }
+            s
         })
         .collect();
 
@@ -323,7 +369,7 @@ pub fn normalize_state(raw: &JsonValue, now_ms: f64) -> JsonValue {
         .field("cloudSync", prefs_raw.and_then(|p| p.get_bool_opt("cloudSync")) != Some(false))
         .build();
 
-    JsonObj::with_capacity(16)
+    JsonObj::with_capacity(18)
         .field("categories", JsonValue::Array(categories))
         .field("transactions", JsonValue::Array(normalize_transactions(raw.get("transactions"))))
         .field("weeksTracked", weeks_tracked)
@@ -334,6 +380,8 @@ pub fn normalize_state(raw: &JsonValue, now_ms: f64) -> JsonValue {
         .field("bills", JsonValue::Array(bills))
         .field("netWorth", JsonValue::Array(net_worth))
         .field("wishlist", JsonValue::Array(wishlist))
+        .field("templates", JsonValue::Array(templates))
+        .field("schedules", JsonValue::Array(schedules))
         .field("tags", JsonValue::Array(tags))
         .field(
             "streak",
@@ -353,7 +401,7 @@ pub fn create_backup(state: &JsonValue, now_ms: f64) -> JsonValue {
     let prefs = state.get("prefs");
     let streak = state.get("streak");
     let clone_or = |key: &str, def: JsonValue| state.get(key).cloned().unwrap_or(def);
-    JsonObj::with_capacity(22)
+    JsonObj::with_capacity(24)
         .field("version", BACKUP_VERSION)
         .field("app", "BudgetFlow")
         .field("exportedAt", format_iso_utc(now_ms))
@@ -381,6 +429,8 @@ pub fn create_backup(state: &JsonValue, now_ms: f64) -> JsonValue {
         .field("subscriptions", clone_or("subscriptions", JsonValue::Array(vec![])))
         .field("netWorthItems", clone_or("netWorth", JsonValue::Array(vec![])))
         .field("wishlist", clone_or("wishlist", JsonValue::Array(vec![])))
+        .field("templates", clone_or("templates", JsonValue::Array(vec![])))
+        .field("schedules", clone_or("schedules", JsonValue::Array(vec![])))
         .field("bills", clone_or("bills", JsonValue::Array(vec![])))
         .field("availableTags", clone_or("tags", JsonValue::Array(vec![])))
         .field(
@@ -455,7 +505,7 @@ pub fn parse_backup(text: &str, current: &JsonValue, now_ms: f64) -> Result<Json
     );
     next_prefs.set("onboarded", JsonValue::Bool(true));
 
-    let merged = JsonObj::with_capacity(16)
+    let merged = JsonObj::with_capacity(18)
         .field("categories", d.get("categories").cloned().unwrap())
         .field("transactions", d.get("transactions").cloned().unwrap())
         .field(
@@ -472,6 +522,8 @@ pub fn parse_backup(text: &str, current: &JsonValue, now_ms: f64) -> Result<Json
         .field("bills", pick_val(&d, "bills", current.get("bills")))
         .field("netWorth", pick_val(&d, "netWorthItems", current.get("netWorth")))
         .field("wishlist", pick_val(&d, "wishlist", current.get("wishlist")))
+        .field("templates", pick_val(&d, "templates", current.get("templates")))
+        .field("schedules", pick_val(&d, "schedules", current.get("schedules")))
         .field("tags", pick_val(&d, "availableTags", current.get("tags")))
         .field(
             "streak",

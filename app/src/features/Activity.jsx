@@ -1,17 +1,20 @@
 import { memo, useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
-import { Search, X, SlidersHorizontal, Download, Receipt, Upload } from 'lucide-react';
-import { useStoreDay, useStoreState } from '../state/store.jsx';
+import {
+  Search, X, SlidersHorizontal, Download, Receipt, Upload, CheckSquare, Check, Trash2, Tag, FolderInput, Radar, Repeat, Copy, Plus
+} from 'lucide-react';
+import { useStoreActions, useStoreDay, useStoreState } from '../state/store.jsx';
 import { useNav } from '../state/nav.js';
-import { localDayKey, relativeDayLabel, dateFromDayKey, addDays, startOfWeekSunday, shiftMonth, daysInMonth } from '../lib/dates.js';
+import { useFeedback } from '../ui/feedback.jsx';
+import { localDayKey, relativeDayLabel, dateFromDayKey, addDays, startOfWeekSunday, shiftMonth, daysInMonth, formatShortDate } from '../lib/dates.js';
 import { downloadFile } from '../lib/backup.js';
-import { wasmQueryActivity, wasmExportFilteredCsv } from '../lib/wasm.js';
-import { Card, Chip, EmptyState, Sheet, Button, Field, TextInput, Segmented, IconButton, cx } from '../ui/primitives.jsx';
+import { wasmQueryActivity, wasmExportFilteredCsv, wasmDetectPatterns } from '../lib/wasm.js';
+import { Card, Chip, EmptyState, Sheet, Button, Field, TextInput, Segmented, IconButton, Badge, cx } from '../ui/primitives.jsx';
 import { TxRow, useMoney, useSortedCategories, useCategoryMap, CategoryPicker } from './shared.jsx';
 
 const PAGE = 60;
 const emptyFilters = { type: 'all', categoryId: '', account: '', tags: [], from: '', to: '', showSystem: false };
 
-const DayGroup = memo(function DayGroup({ group, index, catMap, money, onSelect }) {
+const DayGroup = memo(function DayGroup({ group, index, catMap, money, onSelect, selectMode, selected, onToggle }) {
   const virtualizeGroup = index >= 10;
   return (
     <section
@@ -41,9 +44,43 @@ const DayGroup = memo(function DayGroup({ group, index, catMap, money, onSelect 
         )}
       </div>
       <div className="glass-tile rounded-[20px] divide-y divide-[var(--glass-divider)] overflow-hidden">
-        {group.items.map((t, i) => (
-          <TxRow key={t.id} tx={t} category={catMap.get(t.categoryId) || null} money={money} onSelect={onSelect} className={i >= 12 ? 'cv-row' : undefined} />
-        ))}
+        {group.items.map((t, i) => {
+          if (!selectMode) {
+            return (
+              <TxRow key={t.id} tx={t} category={catMap.get(t.categoryId) || null} money={money} onSelect={onSelect} className={i >= 12 ? 'cv-row' : undefined} />
+            );
+          }
+          const isSystem = t.type === 'system' || (t.categoryId === 'system' && t.type !== 'transfer');
+          const checked = !isSystem && selected.has(t.id);
+          return (
+            <div key={t.id} className={cx('flex items-center', checked && 'bg-[var(--glass-hover)]', i >= 12 && 'cv-row')}>
+              <button
+                type="button"
+                disabled={isSystem}
+                onClick={() => onToggle(t.id)}
+                aria-label={`${checked ? 'Deselect' : 'Select'} ${t.description || 'entry'}`}
+                aria-pressed={checked}
+                className="pl-3.5 pr-0.5 py-2.5 self-stretch inline-flex items-center justify-center shrink-0 disabled:opacity-30"
+              >
+                <span className={cx(
+                  'w-5 h-5 rounded-full inline-flex items-center justify-center transition',
+                  checked ? 'glass-btn-primary' : 'glass-well border border-[var(--glass-card-border)]'
+                )}>
+                  {checked && <Check size={12} strokeWidth={2.75} />}
+                </span>
+              </button>
+              <div className="flex-1 min-w-0">
+                <TxRow
+                  tx={t}
+                  category={catMap.get(t.categoryId) || null}
+                  money={money}
+                  onSelect={isSystem ? undefined : () => onToggle(t.id)}
+                  className="pl-2"
+                />
+              </div>
+            </div>
+          );
+        })}
       </div>
     </section>
   );
@@ -51,9 +88,11 @@ const DayGroup = memo(function DayGroup({ group, index, catMap, money, onSelect 
 
 export default function Activity() {
   const state = useStoreState();
+  const actions = useStoreActions();
   const dayKey = useStoreDay();
   const dayDate = useMemo(() => dateFromDayKey(dayKey), [dayKey]);
   const nav = useNav();
+  const { notify } = useFeedback();
   const money = useMoney();
   const categories = useSortedCategories();
   const catMap = useCategoryMap();
@@ -70,6 +109,10 @@ export default function Activity() {
     return emptyFilters;
   });
   const [filterOpen, setFilterOpen] = useState(false);
+  const [scannerOpen, setScannerOpen] = useState(false);
+  const [selectMode, setSelectMode] = useState(false);
+  const [selected, setSelected] = useState(() => new Set());
+  const [bulkSheet, setBulkSheet] = useState(null); // 'budget' | 'tag' | null
   const [limit, setLimit] = useState(PAGE);
   const searchRef = useRef(null);
 
@@ -110,6 +153,86 @@ export default function Activity() {
   );
   const { totalCount, totalAll, spent, income, groups, accounts } = result;
 
+  // Sub-millisecond Rust/WASM duplicate & recurring pattern scan.
+  const patterns = useMemo(
+    () => wasmDetectPatterns(state, dayDate),
+    [state.categories, state.transactions, state.bills, state.subscriptions, state.cycleStartDate, dayDate]
+  );
+  const patternCount = (patterns.duplicates?.length || 0) + (patterns.recurring?.length || 0);
+
+  const visibleSelectableIds = useMemo(() => {
+    const ids = [];
+    for (let i = 0; i < groups.length; i += 1) {
+      const items = groups[i].items;
+      for (let j = 0; j < items.length; j += 1) {
+        const t = items[j];
+        if (t.type !== 'system' && !(t.categoryId === 'system' && t.type !== 'transfer')) ids.push(t.id);
+      }
+    }
+    return ids;
+  }, [groups]);
+
+  const toggleSelectMode = useCallback(() => {
+    setSelectMode((v) => {
+      if (v) setSelected(new Set());
+      return !v;
+    });
+  }, []);
+
+  const toggleItem = useCallback((id) => {
+    setSelected((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id); else next.add(id);
+      return next;
+    });
+  }, []);
+
+  const toggleAllVisible = useCallback(() => {
+    setSelected((prev) => {
+      if (prev.size >= visibleSelectableIds.length && visibleSelectableIds.length > 0) return new Set();
+      return new Set(visibleSelectableIds);
+    });
+  }, [visibleSelectableIds]);
+
+  const bulkDelete = useCallback(() => {
+    const ids = [...selected];
+    if (!ids.length) return;
+    const removed = actions.removeTransactions(ids);
+    setSelected(new Set());
+    setSelectMode(false);
+    notify(`Deleted ${removed.length} ${removed.length === 1 ? 'entry' : 'entries'}`, {
+      actionLabel: 'Undo',
+      onAction: () => actions.restoreTransactions(removed)
+    });
+  }, [selected, actions, notify]);
+
+  const bulkSetBudget = useCallback((categoryId) => {
+    const ids = [...selected];
+    const cat = catMap.get(categoryId);
+    if (!ids.length || !cat) return;
+    const prev = actions.bulkUpdateTransactions(ids, { categoryId });
+    setBulkSheet(null);
+    setSelected(new Set());
+    setSelectMode(false);
+    notify(`Moved ${prev.length} ${prev.length === 1 ? 'entry' : 'entries'} to ${cat.name}`, {
+      actionLabel: 'Undo',
+      onAction: () => actions.restoreEditedTransactions(prev)
+    });
+  }, [selected, catMap, actions, notify]);
+
+  const bulkAddTag = useCallback((tag) => {
+    const ids = [...selected];
+    if (!ids.length || !tag) return;
+    const prev = actions.bulkUpdateTransactions(ids, { addTag: tag });
+    setBulkSheet(null);
+    setSelected(new Set());
+    setSelectMode(false);
+    notify(`Tagged ${prev.length} ${prev.length === 1 ? 'entry' : 'entries'} with #${tag}`, {
+      actionLabel: 'Undo',
+      onAction: () => actions.restoreEditedTransactions(prev)
+    });
+  }, [selected, actions, notify]);
+
   const activeCount = (filters.type !== 'all') + !!filters.categoryId + !!filters.account + filters.tags.length + !!filters.from + !!filters.to + filters.showSystem;
   const hasQueryOrFilters = activeCount > 0 || !!query.trim();
   const activeCategory = filters.categoryId ? catMap.get(filters.categoryId) : null;
@@ -122,7 +245,7 @@ export default function Activity() {
   const closeFilter = useCallback(() => setFilterOpen(false), []);
 
   return (
-    <div className="space-y-3 pt-0.5">
+    <div className={cx('space-y-3 pt-0.5', selectMode && selected.size > 0 && 'pb-20')}>
       {/* Ultra-Clean Minimal Command Deck */}
       <div className="glass-card rounded-[20px] p-2.5 sm:p-3">
         <div className="flex items-center gap-1.5 sm:gap-2">
@@ -142,12 +265,23 @@ export default function Activity() {
               <button type="button" aria-label="Clear search" onClick={() => setQuery('')} className="press absolute right-1 top-1/2 -translate-y-1/2 w-7 h-7 rounded-full inline-flex items-center justify-center glass-btn-ghost"><X size={15} /></button>
             )}
           </div>
-          <IconButton label="Filters" size={36} variant={activeCount > 0 ? 'soft' : 'secondary'} onClick={() => setFilterOpen(true)} className="relative">
-            <SlidersHorizontal size={15.5} />
-            {activeCount > 0 && <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-brand-grad text-[10.5px] font-bold tabular leading-none inline-flex items-center justify-center">{activeCount}</span>}
+          <IconButton label={selectMode ? 'Done selecting' : 'Select entries'} size={34} variant={selectMode ? 'soft' : 'secondary'} onClick={toggleSelectMode}>
+            <CheckSquare size={15} />
           </IconButton>
-          <IconButton label="Import statements" size={36} variant="secondary" onClick={() => nav.go('import')} onPointerEnter={() => nav.prefetch?.('import')}><Upload size={15.5} /></IconButton>
-          <span className="hidden sm:inline-flex"><IconButton label="Export as CSV" size={36} variant="secondary" onClick={exportCsv}><Download size={15.5} /></IconButton></span>
+          <IconButton label="Scan recurring and duplicates" size={34} variant={patternCount > 0 ? 'soft' : 'secondary'} onClick={() => setScannerOpen(true)} className="relative">
+            <Radar size={15} />
+            {patternCount > 0 && (
+              <span className="absolute -top-1 -right-1 min-w-[16px] h-[16px] px-1 rounded-full bg-brand-grad text-[9.5px] font-bold tabular leading-none inline-flex items-center justify-center">
+                {patternCount}
+              </span>
+            )}
+          </IconButton>
+          <IconButton label="Filters" size={34} variant={activeCount > 0 ? 'soft' : 'secondary'} onClick={() => setFilterOpen(true)} className="relative">
+            <SlidersHorizontal size={15} />
+            {activeCount > 0 && <span className="absolute -top-1 -right-1 min-w-[17px] h-[17px] px-1 rounded-full bg-brand-grad text-[10px] font-bold tabular leading-none inline-flex items-center justify-center">{activeCount}</span>}
+          </IconButton>
+          <IconButton label="Import statements" size={34} variant="secondary" onClick={() => nav.go('import')} onPointerEnter={() => nav.prefetch?.('import')}><Upload size={15} /></IconButton>
+          <span className="hidden sm:inline-flex"><IconButton label="Export as CSV" size={34} variant="secondary" onClick={exportCsv}><Download size={15} /></IconButton></span>
         </div>
 
         <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar -mx-2.5 px-2.5 sm:-mx-3 sm:px-3 mt-2 py-0.5">
@@ -189,6 +323,24 @@ export default function Activity() {
         </div>
       </div>
 
+      {selectMode && (
+        <div className="glass-tile rounded-[16px] px-3 py-2 flex items-center justify-between gap-2 anim-fade">
+          <span className="text-[12.5px] font-semibold text-ink tabular">
+            {selected.size > 0 ? `${selected.size} selected` : 'Tap entries to select'}
+          </span>
+          <div className="flex items-center gap-1.5">
+            {visibleSelectableIds.length > 0 && (
+              <button type="button" onClick={toggleAllVisible} className="press h-7 px-2.5 rounded-full glass-btn-secondary text-[12px] font-semibold transition">
+                {selected.size >= visibleSelectableIds.length ? 'Clear' : 'Select all'}
+              </button>
+            )}
+            <button type="button" onClick={toggleSelectMode} className="press h-7 px-2.5 rounded-full glass-btn-ghost text-[12px] font-semibold transition">
+              Done
+            </button>
+          </div>
+        </div>
+      )}
+
       <div className="space-y-3.5">
         {groups.length === 0 ? (
           <Card as="div">
@@ -202,7 +354,17 @@ export default function Activity() {
             />
           </Card>
         ) : groups.map((g, i) => (
-          <DayGroup key={g.key} group={g} index={i} catMap={catMap} money={money} onSelect={nav.openTransaction} />
+          <DayGroup
+            key={g.key}
+            group={g}
+            index={i}
+            catMap={catMap}
+            money={money}
+            onSelect={nav.openTransaction}
+            selectMode={selectMode}
+            selected={selected}
+            onToggle={toggleItem}
+          />
         ))}
       </div>
 
@@ -210,14 +372,168 @@ export default function Activity() {
         <Button variant="secondary" className="w-full" onClick={() => setLimit((l) => l + PAGE)}>Show more ({totalCount - limit} left)</Button>
       )}
 
+      {selectMode && selected.size > 0 && (
+        <div
+          className="fixed bottom-[82px] lg:bottom-5 left-3.5 right-3.5 lg:left-[288px] z-40 pointer-events-none no-print anim-fade"
+          role="region"
+          aria-label="Bulk actions"
+        >
+          <div className="mx-auto max-w-[480px] pointer-events-auto glass border border-[var(--glass-card-border)] rounded-full p-1.5 flex items-center justify-between gap-1.5 shadow-lg">
+            <span className="pl-3 pr-1 text-[12.5px] font-bold text-ink tabular shrink-0">{selected.size}</span>
+            <div className="flex items-center gap-1 min-w-0">
+              <button
+                type="button"
+                onClick={() => setBulkSheet('budget')}
+                className="press h-8 px-3 rounded-full glass-btn-secondary text-[12px] font-semibold inline-flex items-center gap-1.5 transition"
+              >
+                <FolderInput size={13.5} /> Budget
+              </button>
+              <button
+                type="button"
+                onClick={() => setBulkSheet('tag')}
+                className="press h-8 px-3 rounded-full glass-btn-secondary text-[12px] font-semibold inline-flex items-center gap-1.5 transition"
+              >
+                <Tag size={13.5} /> Tag
+              </button>
+              <button
+                type="button"
+                onClick={bulkDelete}
+                className="press h-8 px-3 rounded-full glass-btn-danger-soft text-[12px] font-semibold inline-flex items-center gap-1.5 transition"
+              >
+                <Trash2 size={13.5} /> Delete
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {bulkSheet === 'budget' && (
+        <Sheet open onClose={() => setBulkSheet(null)} title={`Move ${selected.size} to budget`} size="sm">
+          <p className="text-xs text-muted mb-3">Expenses in your selection will move to the chosen budget and update balances automatically.</p>
+          <CategoryPicker categories={categories} value="" onChange={bulkSetBudget} showBalance={false} />
+        </Sheet>
+      )}
+
+      {bulkSheet === 'tag' && (
+        <Sheet open onClose={() => setBulkSheet(null)} title={`Add tag to ${selected.size} entries`} size="sm">
+          <div className="flex flex-wrap gap-2">
+            {state.tags.map((tag) => (
+              <Chip key={tag} onClick={() => bulkAddTag(tag)}>#{tag}</Chip>
+            ))}
+          </div>
+        </Sheet>
+      )}
+
+      {scannerOpen && (
+        <PatternScannerSheet
+          open={scannerOpen}
+          onClose={() => setScannerOpen(false)}
+          patterns={patterns}
+          money={money}
+          onDeleteDup={(dup) => {
+            const removed = actions.deleteTransaction(dup.idA);
+            if (!removed) return;
+            notify(`Removed duplicate ${dup.description}`, {
+              actionLabel: 'Undo',
+              onAction: () => actions.restoreTransaction(removed)
+            });
+          }}
+          onTrackRecurring={(rec) => {
+            if (rec.cadence === 'biweekly') {
+              actions.schedules.add({
+                name: rec.name,
+                type: 'expense',
+                amount: rec.amount,
+                categoryId: rec.categoryId || state.categories[0]?.id || '',
+                frequency: 'biweekly',
+                nextRun: rec.nextEstimatedDay,
+                autoPost: false,
+                active: true,
+                tags: ['bills']
+              });
+              notify(`Added ${rec.name} to Schedules`);
+            } else {
+              actions.subscriptions.add({
+                name: rec.name,
+                amount: rec.amount,
+                frequency: rec.cadence === 'weekly' ? 'weekly' : 'monthly',
+                nextDue: rec.nextEstimatedDay,
+                categoryId: rec.categoryId || '',
+                icon: 'repeat',
+                active: true
+              });
+              notify(`Now tracking ${rec.name} in Subscriptions`);
+            }
+          }}
+        />
+      )}
+
       {filterOpen && (
-        <FilterSheet open={filterOpen} onClose={closeFilter} filters={filters} setFilters={setFilters} categories={categories} tags={state.tags} accounts={accounts} dayDate={dayDate} onExport={exportCsv} />
+        <FilterSheet open={filterOpen} onClose={closeFilter} filters={filters} setFilters={setFilters} categories={categories} tags={state.tags} accounts={accounts} dayDate={dayDate} onExport={exportCsv} onImport={() => { closeFilter(); nav.go('import'); }} />
       )}
     </div>
   );
 }
 
-function FilterSheet({ open, onClose, filters, setFilters, categories, tags, accounts, dayDate, onExport }) {
+function PatternScannerSheet({ open, onClose, patterns, money, onDeleteDup, onTrackRecurring }) {
+  const dups = patterns.duplicates || [];
+  const recs = patterns.recurring || [];
+  return (
+    <Sheet open={open} onClose={onClose} title="Smart pattern scan">
+      <div className="space-y-5">
+        <div>
+          <div className="flex items-center justify-between mb-2">
+            <p className="eyebrow inline-flex items-center gap-1.5"><Copy size={12} /> Possible duplicates</p>
+            <Badge tone={dups.length ? 'warn' : 'good'}>{dups.length}</Badge>
+          </div>
+          {dups.length === 0 ? (
+            <p className="text-xs text-muted rounded-2xl glass-tile px-3.5 py-3">No duplicate charges spotted within 48 hours.</p>
+          ) : (
+            <div className="glass-tile rounded-[18px] divide-y divide-[var(--glass-divider)] overflow-hidden">
+              {dups.map((d) => (
+                <div key={`${d.idA}-${d.idB}`} className="flex items-center justify-between gap-3 px-3.5 py-2.5">
+                  <div className="min-w-0">
+                    <p className="text-[13.5px] font-semibold text-ink truncate">{d.description}</p>
+                    <p className="text-[11.5px] text-muted tabular">
+                      {money(d.amount)} · {formatShortDate(`${d.dayA}T12:00:00`)} &amp; {formatShortDate(`${d.dayB}T12:00:00`)} ({d.hoursApart < 1 ? '<1h' : `${Math.round(d.hoursApart)}h`} apart)
+                    </p>
+                  </div>
+                  <Button size="sm" variant="danger-soft" onClick={() => onDeleteDup(d)}>Remove</Button>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+
+        <div>
+          <div className="flex items-center justify-between mb-2">
+            <p className="eyebrow inline-flex items-center gap-1.5"><Repeat size={12} /> Detected recurring charges</p>
+            <Badge tone="neutral">{recs.length}</Badge>
+          </div>
+          {recs.length === 0 ? (
+            <p className="text-xs text-muted rounded-2xl glass-tile px-3.5 py-3">No untracked weekly, biweekly, or monthly recurring charges found.</p>
+          ) : (
+            <div className="glass-tile rounded-[18px] divide-y divide-[var(--glass-divider)] overflow-hidden">
+              {recs.map((r) => (
+                <div key={r.key} className="flex items-center justify-between gap-3 px-3.5 py-2.5">
+                  <div className="min-w-0">
+                    <p className="text-[13.5px] font-semibold text-ink truncate">{r.name}</p>
+                    <p className="text-[11.5px] text-muted tabular">
+                      {money(r.amount)} / {r.cadence} · {r.occurrences}× seen (~{money(Math.round(r.estimatedMonthly))}/mo)
+                    </p>
+                  </div>
+                  <Button size="sm" variant="soft" onClick={() => onTrackRecurring(r)}><Plus size={13.5} /> Track</Button>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      </div>
+    </Sheet>
+  );
+}
+
+function FilterSheet({ open, onClose, filters, setFilters, categories, tags, accounts, dayDate, onExport, onImport }) {
   const set = (patch) => setFilters((f) => ({ ...f, ...patch }));
   const datePresets = useMemo(() => {
     const todayKey = localDayKey(dayDate);
@@ -295,7 +611,10 @@ function FilterSheet({ open, onClose, filters, setFilters, categories, tags, acc
           </div>
         )}
         <Chip active={filters.showSystem} onClick={() => set({ showSystem: !filters.showSystem })}>Show cycle renewals</Chip>
-        <Button variant="secondary" className="w-full sm:hidden" onClick={onExport}><Download size={16} /> Export these as CSV</Button>
+        <div className="grid grid-cols-2 gap-2 sm:hidden">
+          <Button variant="secondary" onClick={onImport}><Upload size={15} /> Import</Button>
+          <Button variant="secondary" onClick={onExport}><Download size={15} /> Export CSV</Button>
+        </div>
       </div>
     </Sheet>
   );

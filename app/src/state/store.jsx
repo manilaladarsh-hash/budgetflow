@@ -6,15 +6,15 @@ import {
 import { renewCycles, cycleEndFor } from '../lib/cycle.js';
 import {
   addTransactions, removeTransaction, replaceTransaction, restoreTransaction, applyTransactionImpact,
-  newId, buildTransaction
+  newId, buildTransaction, INCOME_CATEGORY
 } from '../lib/transactions.js';
 import { dailyBudget, updateStreak, advanceDue } from '../lib/analytics.js';
-import { localDayKey } from '../lib/dates.js';
+import { localDayKey, isoForDay } from '../lib/dates.js';
 import { periodStartFor } from '../lib/cycle.js';
 import { merchantKey, learnRule } from '../lib/merchants.js';
 import { applyPack } from '../lib/importpack.js';
 import { roundMoney } from '../lib/money.js';
-import { wasmHomeDashboard } from '../lib/wasm.js';
+import { wasmHomeDashboard, wasmAdvanceSchedule } from '../lib/wasm.js';
 
 const StoreContext = createContext(null);
 const StateContext = createContext(null);
@@ -272,6 +272,63 @@ export function StoreProvider({ children, onEvent }) {
     unlocked.forEach((a) => emit('achievement', a));
   }, [ready, dayKey, state.transactions, update]);
 
+  // ---- Auto-post due recurring schedules (paycheques & scheduled expenses) ----
+  useEffect(() => {
+    if (!ready) return;
+    const curState = stateRef.current;
+    const list = curState.schedules || [];
+    if (!list.length) return;
+    const dueNames = [];
+    for (let i = 0; i < list.length; i += 1) {
+      const sc = list[i];
+      if (sc.active !== false && sc.autoPost !== false && sc.nextRun && sc.nextRun <= dayKey && sc.amount > 0) {
+        const isIncome = sc.type === 'income';
+        const hasCat = isIncome || curState.categories.some((c) => c.id === sc.categoryId);
+        if (hasCat) dueNames.push(sc.name || (isIncome ? 'Scheduled income' : 'Scheduled expense'));
+      }
+    }
+    if (!dueNames.length) return;
+
+    update((cur) => {
+      const curSchedules = cur.schedules || [];
+      const created = [];
+      let changed = false;
+      const nextSchedules = curSchedules.map((sc) => {
+        if (sc.active === false || sc.autoPost === false || !sc.nextRun || sc.nextRun > dayKey || !(sc.amount > 0)) return sc;
+        let runKey = sc.nextRun;
+        let lastPosted = sc.lastRun || null;
+        let steps = 0;
+        while (runKey && runKey <= dayKey && steps < 12) {
+          const isIncome = sc.type === 'income';
+          const cat = isIncome ? INCOME_CATEGORY : cur.categories.find((c) => c.id === sc.categoryId);
+          if (cat) {
+            created.push(buildTransaction({
+              type: isIncome ? 'income' : 'expense',
+              amount: roundMoney(sc.amount),
+              description: sc.name || (isIncome ? 'Scheduled income' : 'Scheduled expense'),
+              category: cat,
+              date: isoForDay(runKey),
+              tags: sc.tags || [],
+              extra: { scheduleId: sc.id }
+            }));
+          }
+          lastPosted = runKey;
+          const next = wasmAdvanceSchedule(runKey, sc.frequency || 'monthly');
+          if (!next || next === runKey) break;
+          runKey = next;
+          steps += 1;
+        }
+        if (steps === 0) return sc;
+        changed = true;
+        return { ...sc, nextRun: runKey, lastRun: lastPosted };
+      });
+      if (!changed) return cur;
+      const withTxs = created.length ? addTransactions(cur, created) : cur;
+      return { ...withTxs, schedules: nextSchedules };
+    });
+    emit('schedule', { count: dueNames.length, names: dueNames });
+  }, [ready, dayKey, state.schedules, update]);
+
   // ---- Actions ----
   const actions = useMemo(() => {
     const goals = listOps(update, 'goals');
@@ -279,6 +336,8 @@ export function StoreProvider({ children, onEvent }) {
     const bills = listOps(update, 'bills');
     const netWorth = listOps(update, 'netWorth');
     const wishlist = listOps(update, 'wishlist');
+    const templates = listOps(update, 'templates');
+    const schedules = listOps(update, 'schedules');
 
     const logExpense = (s, { amount, description, categoryId, tags = [] }) => {
       const category = s.categories.find((c) => c.id === categoryId);
@@ -306,6 +365,49 @@ export function StoreProvider({ children, onEvent }) {
         return tx;
       },
       restoreTransaction: (tx) => update((s) => restoreTransaction(s, tx)),
+      restoreTransactions: (txList) => update((s) => {
+        if (!Array.isArray(txList) || !txList.length) return s;
+        return txList.reduce((acc, tx) => restoreTransaction(acc, tx), s);
+      }),
+      restoreEditedTransactions: (prevList) => update((s) => {
+        if (!Array.isArray(prevList) || !prevList.length) return s;
+        return prevList.reduce((acc, prevTx) => replaceTransaction(acc, prevTx), s);
+      }),
+      bulkUpdateTransactions: (ids, { categoryId, addTag, removeTag } = {}) => {
+        const set = new Set(ids);
+        if (!set.size) return [];
+        const cur = stateRef.current;
+        const prevList = cur.transactions.filter((t) => set.has(t.id) && t.type !== 'system');
+        if (!prevList.length) return [];
+        update((s) => {
+          const cat = categoryId ? s.categories.find((c) => c.id === categoryId) : null;
+          let nextState = s;
+          for (let i = 0; i < prevList.length; i += 1) {
+            const orig = nextState.transactions.find((t) => t.id === prevList[i].id);
+            if (!orig || orig.type === 'system') continue;
+            const patch = { ...orig, updatedAt: new Date().toISOString() };
+            if (cat && (orig.type || 'expense') === 'expense' && orig.categoryId !== cat.id) {
+              patch.categoryId = cat.id;
+              patch.categoryName = cat.name;
+              if (patch.source === 'import') {
+                const inPeriod = new Date(patch.date) >= periodStartFor(cat, nextState.cycleStartDate);
+                if (inPeriod) delete patch.affectsBalance; else patch.affectsBalance = false;
+              }
+            }
+            if (addTag) {
+              const curTags = Array.isArray(patch.tags) ? patch.tags : [];
+              if (!curTags.includes(addTag)) patch.tags = [...curTags, addTag];
+            }
+            if (removeTag) {
+              const curTags = Array.isArray(patch.tags) ? patch.tags : [];
+              patch.tags = curTags.filter((x) => x !== removeTag);
+            }
+            nextState = replaceTransaction(nextState, patch);
+          }
+          return nextState;
+        });
+        return prevList;
+      },
       editTransaction: (tx) => update((s) => {
         const prev = s.transactions.find((t) => t.id === tx.id);
         let next = { ...tx, updatedAt: new Date().toISOString() };
@@ -438,6 +540,53 @@ export function StoreProvider({ children, onEvent }) {
       wishlist: {
         ...wishlist,
         togglePurchased: (id) => update((s) => ({ ...s, wishlist: s.wishlist.map((w) => (w.id === id ? { ...w, purchased: !w.purchased } : w)) }))
+      },
+      templates: {
+        ...templates,
+        run: (id) => {
+          const cur = stateRef.current;
+          const tpl = (cur.templates || []).find((x) => x.id === id);
+          if (!tpl || !(tpl.amount > 0)) return null;
+          const isIncome = tpl.type === 'income';
+          const cat = isIncome ? INCOME_CATEGORY : cur.categories.find((c) => c.id === tpl.categoryId);
+          if (!cat) return null;
+          const tx = buildTransaction({
+            type: isIncome ? 'income' : 'expense',
+            amount: roundMoney(tpl.amount),
+            description: tpl.description || tpl.name || (isIncome ? 'Income' : cat.name),
+            category: cat,
+            tags: tpl.tags || []
+          });
+          update((s) => addTransactions(s, [tx]));
+          return tx;
+        }
+      },
+      schedules: {
+        ...schedules,
+        toggle: (id) => update((s) => ({ ...s, schedules: (s.schedules || []).map((x) => (x.id === id ? { ...x, active: x.active === false } : x)) })),
+        runNow: (id) => {
+          const cur = stateRef.current;
+          const sc = (cur.schedules || []).find((x) => x.id === id);
+          if (!sc || !(sc.amount > 0)) return null;
+          const isIncome = sc.type === 'income';
+          const cat = isIncome ? INCOME_CATEGORY : cur.categories.find((c) => c.id === sc.categoryId);
+          if (!cat) return null;
+          const todayKey = localDayKey();
+          const tx = buildTransaction({
+            type: isIncome ? 'income' : 'expense',
+            amount: roundMoney(sc.amount),
+            description: sc.name || (isIncome ? 'Income' : cat.name),
+            category: cat,
+            tags: sc.tags || [],
+            extra: { scheduleId: sc.id }
+          });
+          const nextRun = wasmAdvanceSchedule(sc.nextRun && sc.nextRun >= todayKey ? sc.nextRun : todayKey, sc.frequency || 'monthly');
+          update((s) => ({
+            ...addTransactions(s, [tx]),
+            schedules: (s.schedules || []).map((x) => (x.id === id ? { ...x, nextRun, lastRun: todayKey } : x))
+          }));
+          return tx;
+        }
       },
 
       restoreBackup: (restored) => update(() => restored),

@@ -71,6 +71,9 @@ function StoreBridge() {
   const onEvent = useCallback((type, payload) => {
     if (type === 'cycle') notify(payload.renewed > 1 ? `Caught up ${payload.renewed} cycles — now on cycle ${payload.weeks}` : `New cycle ${payload.weeks} started`, { tone: 'info' });
     if (type === 'achievement') notify(payload === '30day' ? 'Achievement: 30-day under-budget streak' : 'Achievement: 7-day under-budget streak');
+    if (type === 'schedule') {
+      notify(payload.count === 1 ? `Auto-logged ${payload.names[0]}` : `Auto-logged ${payload.count} scheduled entries`, { tone: 'info' });
+    }
   }, [notify]);
   return (
     <StoreProvider onEvent={onEvent}>

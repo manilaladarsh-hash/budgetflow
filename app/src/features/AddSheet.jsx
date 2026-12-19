@@ -1,5 +1,5 @@
 import { Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react';
-import { Sparkles, Mic, Camera, Plus, X, Repeat, ArrowUpDown, Upload, Wand2, History, ChevronDown, ChevronRight, SlidersHorizontal } from 'lucide-react';
+import { Sparkles, Mic, Camera, Plus, X, Repeat, ArrowUpDown, Upload, Wand2, History, ChevronDown, ChevronRight, SlidersHorizontal, Zap } from 'lucide-react';
 import { useNav } from '../state/nav.js';
 import { suggestCategory, historyIndex } from '../lib/merchants.js';
 import { useStoreActions, useStoreDay, useStoreState } from '../state/store.jsx';
@@ -524,6 +524,41 @@ export default function AddSheet({ state: open, onClose }) {
                 </div>
               </div>
 
+              {(state.templates || []).length > 0 && (
+                <div>
+                  <p className="text-[12.5px] font-semibold text-muted mb-2 flex items-center gap-1.5"><Zap size={14} className="text-subtle" /> 1-tap favorites</p>
+                  <div className="flex gap-2 overflow-x-auto no-scrollbar -mx-5 px-5 py-0.5">
+                    {(state.templates || []).map((tpl) => {
+                      const c = tpl.type === 'income' ? null : catMap.get(tpl.categoryId);
+                      const tint = tpl.type === 'income' ? 'var(--accent)' : tintFor(c);
+                      return (
+                        <button
+                          key={tpl.id}
+                          type="button"
+                          onClick={() => {
+                            const tx = actions.templates.run(tpl.id);
+                            if (!tx) return;
+                            onClose();
+                            notify(
+                              tpl.type === 'income' ? `${money(tx.amount)} income recorded` : `${money(tx.amount)} spent on ${tx.categoryName}`,
+                              { actionLabel: 'Undo', onAction: () => actions.deleteTransaction(tx.id) }
+                            );
+                          }}
+                          aria-label={`Log favorite ${tpl.name || tpl.description}, ${money(tpl.amount)}`}
+                          className="press shrink-0 h-9 pl-2 pr-3 rounded-full glass-btn-secondary inline-flex items-center gap-1.5 text-[13px] font-semibold transition"
+                        >
+                          <Zap size={12.5} style={{ color: tint }} className="shrink-0" aria-hidden="true" />
+                          <span className="max-w-32 truncate text-ink">{tpl.name || tpl.description}</span>
+                          <span className={cx('num text-[12px] font-bold', tpl.type === 'income' ? 'text-accent-strong' : 'text-muted')}>
+                            {tpl.type === 'income' ? '+' : ''}{money(tpl.amount)}
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+
               {mode === 'expense' && recents.length > 0 && (
                 <div>
                   <p className="text-[12.5px] font-semibold text-muted mb-2 flex items-center gap-1.5"><History size={14} className="text-subtle" /> Repeat a recent one</p>
@@ -550,9 +585,31 @@ export default function AddSheet({ state: open, onClose }) {
               )}
 
               <div>
-                <Field label="Note">
-                  <TextInput value={form.description ?? ''} onChange={(e) => setNote(e.target.value)} placeholder={mode === 'income' ? 'e.g. Paycheque' : 'e.g. Coffee'} maxLength={80} />
-                </Field>
+                <div className="flex items-center justify-between gap-2 mb-1.5">
+                  <label htmlFor="add-entry-note" className="text-[13px] font-medium text-muted">Note</label>
+                  {amountNum > 0 && (mode === 'income' || form.categoryId) && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const cat = catMap.get(form.categoryId);
+                        const label = (form.description || '').trim() || (mode === 'income' ? 'Income' : cat?.name || 'Favorite');
+                        actions.templates.add({
+                          name: label,
+                          type: mode === 'income' ? 'income' : 'expense',
+                          amount: roundMoney(amountNum),
+                          categoryId: mode === 'income' ? 'income' : form.categoryId,
+                          description: label,
+                          tags: form.tags || []
+                        });
+                        notify(`Saved “${label}” as a 1-tap favorite`);
+                      }}
+                      className="press h-6 px-2.5 rounded-full glass-btn-soft text-[11px] font-semibold inline-flex items-center gap-1 transition"
+                    >
+                      <Zap size={11} /> Save as favorite
+                    </button>
+                  )}
+                </div>
+                <TextInput id="add-entry-note" value={form.description ?? ''} onChange={(e) => setNote(e.target.value)} placeholder={mode === 'income' ? 'e.g. Paycheque' : 'e.g. Coffee'} maxLength={80} />
                 {noteMatches.length > 0 && (
                   <div className="flex flex-wrap gap-1.5 mt-2 anim-fade" role="list" aria-label="Note suggestions">
                     {noteMatches.map((note) => (

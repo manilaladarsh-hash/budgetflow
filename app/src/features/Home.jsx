@@ -1,9 +1,10 @@
 import { Suspense, lazy, memo, useCallback, useMemo, useState } from 'react';
 import {
-  Minus, Plus, Flame, Trophy, ChevronRight, CalendarClock, Wallet, Pin, PinOff, Pencil, ArrowLeftRight, Upload, ArrowDownLeft, ArrowUpRight, Repeat, Info
+  Minus, Plus, Flame, Trophy, ChevronRight, CalendarClock, Wallet, Pin, PinOff, Pencil, ArrowLeftRight, Upload, ArrowDownLeft, ArrowUpRight, Repeat, Info, Zap
 } from 'lucide-react';
 import { useStoreActions, useStoreDay, useStoreNow, useStoreState } from '../state/store.jsx';
 import { useNav } from '../state/nav.js';
+import { useFeedback } from '../ui/feedback.jsx';
 import { wasmHomeDashboard, wasmCategoryDetail } from '../lib/wasm.js';
 import { formatShortDate, dateFromDayKey } from '../lib/dates.js';
 import { formatMoneyCompact } from '../lib/money.js';
@@ -38,9 +39,11 @@ const LinkButton = memo(function LinkButton({ onClick, onPrefetch, children }) {
 
 export default function Home() {
   const state = useStoreState();
+  const actions = useStoreActions();
   const dayKey = useStoreDay();
   const now = useStoreNow();
   const nav = useNav();
+  const { notify } = useFeedback();
   const money = useMoney();
   const categories = useSortedCategories();
   const catMap = useCategoryMap();
@@ -73,6 +76,15 @@ export default function Home() {
   const prefetchAdd = useCallback(() => nav.prefetch?.('add'), [nav]);
   const prefetchInsights = useCallback(() => nav.prefetch?.('insights'), [nav]);
 
+  const runFavorite = useCallback((tpl) => {
+    const tx = actions.templates.run(tpl.id);
+    if (!tx) return;
+    notify(
+      tpl.type === 'income' ? `${money(tx.amount)} income recorded` : `${money(tx.amount)} spent on ${tx.categoryName}`,
+      { actionLabel: 'Undo', onAction: () => actions.deleteTransaction(tx.id) }
+    );
+  }, [actions, money, notify]);
+
   const recentSection = (
     <section className={cx(hasDue && 'lg:col-span-8 order-2 lg:order-1 min-w-0')}>
       <SectionHeader title="Recent" action={<LinkButton onClick={openActivity} onPrefetch={prefetchActivity}>See all</LinkButton>} />
@@ -95,6 +107,8 @@ export default function Home() {
     </section>
   );
 
+  const templates = state.templates || [];
+
   return (
     <div className="space-y-3 sm:space-y-4 pt-0.5 stagger">
       <div className="grid grid-cols-1 md:grid-cols-12 gap-2.5 sm:gap-3.5 items-stretch">
@@ -107,6 +121,32 @@ export default function Home() {
       </div>
 
       <QuickActions nav={nav} />
+
+      {templates.length > 0 && (
+        <section className="no-print" aria-label="1-tap favorites">
+          <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar -mx-4 px-4 sm:mx-0 sm:px-0 py-0.5">
+            {templates.map((tpl) => {
+              const cat = tpl.type === 'income' ? null : catMap.get(tpl.categoryId);
+              const tint = tpl.type === 'income' ? 'var(--accent)' : tintFor(cat);
+              return (
+                <button
+                  key={tpl.id}
+                  type="button"
+                  onClick={() => runFavorite(tpl)}
+                  aria-label={`Log favorite ${tpl.name || tpl.description}, ${money(tpl.amount)}`}
+                  className="press shrink-0 h-8 pl-2 pr-2.5 rounded-full glass-btn-secondary inline-flex items-center gap-1.5 text-[12px] font-semibold text-ink transition"
+                >
+                  <Zap size={11.5} style={{ color: tint }} className="shrink-0" aria-hidden="true" />
+                  <span className="max-w-28 truncate">{tpl.name || tpl.description}</span>
+                  <span className={cx('num text-[11.5px] font-bold', tpl.type === 'income' ? 'text-accent-strong' : 'text-muted')}>
+                    {tpl.type === 'income' ? '+' : ''}{money(tpl.amount)}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        </section>
+      )}
 
       <section>
         <SectionHeader

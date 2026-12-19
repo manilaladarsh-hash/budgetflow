@@ -5,7 +5,8 @@ import { useNav } from '../state/nav.js';
 import {
   spendingEntries, merchantMatcher, accountMatcher, categoryMatcher, dayMatcher
 } from '../lib/analytics.js';
-import { wasmInsightsBundle } from '../lib/wasm.js';
+import { wasmInsightsBundle, wasmCashflowTrend } from '../lib/wasm.js';
+import { formatMoneyCompact } from '../lib/money.js';
 import { formatMonth, sameMonth, shiftMonth, daysInMonth, formatShortDate, dateFromDayKey } from '../lib/dates.js';
 import { Card, SectionHeader, Segmented, EmptyState, IconButton, Sheet, Ring, DonutRing, cx } from '../ui/primitives.jsx';
 import { tintFor, CatIcon } from '../ui/icons.jsx';
@@ -36,6 +37,10 @@ export default function Insights() {
   const bundle = useMemo(
     () => wasmInsightsBundle(state, month, todayDate, range),
     [state.categories, state.transactions, state.bills, state.subscriptions, state.cycleStartDate, month, todayDate, range]
+  );
+  const trend = useMemo(
+    () => wasmCashflowTrend(state, 6, todayDate),
+    [state.categories, state.transactions, state.bills, state.subscriptions, state.netWorth, state.cycleStartDate, todayDate]
   );
   const {
     spending,
@@ -395,6 +400,9 @@ export default function Insights() {
           </Card>
         </section>
       </div>
+
+      {/* 6-Month Cashflow & Net Worth Trend (+ 3-Month Projection) */}
+      <TrendSection trend={trend} money={money} hasNetWorth={state.netWorth.length > 0} />
 
       {/* Row 2 Bento: Calendar + History | Highlights + Month Comparison (div wrapper keeps Calendar inside its own isolated <section>) */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
@@ -784,5 +792,168 @@ const Heatmap = memo(function Heatmap({ heat, money, todayKey, onSelectDay }) {
         </div>
       </div>
     </div>
+  );
+});
+
+const TrendSection = memo(function TrendSection({ trend, money, hasNetWorth }) {
+  const [tab, setTab] = useState('cashflow');
+  const [pickedIdx, setPickedIdx] = useState(null);
+  const months = trend?.months || [];
+  const projected = trend?.projected || [];
+  const hasAnyFlow = months.some((m) => m.incoming > 0 || m.spent > 0);
+  if (!hasAnyFlow && !hasNetWorth) return null;
+
+  const maxFlow = Math.max(1, ...months.map((m) => Math.max(m.incoming, m.spent)));
+  const picked = pickedIdx !== null ? months[pickedIdx] || null : months[months.length - 1] || null;
+
+  // Net worth combined points (6 historical + 3 projected).
+  const allNw = [...months.map((m) => m.netWorth), ...projected.map((p) => p.netWorth)];
+  const minNw = Math.min(...allNw, 0);
+  const maxNw = Math.max(...allNw, 1);
+  const spanNw = Math.max(1, maxNw - minNw);
+  const totalPts = Math.max(1, months.length + projected.length - 1);
+  const nwCoord = (idx, val) => ({
+    x: 10 + (idx / totalPts) * 280,
+    y: 88 - ((val - minNw) / spanNw) * 76
+  });
+  const histCoords = months.map((m, i) => nwCoord(i, m.netWorth));
+  const projCoords = [
+    histCoords[histCoords.length - 1],
+    ...projected.map((p, j) => nwCoord(months.length + j, p.netWorth))
+  ].filter(Boolean);
+  const toLine = (pts) => pts.map((p, i) => `${i === 0 ? 'M' : 'L'}${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' ');
+
+  return (
+    <section className="contain-card" aria-label="6-month trend">
+      <SectionHeader
+        title="6-month trend"
+        action={(
+          <Segmented
+            size="sm"
+            ariaLabel="Trend view"
+            value={tab}
+            onChange={(v) => { setTab(v); setPickedIdx(null); }}
+            className="w-[186px]"
+            options={[{ value: 'cashflow', label: 'Cashflow' }, { value: 'networth', label: 'Net worth' }]}
+          />
+        )}
+      />
+      <Card as="div" className="p-4">
+        {tab === 'cashflow' ? (
+          <div>
+            <div className="flex items-center justify-between gap-2 text-xs mb-3 flex-wrap">
+              {picked ? (
+                <div className="flex items-center gap-2.5 tabular flex-wrap">
+                  <span className="font-semibold text-ink">{picked.label} {picked.year}</span>
+                  <span className="text-accent-strong font-semibold">+{money(Math.round(picked.incoming))}</span>
+                  <span className="text-muted">−{money(Math.round(picked.spent))}</span>
+                  <span className={cx('font-bold', picked.net >= 0 ? 'text-accent-strong' : 'text-danger')}>
+                    ({picked.net >= 0 ? '+' : '−'}{money(Math.abs(Math.round(picked.net)))})
+                  </span>
+                </div>
+              ) : <span className="text-muted">Monthly cashflow</span>}
+              <span className="text-[11.5px] text-subtle tabular">
+                Avg net <b className={cx('font-semibold', trend.avgMonthlyNet >= 0 ? 'text-accent-strong' : 'text-danger')}>
+                  {trend.avgMonthlyNet >= 0 ? '+' : '−'}{formatMoneyCompact(Math.abs(trend.avgMonthlyNet), money.symbol)}/mo
+                </b>
+              </span>
+            </div>
+
+            <div className="grid grid-cols-6 gap-2 sm:gap-3 items-end h-[126px] pt-2">
+              {months.map((m, i) => {
+                const inH = m.incoming > 0 ? Math.max(6, Math.round((m.incoming / maxFlow) * 92)) : 3;
+                const outH = m.spent > 0 ? Math.max(6, Math.round((m.spent / maxFlow) * 92)) : 3;
+                const active = (pickedIdx ?? months.length - 1) === i;
+                return (
+                  <button
+                    key={`${m.year}-${m.month}`}
+                    type="button"
+                    onClick={() => setPickedIdx(i)}
+                    aria-pressed={active}
+                    aria-label={`${m.label} ${m.year}: ${money(m.incoming)} in, ${money(m.spent)} out`}
+                    className={cx(
+                      'press flex flex-col items-center justify-end h-full rounded-xl px-1 py-1 transition',
+                      active ? 'bg-[var(--glass-hover)]' : 'hover:bg-[var(--glass-hover)]/60'
+                    )}
+                  >
+                    <div className="flex items-end justify-center gap-1 w-full flex-1 pb-1.5">
+                      <span
+                        className="w-2.5 sm:w-3.5 rounded-t-full transition-all"
+                        style={{
+                          height: inH,
+                          background: m.incoming > 0 ? 'var(--accent)' : 'var(--glass-track)',
+                          opacity: active ? 1 : 0.78
+                        }}
+                      />
+                      <span
+                        className="w-2.5 sm:w-3.5 rounded-t-full transition-all"
+                        style={{
+                          height: outH,
+                          background: m.spent > 0 ? 'var(--danger)' : 'var(--glass-track)',
+                          opacity: active ? 0.92 : 0.65
+                        }}
+                      />
+                    </div>
+                    <span className={cx('text-[10.5px] font-semibold leading-none', active ? 'text-ink' : 'text-subtle')}>{m.label}</span>
+                  </button>
+                );
+              })}
+            </div>
+
+            <div className="flex items-center justify-between text-[11px] text-subtle mt-2.5 pt-2 border-t border-[var(--glass-divider)]">
+              <span className="inline-flex items-center gap-3">
+                <span className="inline-flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-accent" />Money in</span>
+                <span className="inline-flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-danger" />Money out</span>
+              </span>
+              <span>Tap a month</span>
+            </div>
+          </div>
+        ) : (
+          <div>
+            <div className="flex items-center justify-between gap-2 text-xs mb-3 flex-wrap">
+              <span className="text-muted">
+                Now <b className="num font-bold text-ink">{money(Math.round(trend.currentNetWorth))}</b>
+              </span>
+              <span className="text-muted tabular">
+                3-month forecast{' '}
+                <b className={cx('num font-bold', trend.projectedNetWorth3m >= trend.currentNetWorth ? 'text-accent-strong' : 'text-danger')}>
+                  {money(Math.round(trend.projectedNetWorth3m))}
+                </b>
+              </span>
+            </div>
+
+            <div className="rounded-2xl glass-well px-3 pt-3 pb-2">
+              <svg viewBox="0 0 300 98" className="w-full h-[102px] overflow-visible" role="img" aria-label={`Net worth trend from ${money(Math.round(months[0]?.netWorth || 0))} to ${money(Math.round(trend.projectedNetWorth3m))}`}>
+                <line x1="10" y1="88" x2="290" y2="88" stroke="var(--glass-divider)" strokeWidth="1" />
+                {histCoords.length >= 2 && (
+                  <path d={toLine(histCoords)} fill="none" stroke="var(--text)" strokeWidth="2.25" strokeLinecap="round" strokeLinejoin="round" />
+                )}
+                {projCoords.length >= 2 && (
+                  <path d={toLine(projCoords)} fill="none" stroke="var(--accent)" strokeWidth="2" strokeDasharray="4 4" strokeLinecap="round" strokeLinejoin="round" />
+                )}
+                {histCoords.map((p, i) => (
+                  <circle key={`h-${i}`} cx={p.x} cy={p.y} r={i === histCoords.length - 1 ? 3.5 : 2.5} fill="var(--text)" />
+                ))}
+                {projCoords.slice(1).map((p, i) => (
+                  <circle key={`p-${i}`} cx={p.x} cy={p.y} r={2.5} fill="var(--accent)" />
+                ))}
+              </svg>
+              <div className="grid grid-cols-9 text-center text-[10px] text-subtle tabular mt-1">
+                {months.map((m) => <span key={`${m.year}-${m.month}`}>{m.label}</span>)}
+                {projected.map((p) => <span key={`p-${p.year}-${p.month}`} className="text-accent-strong font-medium">{p.label}</span>)}
+              </div>
+            </div>
+
+            <div className="flex items-center justify-between text-[11px] text-subtle mt-2.5">
+              <span className="inline-flex items-center gap-3">
+                <span className="inline-flex items-center gap-1"><span className="w-2.5 h-0.5 bg-ink inline-block rounded-full" />History (estimated)</span>
+                <span className="inline-flex items-center gap-1"><span className="w-2.5 h-0.5 bg-accent inline-block rounded-full" />3m pace forecast</span>
+              </span>
+              <span className="tabular">{trend.avgMonthlyNet >= 0 ? '+' : '−'}{formatMoneyCompact(Math.abs(trend.avgMonthlyNet), money.symbol)}/mo</span>
+            </div>
+          </div>
+        )}
+      </Card>
+    </section>
   );
 });

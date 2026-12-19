@@ -329,3 +329,38 @@ export const wasmCategoryDetail = (state, categoryId, now = new Date(), limit = 
     limit
   });
 };
+
+// Advance a recurring schedule day key (weekly / biweekly / monthly / yearly).
+export const wasmAdvanceSchedule = (dayKey, frequency) =>
+  callJsonToStr('bf_advance_schedule', { dayKey: String(dayKey ?? ''), frequency: String(frequency ?? 'monthly') });
+
+// Debt Payoff Planner (Avalanche vs Snowball simulator with rollover & payoff curve).
+export const wasmDebtPayoffPlan = (debts, extraMonthly = 0) =>
+  callJson('bf_debt_payoff_plan', { debts: debts || [], extraMonthly: Number(extraMonthly) || 0 });
+
+// 6-month Cashflow & Net Worth Trend (+ 3-month projection) from cached engine transactions.
+export const wasmCashflowTrend = (state, months = 6, now = new Date()) => {
+  syncStateToWasm(state);
+  return callJson('bf_engine_cashflow_trend', {
+    months,
+    netWorth: state.netWorth || [],
+    nowMs: toMs(now)
+  });
+};
+
+// Sub-millisecond duplicate transaction & untracked recurring charge detector.
+export const wasmDetectPatterns = (state, now = new Date()) => {
+  syncStateToWasm(state);
+  return callJson('bf_engine_detect_patterns', { nowMs: toMs(now) });
+};
+
+// Interactive Bill, Subscription & Payday Forecast Calendar for a given month.
+export const wasmForecastCalendar = (state, year, month, now = new Date()) => {
+  syncStateToWasm(state);
+  return callJson('bf_engine_forecast_calendar', {
+    year,
+    month,
+    schedules: state.schedules || [],
+    nowMs: toMs(now)
+  });
+};
