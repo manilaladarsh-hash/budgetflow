@@ -92,12 +92,9 @@ export default function TransactionSheet({ tx, onClose }) {
     return (
       <Sheet open onClose={onClose} title="Transfer" footer={<Button variant="danger-soft" className="w-full" onClick={remove}><Trash2 size={18} /> Delete transfer</Button>}>
         <div className="space-y-4">
-          <div className="glass-stage rounded-[24px] p-5 text-center" style={{ '--stage-tint': 'var(--brand)' }}>
-            <span
-              className="w-12 h-12 rounded-2xl glass-squircle inline-flex items-center justify-center"
-              style={{ backgroundColor: 'var(--info-soft)', borderColor: 'color-mix(in srgb, var(--info) 30%, var(--glass-tile-border))', color: 'var(--info)' }}
-            >
-              <ArrowLeftRight size={22} />
+          <div className="glass-stage rounded-[22px] p-5 text-center">
+            <span className="w-11 h-11 rounded-2xl glass-tile text-ink inline-flex items-center justify-center" aria-hidden="true">
+              <ArrowLeftRight size={20} />
             </span>
             <p className="num text-[34px] font-extrabold text-ink mt-3 leading-none">{money(tx.amount)}</p>
             <p className="text-xs font-medium text-muted mt-2">{formatDay(tx.date)} · {formatTime(tx.date)}</p>
@@ -128,7 +125,7 @@ export default function TransactionSheet({ tx, onClose }) {
         </div>
       )}
     >
-      <form onSubmit={save} className="space-y-5">
+      <form onSubmit={save} className="space-y-4">
         {(tx.source || tx.account) && (
           <div className="flex flex-wrap items-center gap-2 text-xs text-muted rounded-2xl glass-tile px-3.5 py-2.5">
             <span>{tx.source === 'applepay' ? 'Logged via Apple Pay' : tx.source === 'import' ? 'Imported from statement' : 'Recorded entry'}</span>
@@ -138,22 +135,21 @@ export default function TransactionSheet({ tx, onClose }) {
         )}
         <Segmented ariaLabel="Entry type" value={form.type} onChange={(type) => set({ type })} options={[{ value: 'expense', label: 'Expense' }, { value: 'income', label: 'Income' }]} />
         <div
-          className="glass-stage rounded-[24px] p-4 text-center focus-within:ring-2 focus-within:ring-brand/25 transition-shadow"
-          style={{ '--stage-tint': form.type === 'income' ? 'var(--accent)' : 'var(--danger)' }}
+          className="glass-stage rounded-[22px] px-4 py-4 text-center focus-within:ring-2 focus-within:ring-[var(--border-strong)] transition-shadow"
           onClick={(e) => {
             if (e.target.closest('button, input')) return;
             amountRef.current?.focus();
           }}
         >
-          <p className="text-[11px] font-semibold uppercase tracking-[0.09em] text-muted">
+          <p className="text-[10.5px] font-semibold uppercase tracking-[0.1em] text-subtle">
             {form.type === 'income' ? 'Income amount' : 'Expense amount'}
           </p>
-          <div className="flex items-center justify-center min-h-[60px] mt-1">
+          <div className="flex items-center justify-center min-h-[58px] mt-1">
             <div className="inline-flex items-baseline justify-center max-w-full overflow-hidden">
               <span
                 className={cx(
-                  'font-display text-[26px] sm:text-[30px] font-bold mr-1 select-none shrink-0',
-                  form.amount ? (form.type === 'income' ? 'text-accent' : 'text-ink') : 'text-subtle/75'
+                  'font-display text-[26px] sm:text-[30px] font-bold mr-1 select-none shrink-0 transition-colors',
+                  form.amount ? (form.type === 'income' ? 'text-accent' : 'text-ink') : 'text-subtle/60'
                 )}
                 aria-hidden="true"
               >
@@ -172,7 +168,7 @@ export default function TransactionSheet({ tx, onClose }) {
                   onChange={(e) => set({ amount: e.target.value })}
                   placeholder="0.00"
                   aria-label="Amount"
-                  className="col-start-1 row-start-1 w-full min-w-0 bg-transparent border-0 outline-none focus:outline-none focus-visible:outline-none num text-[38px] sm:text-[42px] font-extrabold leading-none text-ink placeholder:text-subtle/50 text-left px-0.5"
+                  className="col-start-1 row-start-1 w-full min-w-0 bg-transparent border-0 outline-none focus:outline-none focus-visible:outline-none num text-[38px] sm:text-[42px] font-extrabold leading-none text-ink placeholder:text-subtle/45 text-left px-0.5"
                 />
               </span>
             </div>
@@ -198,7 +194,7 @@ export default function TransactionSheet({ tx, onClose }) {
         <Field label="Note">
           <TextInput value={form.description} onChange={(e) => set({ description: e.target.value })} maxLength={80} />
         </Field>
-        <div className="rounded-2xl glass-tile p-3.5 space-y-4">
+        <div className="rounded-2xl glass-tile p-3.5 space-y-3.5">
           <div>
             <p className="text-[12.5px] font-semibold text-muted mb-2 flex items-center gap-1.5"><Calendar size={14} className="text-subtle" /> Date</p>
             <div className="flex gap-2 items-center">
@@ -210,7 +206,7 @@ export default function TransactionSheet({ tx, onClose }) {
                 max={today}
                 onChange={(e) => set({ day: e.target.value || form.day })}
                 aria-label="Date"
-                className={cx('flex-1 min-w-0 h-9 px-3 rounded-full glass-input text-sm text-ink transition', form.day !== today && form.day !== yesterday && 'border-accent')}
+                className={cx('flex-1 min-w-0 h-9 px-3 rounded-full glass-input text-sm text-ink transition', form.day !== today && form.day !== yesterday && 'border-line-strong')}
               />
             </div>
           </div>

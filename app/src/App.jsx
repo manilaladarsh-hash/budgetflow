@@ -1,13 +1,12 @@
 import { Suspense, lazy, memo, useCallback, useEffect, useMemo, useState } from 'react';
 import { NavContext } from './state/nav.js';
 import { House, ListOrdered, Plus, ChartPie, CalendarCheck, Settings as SettingsIcon, Cloud, CloudOff, RefreshCw, Timer, Sun, Moon, Keyboard } from 'lucide-react';
-import { StoreProvider, useStoreActions, useStoreCurrency, useStoreDay, useStoreNow, useStoreState, useStoreSync } from './state/store.jsx';
+import { StoreProvider, useStoreActions, useStoreDay, useStoreNow, useStoreState, useStoreSync } from './state/store.jsx';
 import { FeedbackProvider, useFeedback } from './ui/feedback.jsx';
-import { IconButton, Ring, Sheet, Spinner, cx } from './ui/primitives.jsx';
+import { IconButton, Sheet, Spinner, cx } from './ui/primitives.jsx';
 import { formatCountdown, dateFromDayKey } from './lib/dates.js';
 import { cycleEndFor } from './lib/cycle.js';
 import { billsWithStatus } from './lib/analytics.js';
-import { formatMoney } from './lib/money.js';
 import Home from './features/Home.jsx';
 import QuickAddLink from './features/QuickAddLink.jsx';
 
@@ -91,26 +90,13 @@ function useThemeSync(pref) {
       const dark = pref === 'dark' || (pref === 'system' && !!mq?.matches);
       setIsDark(dark);
       document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
-      document.querySelector('meta[name="theme-color"]')?.setAttribute('content', dark ? '#070a10' : '#edf1f8');
+      document.querySelector('meta[name="theme-color"]')?.setAttribute('content', dark ? '#050608' : '#f5f6f8');
     };
     apply();
     mq?.addEventListener?.('change', apply);
     return () => mq?.removeEventListener?.('change', apply);
   }, [pref]);
   return isDark;
-}
-
-function useIsDesktop() {
-  const [desktop, setDesktop] = useState(() => (typeof window !== 'undefined' ? !!window.matchMedia?.('(min-width: 1024px)').matches : false));
-  useEffect(() => {
-    const mq = window.matchMedia?.('(min-width: 1024px)');
-    if (!mq) return undefined;
-    const onChange = () => setDesktop(mq.matches);
-    onChange();
-    mq.addEventListener?.('change', onChange);
-    return () => mq.removeEventListener?.('change', onChange);
-  }, []);
-  return desktop;
 }
 
 function Shell() {
@@ -123,7 +109,6 @@ function Shell() {
   const [cycleOpen, setCycleOpen] = useState(false);
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
   const isDark = useThemeSync(state.prefs.theme);
-  const isDesktop = useIsDesktop();
 
   useEffect(() => {
     const onHash = () => setRoute(routeFromHash());
@@ -211,17 +196,6 @@ function Shell() {
     [state.bills, dayKey]
   );
 
-  // Lightweight O(N_categories) summary for desktop sidebar pulse widget.
-  const budgetPulse = useMemo(() => {
-    let left = 0;
-    let limit = 0;
-    for (let i = 0; i < state.categories.length; i += 1) {
-      left += Number(state.categories[i].balance) || 0;
-      limit += Number(state.categories[i].limit) || 0;
-    }
-    return { left, limit };
-  }, [state.categories]);
-
   const toggleTheme = useCallback(
     () => actions.setPrefs({ theme: isDark ? 'light' : 'dark' }),
     [actions, isDark]
@@ -244,18 +218,13 @@ function Shell() {
           route={route}
           go={go}
           openAdd={openAdd}
-          openCycle={openCycle}
-          cycleStartDate={state.cycleStartDate}
-          weeks={state.weeksTracked}
-          budgetPulse={budgetPulse}
-          showPulse={isDesktop}
           urgentBills={urgentBills}
           isDark={isDark}
           onToggleTheme={toggleTheme}
           onOpenShortcuts={openShortcuts}
         />
         <Header route={route} cycleStartDate={state.cycleStartDate} weeks={state.weeksTracked} go={go} openCycle={openCycle} name={state.prefs.name} />
-        <main key={route} className="anim-screen mx-auto w-full max-w-[960px] px-4 sm:px-6 pt-1 pb-32 lg:pb-16">
+        <main key={route} className="anim-screen mx-auto w-full max-w-[960px] px-4 sm:px-6 pt-0.5 pb-28 lg:pb-14">
           <Suspense fallback={<ScreenFallback />}>
             <Screen />
           </Suspense>
@@ -288,10 +257,10 @@ const greeting = (now) => {
   return h < 5 ? 'Good night' : h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening';
 };
 
-export const BrandMark = memo(function BrandMark({ size = 36 }) {
+export const BrandMark = memo(function BrandMark({ size = 34 }) {
   return (
-    <span className="bg-brand-grad inline-flex items-center justify-center shrink-0 rounded-[12px]" style={{ width: size, height: size }} aria-hidden="true">
-      <svg width={size * 0.56} height={size * 0.56} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round">
+    <span className="bg-brand-grad inline-flex items-center justify-center shrink-0 rounded-[11px]" style={{ width: size, height: size }} aria-hidden="true">
+      <svg width={size * 0.56} height={size * 0.56} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
         <path d="M4 17c3-6 6 2 9-4s4-6 7-6" />
         <circle cx="20" cy="7" r="1.2" fill="currentColor" stroke="none" />
       </svg>
@@ -302,20 +271,20 @@ export const BrandMark = memo(function BrandMark({ size = 36 }) {
 const SyncDot = memo(function SyncDot() {
   const { syncStatus } = useStoreSync();
   const map = {
-    synced: { icon: <Cloud size={17} />, label: 'Synced to cloud backup', cls: 'text-accent' },
-    connecting: { icon: <RefreshCw size={15} className="anim-spin" />, label: 'Connecting to cloud', cls: 'text-subtle' },
-    offline: { icon: <CloudOff size={17} />, label: 'Offline — saved on this device', cls: 'text-subtle' },
-    error: { icon: <CloudOff size={17} />, label: 'Cloud sync error — saved on this device', cls: 'text-warn' },
+    synced: { icon: <Cloud size={16} />, label: 'Synced to cloud backup', cls: 'text-accent' },
+    connecting: { icon: <RefreshCw size={14} className="anim-spin" />, label: 'Connecting to cloud', cls: 'text-subtle' },
+    offline: { icon: <CloudOff size={16} />, label: 'Offline — saved on this device', cls: 'text-subtle' },
+    error: { icon: <CloudOff size={16} />, label: 'Cloud sync error — saved on this device', cls: 'text-warn' },
     off: null
   };
   const s = map[syncStatus];
   if (!s) return null;
-  return <span className={cx('w-9 h-9 rounded-full inline-flex items-center justify-center', s.cls)} title={s.label} aria-label={s.label} role="img">{s.icon}</span>;
+  return <span className={cx('w-8 h-8 rounded-full inline-flex items-center justify-center', s.cls)} title={s.label} aria-label={s.label} role="img">{s.icon}</span>;
 });
 
 const GreetingLine = memo(function GreetingLine({ name }) {
   const now = useStoreNow();
-  return <p className="text-[12.5px] font-medium text-muted leading-none tracking-[-0.01em] truncate">{greeting(now)}{name ? `, ${name}` : ''}</p>;
+  return <p className="text-[11.5px] font-medium text-subtle leading-none tracking-[-0.01em] truncate">{greeting(now)}{name ? `, ${name}` : ''}</p>;
 });
 
 const CycleCountdown = memo(function CycleCountdown({ cycleStartDate, weeks, openCycle }) {
@@ -329,10 +298,10 @@ const CycleCountdown = memo(function CycleCountdown({ cycleStartDate, weeks, ope
       onPointerEnter={() => prefetchChunk('cycle')}
       onTouchStart={() => prefetchChunk('cycle')}
       onFocus={() => prefetchChunk('cycle')}
-      className="press h-9 px-3.5 rounded-full glass-pill text-[12.5px] font-semibold text-ink inline-flex items-center gap-1.5 tabular transition"
+      className="press h-8 sm:h-9 px-3 rounded-full glass-pill text-[12px] font-semibold text-ink inline-flex items-center gap-1.5 tabular transition"
       aria-label={`Cycle ${weeks}, ends in ${label}. Open cycle details`}
     >
-      <Timer size={14} className="text-brand shrink-0" aria-hidden="true" />
+      <Timer size={13.5} className="text-muted shrink-0" aria-hidden="true" />
       <span>{label}</span>
     </button>
   );
@@ -342,19 +311,19 @@ const Header = memo(function Header({ route, cycleStartDate, weeks, go, openCycl
   const title = TITLES[route];
   return (
     <header className="sticky top-0 z-40 glass no-print safe-top border-b border-[var(--glass-divider)] lg:bg-none! lg:bg-transparent! lg:[backdrop-filter:none]! lg:shadow-none! lg:border-b-0">
-      <div className="mx-auto max-w-[960px] h-[62px] lg:h-[78px] px-4 sm:px-6 flex items-center gap-2.5">
+      <div className="mx-auto max-w-[960px] h-[56px] lg:h-[68px] px-4 sm:px-6 flex items-center gap-2.5">
         {title ? (
-          <h1 className="flex-1 min-w-0 font-display text-[25px] lg:text-[29px] font-extrabold tracking-[-0.035em] text-ink truncate">{title}</h1>
+          <h1 className="flex-1 min-w-0 font-display text-[23px] lg:text-[26px] font-bold tracking-[-0.03em] text-ink truncate">{title}</h1>
         ) : (
-          <div className="flex-1 min-w-0 flex items-center gap-3">
-            <span className="lg:hidden"><BrandMark size={35} /></span>
+          <div className="flex-1 min-w-0 flex items-center gap-2.5">
+            <span className="lg:hidden"><BrandMark size={32} /></span>
             <div className="min-w-0">
               <GreetingLine name={name} />
-              <h1 className="font-display text-[20px] lg:text-[26px] font-extrabold tracking-[-0.035em] text-ink mt-0.5 leading-tight truncate">BudgetFlow</h1>
+              <h1 className="font-display text-[19px] lg:text-[25px] font-bold tracking-[-0.03em] text-ink mt-0.5 leading-tight truncate">BudgetFlow</h1>
             </div>
           </div>
         )}
-        <div className="flex items-center gap-2 shrink-0">
+        <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
           <SyncDot />
           <CycleCountdown cycleStartDate={cycleStartDate} weeks={weeks} openCycle={openCycle} />
           <IconButton
@@ -365,9 +334,9 @@ const Header = memo(function Header({ route, cycleStartDate, weeks, go, openCycl
             onTouchStart={() => prefetchChunk('settings')}
             onFocus={() => prefetchChunk('settings')}
             className="lg:hidden"
-            size={38}
+            size={36}
           >
-            <SettingsIcon size={18} />
+            <SettingsIcon size={17} />
           </IconButton>
         </div>
       </div>
@@ -386,8 +355,8 @@ const BottomNav = memo(function BottomNav({ route, go, openAdd, urgentBills }) {
   const activeIdx = NAV_TABS.findIndex((t) => t.id === route);
   return (
     <nav className="fixed bottom-0 inset-x-0 z-50 no-print lg:hidden px-3.5 pointer-events-none" aria-label="Main" style={{ paddingBottom: 'max(14px, env(safe-area-inset-bottom))' }}>
-      <div className="mx-auto max-w-[430px] flex items-center gap-2.5">
-        <div className="pointer-events-auto relative flex-1 grid grid-cols-4 h-[60px] p-1 rounded-full glass border border-[var(--glass-card-border)]">
+      <div className="mx-auto max-w-[420px] flex items-center gap-2.5">
+        <div className="pointer-events-auto relative flex-1 grid grid-cols-4 h-[56px] p-1 rounded-full glass border border-[var(--glass-card-border)]">
           {activeIdx >= 0 && (
             <span
               aria-hidden="true"
@@ -411,16 +380,13 @@ const BottomNav = memo(function BottomNav({ route, go, openAdd, urgentBills }) {
                 onFocus={() => prefetchChunk(t.id)}
                 aria-current={active ? 'page' : undefined}
                 className={cx(
-                  'press relative z-[1] rounded-full flex flex-col items-center justify-center gap-0.5 text-[10.5px] font-semibold transition-colors',
-                  active ? 'text-brand-strong' : 'text-subtle hover:text-ink'
+                  'press relative z-[1] rounded-full flex flex-col items-center justify-center gap-0.5 text-[10px] font-semibold tracking-[-0.01em] transition-colors',
+                  active ? 'text-ink' : 'text-subtle hover:text-ink'
                 )}
               >
-                <span
-                  className="relative inline-flex items-center justify-center"
-                  style={active ? { filter: 'drop-shadow(0 0 6px color-mix(in srgb, var(--brand) 38%, transparent))' } : undefined}
-                >
-                  <t.Icon size={19} strokeWidth={active ? 2.4 : 1.9} />
-                  {showDot && <span className="absolute -top-0.5 -right-1.5 w-2 h-2 rounded-full bg-warn shadow-[0_0_0_2px_var(--bg)]" aria-hidden="true" />}
+                <span className="relative inline-flex items-center justify-center">
+                  <t.Icon size={18} strokeWidth={active ? 2.3 : 1.8} />
+                  {showDot && <span className="absolute -top-0.5 -right-1.5 w-1.5 h-1.5 rounded-full bg-warn shadow-[0_0_0_2px_var(--bg)]" aria-hidden="true" />}
                 </span>
                 <span className="leading-none">{t.label}</span>
               </button>
@@ -434,77 +400,23 @@ const BottomNav = memo(function BottomNav({ route, go, openAdd, urgentBills }) {
           onTouchStart={() => prefetchChunk('add')}
           onFocus={() => prefetchChunk('add')}
           aria-label="Add transaction"
-          className="pointer-events-auto press w-[60px] h-[60px] rounded-full glass-btn-primary inline-flex items-center justify-center shrink-0"
+          className="pointer-events-auto press w-[56px] h-[56px] rounded-full glass-btn-primary inline-flex items-center justify-center shrink-0"
         >
-          <Plus size={26} strokeWidth={2.6} />
+          <Plus size={24} strokeWidth={2.4} />
         </button>
       </div>
     </nav>
   );
 });
 
-const SidebarPulse = memo(function SidebarPulse({ budgetPulse, cycleStartDate, weeks, openCycle }) {
-  const now = useStoreNow();
-  const currency = useStoreCurrency() || '$';
-  const msLeft = Math.max(0, cycleEndFor(cycleStartDate) - now);
-  const timeLabel = formatCountdown(msLeft);
-  const { left, limit } = budgetPulse;
-  const ratio = limit > 0 ? left / limit : 0;
-  const isOver = left < 0;
-  const statusColor = isOver ? 'var(--danger)' : ratio < 0.2 ? 'var(--warn)' : 'var(--accent)';
-  const balText = formatMoney(left, currency);
-  return (
-    <button
-      type="button"
-      onClick={openCycle}
-      onPointerEnter={() => prefetchChunk('cycle')}
-      onFocus={() => prefetchChunk('cycle')}
-      className="press w-full mb-3 rounded-[20px] glass-envelope p-3 text-left transition"
-      style={{ '--env-tint': statusColor }}
-      aria-label={`Cycle ${weeks}, ${balText} left in budgets, ends in ${timeLabel}. Open cycle details`}
-    >
-      <div className="flex items-center justify-between gap-2">
-        <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-muted">
-          <span
-            className="w-2 h-2 rounded-full shrink-0"
-            style={{ background: statusColor, boxShadow: `0 0 8px ${statusColor}` }}
-            aria-hidden="true"
-          />
-          Cycle {weeks}
-        </span>
-        <span className="text-[11px] font-semibold text-subtle tabular">{timeLabel}</span>
-      </div>
-      <div className="mt-2 flex items-center justify-between gap-2.5">
-        <div className="min-w-0">
-          <p className={cx('num text-[19px] font-extrabold leading-none truncate', isOver ? 'text-danger' : 'text-ink')}>{balText}</p>
-          <p className="text-[11px] text-subtle mt-1 truncate">{isOver ? 'Over across budgets' : 'Left in budgets'}</p>
-        </div>
-        <div className="shrink-0 rounded-full p-0.5 glass-ring-well">
-          <Ring
-            value={Math.max(0, left)}
-            max={limit || 1}
-            size={34}
-            stroke={3.5}
-            color={statusColor}
-            track="var(--glass-track)"
-          />
-        </div>
-      </div>
-    </button>
-  );
-});
-
 const SIDE_ITEMS = [...NAV_TABS, { id: 'settings', label: 'Settings', Icon: SettingsIcon, keyHint: '5' }];
 
-const SideRail = memo(function SideRail({ route, go, openAdd, openCycle, cycleStartDate, weeks, budgetPulse, showPulse, urgentBills, isDark, onToggleTheme, onOpenShortcuts }) {
+const SideRail = memo(function SideRail({ route, go, openAdd, urgentBills, isDark, onToggleTheme, onOpenShortcuts }) {
   return (
-    <aside className="hidden lg:flex fixed top-3 bottom-3 left-3 w-[252px] rounded-[28px] flex-col glass border border-[var(--glass-card-border)] px-3.5 py-5 no-print" aria-label="Main">
-      <div className="px-2 mb-6 flex items-center gap-3">
-        <BrandMark size={38} />
-        <div className="min-w-0">
-          <p className="font-display text-[17px] font-extrabold tracking-[-0.025em] leading-none truncate">BudgetFlow</p>
-          <p className="text-[11.5px] text-subtle mt-1 truncate">Know where it goes.</p>
-        </div>
+    <aside className="hidden lg:flex fixed top-3 bottom-3 left-3 w-[252px] rounded-[26px] flex-col glass border border-[var(--glass-card-border)] px-3.5 py-4 no-print" aria-label="Main">
+      <div className="px-2 mb-5 flex items-center gap-2.5">
+        <BrandMark size={34} />
+        <p className="font-display text-[16px] font-bold tracking-[-0.025em] leading-none text-ink truncate">BudgetFlow</p>
       </div>
       <button
         type="button"
@@ -512,11 +424,11 @@ const SideRail = memo(function SideRail({ route, go, openAdd, openCycle, cycleSt
         onPointerEnter={() => prefetchChunk('add')}
         onTouchStart={() => prefetchChunk('add')}
         onFocus={() => prefetchChunk('add')}
-        className="press h-11 mb-5 rounded-full glass-btn-primary text-[14.5px] font-semibold inline-flex items-center justify-center gap-2 transition"
+        className="press h-10 mb-4 rounded-full glass-btn-primary text-[14px] font-semibold inline-flex items-center justify-center gap-1.5 transition"
       >
-        <Plus size={18} strokeWidth={2.5} /> New entry
+        <Plus size={17} strokeWidth={2.5} /> New entry
       </button>
-      <nav className="flex flex-col gap-1 flex-1">
+      <nav className="flex flex-col gap-0.5 flex-1">
         {SIDE_ITEMS.map((t) => {
           const active = route === t.id;
           const showDot = t.id === 'plan' && urgentBills > 0;
@@ -530,49 +442,43 @@ const SideRail = memo(function SideRail({ route, go, openAdd, openCycle, cycleSt
               onFocus={() => prefetchChunk(t.id)}
               aria-current={active ? 'page' : undefined}
               className={cx(
-                'group press h-10 px-3 rounded-2xl inline-flex items-center gap-3 text-[14.5px] font-semibold transition',
-                active ? 'glass-btn-soft' : 'glass-btn-ghost'
+                'group press h-10 px-3 rounded-[14px] inline-flex items-center gap-3 text-[14px] transition',
+                active ? 'glass-btn-soft font-semibold' : 'glass-btn-ghost font-medium'
               )}
             >
-              <span
-                className="inline-flex items-center justify-center shrink-0"
-                style={active ? { filter: 'drop-shadow(0 0 8px color-mix(in srgb, var(--brand) 48%, transparent))' } : undefined}
-              >
-                <t.Icon size={19} strokeWidth={active ? 2.35 : 1.9} />
+              <span className="inline-flex items-center justify-center shrink-0">
+                <t.Icon size={18} strokeWidth={active ? 2.25 : 1.8} />
               </span>
               <span className="flex-1 text-left">{t.label}</span>
               {showDot ? (
-                <span className="w-2 h-2 rounded-full bg-warn shadow-[0_0_8px_var(--warn)]" aria-hidden="true" />
+                <span className="w-1.5 h-1.5 rounded-full bg-warn" aria-hidden="true" />
               ) : (
-                <kbd aria-hidden="true" className={cx('text-[10px] font-mono transition', active ? 'text-brand-strong/75 opacity-80' : 'text-subtle opacity-0 group-hover:opacity-100')}>{t.keyHint}</kbd>
+                <kbd aria-hidden="true" className={cx('text-[10px] font-mono transition', active ? 'text-muted opacity-75' : 'text-subtle opacity-0 group-hover:opacity-100')}>{t.keyHint}</kbd>
               )}
             </button>
           );
         })}
       </nav>
-      {showPulse && (
-        <SidebarPulse budgetPulse={budgetPulse} cycleStartDate={cycleStartDate} weeks={weeks} openCycle={openCycle} />
-      )}
-      <div className="pt-3 border-t border-[var(--glass-divider)] space-y-1">
+      <div className="pt-2.5 border-t border-[var(--glass-divider)] space-y-0.5">
         <button
           type="button"
           onClick={onToggleTheme}
           aria-label={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
-          className="press w-full h-10 px-3 rounded-2xl glass-btn-ghost inline-flex items-center justify-between text-[13.5px] font-medium transition"
+          className="press w-full h-9 px-3 rounded-[14px] glass-btn-ghost inline-flex items-center justify-between text-[13px] font-medium transition"
         >
           <span className="inline-flex items-center gap-2.5">
-            {isDark ? <Moon size={15} /> : <Sun size={15} />}
+            {isDark ? <Moon size={14.5} /> : <Sun size={14.5} />}
             Appearance
           </span>
-          <span className="px-2.5 py-0.5 rounded-full glass-chip text-[11px] font-semibold text-ink">{isDark ? 'Dark' : 'Light'}</span>
+          <span className="px-2 py-0.5 rounded-full glass-well text-[11px] font-medium text-muted">{isDark ? 'Dark' : 'Light'}</span>
         </button>
         <button
           type="button"
           onClick={onOpenShortcuts}
-          className="press w-full h-9 px-3 rounded-2xl glass-btn-ghost inline-flex items-center justify-between text-xs transition"
+          className="press w-full h-9 px-3 rounded-[14px] glass-btn-ghost inline-flex items-center justify-between text-[12.5px] font-medium transition"
         >
-          <span className="inline-flex items-center gap-2">
-            <Keyboard size={14} />
+          <span className="inline-flex items-center gap-2.5">
+            <Keyboard size={14.5} />
             Shortcuts
           </span>
           <kbd aria-hidden="true" className="px-1.5 py-0.5 rounded-lg glass-well text-muted font-mono text-[10px]">?</kbd>
@@ -595,7 +501,7 @@ const ShortcutsSheet = memo(function ShortcutsSheet({ open, onClose }) {
     <Sheet open={open} onClose={onClose} title="Keyboard shortcuts" size="sm">
       <div className="divide-y divide-[var(--glass-divider)] -mx-1">
         {SHORTCUT_LIST.map(([key, desc]) => (
-          <div key={key} className="flex items-center justify-between gap-4 px-1 py-3">
+          <div key={key} className="flex items-center justify-between gap-4 px-1 py-2.5">
             <span className="text-sm text-muted">{desc}</span>
             <kbd className="px-2.5 py-1 rounded-xl glass-tile text-xs font-mono font-semibold text-ink shrink-0">{key}</kbd>
           </div>

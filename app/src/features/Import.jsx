@@ -14,7 +14,6 @@ import { localDayKey, dateFromDayKey, formatShortDate } from '../lib/dates.js';
 import { newId } from '../lib/transactions.js';
 import { roundMoney } from '../lib/money.js';
 import { Card, Button, Sheet, TextInput, Segmented, Toggle, Badge, EmptyState, IconButton, Chip, cx } from '../ui/primitives.jsx';
-import { tintFor } from '../ui/icons.jsx';
 import { CategoryBadge, CategoryPicker, useCategoryMap, useMoney, useSortedCategories } from './shared.jsx';
 
 const loadCategoryEditor = () => import('./CategoryEditor.jsx');
@@ -172,12 +171,12 @@ export default function Import() {
 
   if (done) {
     return (
-      <div className="space-y-5 pt-2 max-w-[740px] mx-auto">
-        <section className="bg-hero hero-shine rounded-[26px] p-6 text-center contain-card">
-          <div className="w-16 h-16 rounded-full p-1 glass-ring-well inline-flex items-center justify-center">
-            <span className="w-full h-full rounded-full glass-badge-good inline-flex items-center justify-center"><Check size={28} strokeWidth={2.75} /></span>
+      <div className="space-y-4 pt-1 max-w-[740px] mx-auto">
+        <section className="bg-hero hero-shine rounded-[24px] p-5 sm:p-6 text-center contain-card">
+          <div className="w-14 h-14 rounded-full glass-badge-good inline-flex items-center justify-center">
+            <Check size={26} strokeWidth={2.75} />
           </div>
-          <h2 className="font-display text-2xl font-extrabold tracking-[-0.025em] text-hero-fg mt-3.5">Added {done.count} {done.count === 1 ? 'entry' : 'entries'}</h2>
+          <h2 className="font-display text-2xl font-extrabold tracking-[-0.025em] text-hero-fg mt-3">Added {done.count} {done.count === 1 ? 'entry' : 'entries'}</h2>
           <p className="text-sm text-hero-muted mt-1 tabular">
             {money(done.spend)} spent{done.credits ? ` · ${money(done.credits)} refunds/credits` : ''}
             {done.learned ? ` · ${done.learned} merchant${done.learned === 1 ? '' : 's'} learned` : ''}
@@ -189,10 +188,10 @@ export default function Import() {
             const c = state.categories.find((x) => x.id === id);
             return (
               <div key={id} className="flex items-center gap-3 px-4 py-3">
-                <CategoryBadge category={c} size={36} iconSize={18} />
-                <span className="flex-1 text-[15px] font-medium">{c?.name || 'Budget'}</span>
+                <CategoryBadge category={c} size={34} iconSize={17} />
+                <span className="flex-1 text-[15px] font-medium text-ink">{c?.name || 'Budget'}</span>
                 <span className="text-right tabular">
-                  {t.spent > 0 && <span className="block text-[15px] font-semibold">{money(t.spent)}</span>}
+                  {t.spent > 0 && <span className="block text-[15px] font-semibold text-ink">{money(t.spent)}</span>}
                   {t.credits > 0 && <span className="block text-xs font-medium text-accent-strong">+{money(t.credits)} refunded</span>}
                 </span>
               </div>
@@ -209,41 +208,34 @@ export default function Import() {
   }
 
   return (
-    <div className="space-y-5 pt-1 pb-28 max-w-[740px] mx-auto">
+    <div className="space-y-4 pt-0.5 pb-28 max-w-[740px] mx-auto">
       <button type="button" onClick={() => nav.go('activity')} className="press inline-flex items-center gap-1.5 text-sm font-semibold text-muted hover:text-ink h-9 px-3.5 rounded-full glass-pill transition"><ArrowLeft size={16} /> Activity</button>
 
-      {/* File picker */}
+      {/* Monochrome Hero Dropzone */}
       <section
         className={cx(
-          'bg-hero hero-shine rounded-[26px] p-5 sm:p-6 transition contain-card',
-          dragging && 'ring-4 ring-brand/30'
+          'bg-hero hero-shine rounded-[24px] p-4 sm:p-5 transition contain-card',
+          dragging && 'ring-2 ring-[var(--border-strong)]'
         )}
         onDragOver={(e) => { e.preventDefault(); setDragging(true); }}
         onDragLeave={() => setDragging(false)}
         onDrop={(e) => { e.preventDefault(); setDragging(false); addFiles(e.dataTransfer.files); }}
       >
-        <div className="flex items-center gap-4">
-          <div className="w-14 h-14 rounded-[20px] p-1 glass-ring-well shrink-0 flex items-center justify-center">
-            <span className="w-full h-full rounded-[16px] bg-brand-grad flex items-center justify-center"><Upload size={22} /></span>
+        <div className="flex items-center gap-3.5">
+          <div className="w-12 h-12 rounded-[16px] bg-brand-grad shrink-0 flex items-center justify-center" aria-hidden="true">
+            <Upload size={20} strokeWidth={2} />
           </div>
           <div className="flex-1 min-w-0">
-            <p className="font-display text-[17px] sm:text-[18px] font-extrabold tracking-[-0.02em] text-hero-fg">{files.length ? 'Add more statements' : 'Import bank & card statements'}</p>
-            <p className="text-[13.5px] text-hero-muted mt-0.5 leading-snug">CSV, OFX, QFX or QBO from any bank. You can pick several files at once.</p>
+            <p className="font-display text-[17px] sm:text-[18px] font-bold tracking-[-0.02em] text-hero-fg">{files.length ? 'Add more statements' : 'Import bank & card statements'}</p>
+            <p className="text-[13px] text-hero-muted mt-0.5 leading-snug">CSV, OFX, QFX or QBO from any bank. Pick several files at once.</p>
           </div>
         </div>
-        <div className={cx('mt-4 rounded-[20px] p-3.5 glass-stage transition', dragging && 'ring-2 ring-brand/40')} style={{ '--stage-tint': 'var(--brand)' }}>
-          <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
-            <div className="flex flex-wrap gap-1.5" aria-hidden="true">
-              {['CSV', 'OFX', 'QFX', 'QBO'].map((fmt) => (
-                <span key={fmt} className="h-6 px-2.5 rounded-full hero-chip text-[11px] font-bold tracking-wide inline-flex items-center">{fmt}</span>
-              ))}
-            </div>
-            <span className="text-xs text-hero-muted">Drop files or browse</span>
-          </div>
-          <Button className="w-full" onClick={() => inputRef.current?.click()}><FileText size={18} /> Choose files</Button>
+        <div className={cx('mt-4 rounded-[18px] p-3.5 glass-stage transition', dragging && 'ring-2 ring-[var(--border-strong)]')}>
+          <p className="text-xs text-muted text-center mb-2.5">Drop statements here or browse from your device</p>
+          <Button className="w-full" onClick={() => inputRef.current?.click()}><FileText size={17} /> Choose files</Button>
           <input ref={inputRef} type="file" multiple hidden onChange={(e) => addFiles(e.target.files)} data-testid="import-input" />
         </div>
-        <p className="text-xs text-hero-muted mt-3.5 flex items-center gap-1.5"><ShieldCheck size={14} className="text-accent shrink-0" /> Files are read on this device. Nothing is uploaded.</p>
+        <p className="text-xs text-hero-muted mt-3 flex items-center gap-1.5"><ShieldCheck size={14} className="text-muted shrink-0" /> Files are read on this device. Nothing is uploaded.</p>
       </section>
 
       {!files.length && <PasteCode onDone={(r) => setDone(r)} />}
@@ -378,7 +370,7 @@ function PasteCode({ onDone }) {
     <Card className="p-4 sm:p-5">
       <button type="button" onClick={() => setOpen((o) => !o)} className="w-full flex items-center justify-between gap-3 min-h-9 text-left" aria-expanded={open}>
         <span className="inline-flex items-center gap-2.5 min-w-0">
-          <span className="w-8 h-8 rounded-[11px] glass-badge-brand inline-flex items-center justify-center shrink-0" aria-hidden="true"><Sparkles size={15} /></span>
+          <span className="w-8 h-8 rounded-[10px] glass-tile text-ink inline-flex items-center justify-center shrink-0" aria-hidden="true"><Sparkles size={15} /></span>
           <span className="font-semibold text-[15px] text-ink">Have an import code or link?</span>
         </span>
         {open ? <ChevronDown size={18} className="text-muted shrink-0" /> : <ChevronRight size={18} className="text-muted shrink-0" />}
@@ -399,14 +391,14 @@ function NamePrompt() {
   const actions = useStoreActions();
   const [name, setName] = useState('');
   return (
-    <section className="glass-envelope rounded-[24px] p-4 sm:p-5 contain-card" style={{ '--env-tint': 'var(--info)' }}>
+    <Card className="p-4 sm:p-5 contain-card">
       <p className="font-display font-bold text-[15.5px] text-ink">What's your name?</p>
       <p className="text-sm text-muted mt-0.5 leading-snug">E-transfers to and from yourself (between your own banks) are then skipped instead of counted as spending.</p>
       <div className="flex gap-2 mt-3.5">
         <TextInput value={name} onChange={(e) => setName(e.target.value)} placeholder="First and last name" aria-label="Your name" />
         <Button variant="secondary" onClick={() => name.trim() && actions.setPrefs({ name: name.trim() })} disabled={!name.trim()}>Save</Button>
       </div>
-    </section>
+    </Card>
   );
 }
 
@@ -423,9 +415,9 @@ function BudgetIdeas({ ideas }) {
   };
   const total = ideas.reduce((s, i) => s + i.count, 0);
   return (
-    <section className="glass-envelope rounded-[24px] p-4 sm:p-5 contain-card" style={{ '--env-tint': 'var(--accent)' }}>
+    <Card className="p-4 sm:p-5 contain-card">
       <div className="flex items-start gap-3">
-        <span className="w-9 h-9 rounded-2xl glass-badge-good inline-flex items-center justify-center shrink-0 mt-0.5" aria-hidden="true"><Sparkles size={17} /></span>
+        <span className="w-8 h-8 rounded-[10px] glass-tile text-ink inline-flex items-center justify-center shrink-0 mt-0.5" aria-hidden="true"><Sparkles size={15} /></span>
         <div className="min-w-0">
           <p className="font-display font-bold text-[15.5px] text-ink">Add budgets for {total} unsorted entries?</p>
           <p className="text-sm text-muted mt-0.5">Amounts are based on what you spent in these statements. You can change them later.</p>
@@ -445,12 +437,11 @@ function BudgetIdeas({ ideas }) {
         ))}
       </div>
       <Button className="w-full mt-3.5" onClick={create} disabled={!picked.size}>Add {picked.size} budget{picked.size === 1 ? '' : 's'}</Button>
-    </section>
+    </Card>
   );
 }
 
 const ReviewRow = memo(function ReviewRow({ item, category, money, onToggle, onChoose, showAccount, virtualize }) {
-  const tint = category ? tintFor(category) : null;
   return (
     <div className={cx('flex items-start gap-3 px-3 py-3 contain-card', virtualize && 'cv-row')} style={virtualize ? { containIntrinsicSize: 'auto 96px' } : undefined}>
       <button
@@ -462,15 +453,15 @@ const ReviewRow = memo(function ReviewRow({ item, category, money, onToggle, onC
         className={cx(
           'press mt-0.5 w-7 h-7 rounded-lg inline-flex items-center justify-center shrink-0 transition',
           item.include
-            ? 'bg-brand border border-brand text-brand-fg shadow-[inset_0_1px_0_rgba(255,255,255,0.42),0_3px_8px_-2px_rgba(37,99,235,0.4)]'
-            : 'glass-well border-[1.5px] border-line-strong hover:border-brand'
+            ? 'bg-brand border border-brand text-brand-fg'
+            : 'glass-well border-[1.5px] border-line-strong hover:border-ink/40'
         )}
       >
-        {item.include && <Check size={16} strokeWidth={3} />}
+        {item.include && <Check size={15} strokeWidth={3} />}
       </button>
       <div className="flex-1 min-w-0">
         <div className="flex items-start justify-between gap-2">
-          <p className="text-[15px] font-medium leading-snug truncate">{item.merchant || item.raw}</p>
+          <p className="text-[15px] font-medium leading-snug text-ink truncate">{item.merchant || item.raw}</p>
           <p className={cx('text-[15px] font-semibold tabular whitespace-nowrap', item.direction === 'in' ? 'text-accent-strong' : 'text-ink')}>
             {item.direction === 'in' ? '+' : '−'}{money(item.amount).replace('−', '')}
           </p>
@@ -486,12 +477,11 @@ const ReviewRow = memo(function ReviewRow({ item, category, money, onToggle, onC
               className={cx(
                 'press h-8 pl-2 pr-2.5 rounded-full text-[13px] font-medium inline-flex items-center gap-1.5 transition',
                 category
-                  ? 'border border-transparent'
+                  ? 'glass-chip text-ink'
                   : item.categoryId === 'income'
                     ? 'glass-badge-good pl-3'
                     : 'glass-badge-warn border-dashed'
               )}
-              style={category ? { background: `color-mix(in srgb, ${tint} 15%, transparent)`, color: tint, boxShadow: 'var(--glass-icon-rim)' } : undefined}
               aria-label={category ? `Budget: ${category.name}. Change` : `Choose a budget for ${item.merchant}`}
             >
               {category ? <><CategoryBadge category={category} size={20} iconSize={12} />{category.name}</> : item.categoryId === 'income' ? 'Income · not budgeted' : 'Choose budget'}
@@ -514,9 +504,9 @@ function FileCard({ file, onChange, onRemove }) {
   const p = file.parsed;
   if (p.error) {
     return (
-      <article className="glass-envelope rounded-[24px] p-4 sm:p-5 contain-card" style={{ '--env-tint': 'var(--danger)' }}>
+      <Card as="article" className="p-4 sm:p-5 contain-card">
         <div className="flex items-start gap-3">
-          <span className="w-10 h-10 rounded-2xl glass-badge-bad flex items-center justify-center shrink-0"><CircleAlert size={19} /></span>
+          <span className="w-9 h-9 rounded-xl glass-badge-bad flex items-center justify-center shrink-0"><CircleAlert size={18} /></span>
           <div className="flex-1 min-w-0">
             <p className="font-semibold text-ink truncate">{file.name}</p>
             <p className="text-sm text-danger mt-0.5">{p.error}</p>
@@ -524,14 +514,14 @@ function FileCard({ file, onChange, onRemove }) {
           </div>
           <IconButton label={`Remove ${file.name}`} size={36} onClick={onRemove}><X size={18} /></IconButton>
         </div>
-      </article>
+      </Card>
     );
   }
   const dateLabel = p.from && p.to ? `${formatShortDate(dateFromDayKey(p.from))} – ${formatShortDate(dateFromDayKey(p.to))}` : '';
   return (
-    <article className="glass-envelope rounded-[24px] p-4 sm:p-5 contain-card" style={{ '--env-tint': 'var(--brand)' }}>
+    <Card as="article" className="p-4 sm:p-5 contain-card">
       <div className="flex items-start gap-3">
-        <span className="w-10 h-10 rounded-2xl glass-badge-brand flex items-center justify-center shrink-0"><FileText size={18} /></span>
+        <span className="w-9 h-9 rounded-xl glass-tile text-ink flex items-center justify-center shrink-0"><FileText size={17} /></span>
         <div className="flex-1 min-w-0">
           <p className="font-semibold text-ink truncate">{file.name}</p>
           <p className="text-xs text-muted mt-0.5">{p.bank ? `${p.bank} · ` : ''}{p.format} · {p.rows.length} entries{dateLabel ? ` · ${dateLabel}` : ''}{p.declined ? ` · ${p.declined} declined left out` : ''}</p>
@@ -563,7 +553,7 @@ function FileCard({ file, onChange, onRemove }) {
           {p.dropped > 0 && <p className="text-xs text-subtle">{p.dropped} row{p.dropped === 1 ? '' : 's'} without a date or amount (like headers or totals) were ignored.</p>}
         </div>
       )}
-    </article>
+    </Card>
   );
 }
 
@@ -638,9 +628,9 @@ function HowTo({ profiles }) {
     <>
       {recent.length > 0 && (
         <Card className="divide-y divide-[var(--glass-divider)] overflow-hidden">
-          <p className="px-4 pt-3.5 pb-2.5 text-[12.5px] font-semibold uppercase tracking-[0.07em] text-subtle">Last imported</p>
+          <p className="px-4 pt-3.5 pb-2.5 text-[12px] font-semibold uppercase tracking-[0.07em] text-subtle">Last imported</p>
           {recent.map((p) => (
-            <div key={`${p.label}-${p.lastImport}`} className="flex justify-between gap-3 px-4 py-3 text-[15px]">
+            <div key={`${p.label}-${p.lastImport}`} className="flex justify-between gap-3 px-4 py-3 text-[14.5px]">
               <span className="font-semibold text-ink truncate">{p.label}</span>
               <span className="text-muted text-sm tabular shrink-0">up to {p.lastTo ? formatShortDate(dateFromDayKey(p.lastTo)) : '—'} · imported {formatShortDate(dateFromDayKey(p.lastImport))}</span>
             </div>
@@ -651,7 +641,7 @@ function HowTo({ profiles }) {
       <Card className="p-4 sm:p-5">
         <button type="button" onClick={() => setOpen((o) => !o)} className="w-full flex items-center justify-between gap-3 min-h-9 text-left" aria-expanded={open}>
           <span className="inline-flex items-center gap-2.5 min-w-0">
-            <span className="w-8 h-8 rounded-[11px] glass-badge-info inline-flex items-center justify-center shrink-0" aria-hidden="true"><FileText size={15} /></span>
+            <span className="w-8 h-8 rounded-[10px] glass-tile text-ink inline-flex items-center justify-center shrink-0" aria-hidden="true"><FileText size={15} /></span>
             <span className="font-semibold text-[15px] text-ink">How do I get the file?</span>
           </span>
           {open ? <ChevronDown size={18} className="text-muted shrink-0" /> : <ChevronRight size={18} className="text-muted shrink-0" />}

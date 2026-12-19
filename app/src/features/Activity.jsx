@@ -16,31 +16,31 @@ const DayGroup = memo(function DayGroup({ group, index, catMap, money, onSelect 
   return (
     <section
       className={virtualizeGroup ? 'cv-group' : 'contain-card'}
-      style={virtualizeGroup ? { containIntrinsicSize: `auto ${36 + group.items.length * 64}px` } : undefined}
+      style={virtualizeGroup ? { containIntrinsicSize: `auto ${28 + group.items.length * 56}px` } : undefined}
     >
-      <div className="flex items-center justify-between gap-2 px-1.5 mb-2">
-        <div className="flex items-baseline gap-2 min-w-0">
-          <h2 className="font-display text-[13px] font-bold tracking-[-0.015em] text-ink/85 truncate">
+      <div className="flex items-baseline justify-between gap-2 px-1.5 mb-1.5">
+        <div className="flex items-baseline gap-1.5 min-w-0">
+          <h2 className="text-[12.5px] font-semibold tracking-[-0.01em] text-muted truncate">
             {group.label || relativeDayLabel(group.key)}
           </h2>
           {group.items.length > 1 && (
             <span className="text-[11px] font-medium text-subtle tabular shrink-0">
-              {group.items.length} entries
+              · {group.items.length}
             </span>
           )}
         </div>
         {group.net !== 0 && (
           <span
             className={cx(
-              'inline-flex items-center h-6 px-2.5 rounded-full text-[11.5px] font-semibold tabular shrink-0',
-              group.net > 0 ? 'glass-badge-good' : 'glass-badge-neutral'
+              'num text-[12px] font-semibold tabular shrink-0',
+              group.net > 0 ? 'text-accent-strong' : 'text-subtle'
             )}
           >
             {money(Math.round(group.net * 100) / 100, { signed: true })}
           </span>
         )}
       </div>
-      <div className="glass-tile rounded-[24px] divide-y divide-[var(--glass-divider)] overflow-hidden">
+      <div className="glass-tile rounded-[20px] divide-y divide-[var(--glass-divider)] overflow-hidden">
         {group.items.map((t, i) => (
           <TxRow key={t.id} tx={t} category={catMap.get(t.categoryId) || null} money={money} onSelect={onSelect} className={i >= 12 ? 'cv-row' : undefined} />
         ))}
@@ -122,88 +122,74 @@ export default function Activity() {
   const closeFilter = useCallback(() => setFilterOpen(false), []);
 
   return (
-    <div className="space-y-5 pt-1">
-      {/* Unified Floating Liquid Glass Command Deck */}
-      <div className="glass-card rounded-[24px] overflow-hidden">
-        <div className="p-3.5 sm:p-4 pb-3 space-y-2.5">
-          <div className="flex items-center gap-2">
-            <div className="relative flex-1 min-w-0">
-              <Search size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-subtle pointer-events-none z-[1]" />
-              <input
-                ref={searchRef}
-                type="search"
-                value={query}
-                onChange={(e) => { setQuery(e.target.value); setLimit(PAGE); }}
-                onKeyDown={(e) => { if (e.key === 'Escape' && query) { e.stopPropagation(); setQuery(''); } }}
-                placeholder="Search entries…"
-                aria-label="Search activity"
-                className={cx('w-full h-11 pl-10 rounded-full glass-input text-ink placeholder:text-subtle transition', query ? 'pr-10' : 'pr-4')}
-              />
-              {query && (
-                <button type="button" aria-label="Clear search" onClick={() => setQuery('')} className="press absolute right-1.5 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full inline-flex items-center justify-center glass-btn-ghost"><X size={16} /></button>
-              )}
-            </div>
-            <IconButton label="Filters" variant={activeCount > 0 ? 'soft' : 'secondary'} onClick={() => setFilterOpen(true)} className="relative">
-              <SlidersHorizontal size={18} />
-              {activeCount > 0 && <span className="absolute -top-1 -right-1 min-w-5 h-5 px-1 rounded-full bg-brand-grad text-[11px] font-bold inline-flex items-center justify-center">{activeCount}</span>}
-            </IconButton>
-            <IconButton label="Import statements" variant="secondary" onClick={() => nav.go('import')} onPointerEnter={() => nav.prefetch?.('import')}><Upload size={18} /></IconButton>
-            <span className="hidden sm:inline-flex"><IconButton label="Export as CSV" variant="secondary" onClick={exportCsv}><Download size={18} /></IconButton></span>
-          </div>
-
-          <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar -mx-3.5 px-3.5 sm:-mx-4 sm:px-4 py-1">
-            {[['all', 'All'], ['expense', 'Expenses'], ['income', 'Income'], ['transfer', 'Transfers']].map(([v, l]) => (
-              <Chip key={v} active={filters.type === v} onClick={() => setFilters((f) => ({ ...f, type: v }))} className="h-8 px-3 text-[13px] shrink-0">{l}</Chip>
-            ))}
-            {hasExtraChips && <span className="w-px h-4 bg-[var(--glass-divider)] shrink-0 mx-0.5" aria-hidden="true" />}
-            {accounts.length > 0 && !filters.account && accounts.slice(0, 3).map((a) => (
-              <Chip key={a} active={false} onClick={() => setFilters((f) => ({ ...f, account: a }))} className="h-8 px-3 text-[13px] shrink-0">{a}</Chip>
-            ))}
-            {filters.account && <Chip active onClick={() => setFilters((f) => ({ ...f, account: '' }))} className="h-8 px-3 text-[13px] shrink-0">{filters.account} <X size={13} /></Chip>}
-            {activeCategory && <Chip active onClick={() => setFilters((f) => ({ ...f, categoryId: '' }))} className="h-8 px-3 text-[13px] shrink-0">{activeCategory.name} <X size={13} /></Chip>}
-            {filters.tags.map((tag) => <Chip key={tag} active onClick={() => setFilters((f) => ({ ...f, tags: f.tags.filter((t) => t !== tag) }))} className="h-8 px-3 text-[13px] shrink-0">#{tag} <X size={13} /></Chip>)}
-            {(filters.from || filters.to) && <Chip active onClick={() => setFilters((f) => ({ ...f, from: '', to: '' }))} className="h-8 px-3 text-[13px] shrink-0">{filters.from || '…'} → {filters.to || '…'} <X size={13} /></Chip>}
-            {filters.showSystem && <Chip active onClick={() => setFilters((f) => ({ ...f, showSystem: false }))} className="h-8 px-3 text-[13px] shrink-0">Renewals <X size={13} /></Chip>}
-            {hasQueryOrFilters && (
-              <button type="button" onClick={clearAll} className="press h-8 px-3 rounded-full glass-btn-soft text-xs font-semibold transition whitespace-nowrap shrink-0">
-                Clear filters
-              </button>
+    <div className="space-y-3 pt-0.5">
+      {/* Ultra-Clean Minimal Command Deck */}
+      <div className="glass-card rounded-[22px] p-3">
+        <div className="flex items-center gap-1.5 sm:gap-2">
+          <div className="relative flex-1 min-w-0">
+            <Search size={15} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-subtle pointer-events-none z-[1]" />
+            <input
+              ref={searchRef}
+              type="search"
+              value={query}
+              onChange={(e) => { setQuery(e.target.value); setLimit(PAGE); }}
+              onKeyDown={(e) => { if (e.key === 'Escape' && query) { e.stopPropagation(); setQuery(''); } }}
+              placeholder="Search entries…"
+              aria-label="Search activity"
+              className={cx('w-full h-[38px] pl-9 rounded-full glass-input sm:text-[14px] text-ink placeholder:text-subtle transition', query ? 'pr-9' : 'pr-3.5')}
+            />
+            {query && (
+              <button type="button" aria-label="Clear search" onClick={() => setQuery('')} className="press absolute right-1 top-1/2 -translate-y-1/2 w-7 h-7 rounded-full inline-flex items-center justify-center glass-btn-ghost"><X size={15} /></button>
             )}
           </div>
+          <IconButton label="Filters" size={38} variant={activeCount > 0 ? 'soft' : 'secondary'} onClick={() => setFilterOpen(true)} className="relative">
+            <SlidersHorizontal size={16} />
+            {activeCount > 0 && <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-brand-grad text-[10.5px] font-bold tabular leading-none inline-flex items-center justify-center">{activeCount}</span>}
+          </IconButton>
+          <IconButton label="Import statements" size={38} variant="secondary" onClick={() => nav.go('import')} onPointerEnter={() => nav.prefetch?.('import')}><Upload size={16} /></IconButton>
+          <span className="hidden sm:inline-flex"><IconButton label="Export as CSV" size={38} variant="secondary" onClick={exportCsv}><Download size={16} /></IconButton></span>
         </div>
 
-        <div
-          className="grid grid-cols-3 divide-x divide-[var(--glass-divider)] border-t border-[var(--glass-divider)]"
-          style={{ background: 'var(--glass-hover)' }}
-        >
-          <div className="px-3.5 py-2.5 sm:px-4 sm:py-3 min-w-0">
-            <p className="text-[11px] font-medium text-muted flex items-center gap-1.5">
-              <span className="w-1.5 h-1.5 rounded-full bg-brand/80 shrink-0" aria-hidden="true" />
-              Entries
-            </p>
-            <p className="num text-[16px] sm:text-[17px] font-bold text-ink mt-0.5 truncate">
+        <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar -mx-3 px-3 mt-2.5 py-0.5">
+          {[['all', 'All'], ['expense', 'Expenses'], ['income', 'Income'], ['transfer', 'Transfers']].map(([v, l]) => (
+            <Chip key={v} active={filters.type === v} onClick={() => setFilters((f) => ({ ...f, type: v }))} className="h-7 px-2.5 text-[12.5px] shrink-0">{l}</Chip>
+          ))}
+          {hasExtraChips && <span className="w-px h-3.5 bg-[var(--glass-divider)] shrink-0 mx-0.5" aria-hidden="true" />}
+          {accounts.length > 0 && !filters.account && accounts.slice(0, 3).map((a) => (
+            <Chip key={a} active={false} onClick={() => setFilters((f) => ({ ...f, account: a }))} className="h-7 px-2.5 text-[12.5px] shrink-0">{a}</Chip>
+          ))}
+          {filters.account && <Chip active onClick={() => setFilters((f) => ({ ...f, account: '' }))} className="h-7 px-2.5 text-[12.5px] shrink-0">{filters.account} <X size={12} aria-hidden="true" /></Chip>}
+          {activeCategory && <Chip active onClick={() => setFilters((f) => ({ ...f, categoryId: '' }))} className="h-7 px-2.5 text-[12.5px] shrink-0">{activeCategory.name} <X size={12} aria-hidden="true" /></Chip>}
+          {filters.tags.map((tag) => <Chip key={tag} active onClick={() => setFilters((f) => ({ ...f, tags: f.tags.filter((t) => t !== tag) }))} className="h-7 px-2.5 text-[12.5px] shrink-0">#{tag} <X size={12} aria-hidden="true" /></Chip>)}
+          {(filters.from || filters.to) && <Chip active onClick={() => setFilters((f) => ({ ...f, from: '', to: '' }))} className="h-7 px-2.5 text-[12.5px] shrink-0">{filters.from || '…'} → {filters.to || '…'} <X size={12} aria-hidden="true" /></Chip>}
+          {filters.showSystem && <Chip active onClick={() => setFilters((f) => ({ ...f, showSystem: false }))} className="h-7 px-2.5 text-[12.5px] shrink-0">Renewals <X size={12} aria-hidden="true" /></Chip>}
+          {hasQueryOrFilters && (
+            <button type="button" onClick={clearAll} className="press h-7 px-2.5 rounded-full glass-btn-soft text-[12px] font-semibold transition whitespace-nowrap shrink-0">
+              Clear filters
+            </button>
+          )}
+        </div>
+
+        <div className="pt-2.5 mt-2.5 border-t border-[var(--glass-divider)] grid grid-cols-3 divide-x divide-[var(--glass-divider)]">
+          <div className="pr-2.5 sm:pr-3 pl-0.5 min-w-0">
+            <p className="text-[11px] font-medium text-subtle leading-none">Entries</p>
+            <p className="num text-[15px] sm:text-[16px] font-bold text-ink mt-1 truncate">
               {totalCount}
-              {hasQueryOrFilters && totalAll > totalCount && <span className="text-xs font-medium text-subtle"> of {totalAll}</span>}
+              {hasQueryOrFilters && totalAll > totalCount && <span className="text-[11.5px] font-medium text-subtle"> of {totalAll}</span>}
             </p>
           </div>
-          <div className="px-3.5 py-2.5 sm:px-4 sm:py-3 min-w-0">
-            <p className="text-[11px] font-medium text-muted flex items-center gap-1.5">
-              <span className="w-1.5 h-1.5 rounded-full bg-danger/80 shrink-0" aria-hidden="true" />
-              Spent
-            </p>
-            <p className="num text-[16px] sm:text-[17px] font-bold text-ink mt-0.5 truncate">{money(Math.round(spent))}</p>
+          <div className="px-2.5 sm:px-3 min-w-0">
+            <p className="text-[11px] font-medium text-subtle leading-none">Spent</p>
+            <p className="num text-[15px] sm:text-[16px] font-bold text-ink mt-1 truncate">{money(Math.round(spent))}</p>
           </div>
-          <div className="px-3.5 py-2.5 sm:px-4 sm:py-3 min-w-0">
-            <p className="text-[11px] font-medium text-muted flex items-center gap-1.5">
-              <span className="w-1.5 h-1.5 rounded-full bg-accent shrink-0" aria-hidden="true" />
-              Income
-            </p>
-            <p className="num text-[16px] sm:text-[17px] font-bold text-accent-strong mt-0.5 truncate">{money(Math.round(income))}</p>
+          <div className="pl-2.5 sm:pl-3 min-w-0">
+            <p className="text-[11px] font-medium text-subtle leading-none">Income</p>
+            <p className="num text-[15px] sm:text-[16px] font-bold text-accent-strong mt-1 truncate">{money(Math.round(income))}</p>
           </div>
         </div>
       </div>
 
-      <div className="space-y-4">
+      <div className="space-y-3.5">
         {groups.length === 0 ? (
           <Card as="div">
             <EmptyState
@@ -254,13 +240,13 @@ function FilterSheet({ open, onClose, filters, setFilters, categories, tags, acc
       onClose={onClose}
       title="Filters"
       footer={(
-        <div className="grid grid-cols-2 gap-3">
+        <div className="grid grid-cols-2 gap-2.5">
           <Button variant="secondary" onClick={() => setFilters(emptyFilters)}>Reset</Button>
           <Button onClick={onClose}>Show results</Button>
         </div>
       )}
     >
-      <div className="space-y-5">
+      <div className="space-y-4">
         <Segmented ariaLabel="Type" value={filters.type} onChange={(type) => set({ type })}
           options={[{ value: 'all', label: 'All' }, { value: 'expense', label: 'Expense' }, { value: 'income', label: 'Income' }, { value: 'transfer', label: 'Move' }]} />
         <div>
@@ -285,7 +271,7 @@ function FilterSheet({ open, onClose, filters, setFilters, categories, tags, acc
               );
             })}
           </div>
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-2 gap-2.5">
             <Field label="From"><TextInput type="date" value={filters.from} onChange={(e) => set({ from: e.target.value })} /></Field>
             <Field label="To"><TextInput type="date" value={filters.to} onChange={(e) => set({ to: e.target.value })} /></Field>
           </div>
@@ -293,7 +279,7 @@ function FilterSheet({ open, onClose, filters, setFilters, categories, tags, acc
         {tags.length > 0 && (
           <div>
             <p className="eyebrow mb-2">Tags (all must match)</p>
-            <div className="flex flex-wrap gap-2">
+            <div className="flex flex-wrap gap-1.5">
               {tags.map((tag) => (
                 <Chip key={tag} active={filters.tags.includes(tag)} onClick={() => set({ tags: filters.tags.includes(tag) ? filters.tags.filter((t) => t !== tag) : [...filters.tags, tag] })}>#{tag}</Chip>
               ))}
@@ -303,13 +289,13 @@ function FilterSheet({ open, onClose, filters, setFilters, categories, tags, acc
         {accounts.length > 0 && (
           <div>
             <p className="eyebrow mb-2">Card / account</p>
-            <div className="flex flex-wrap gap-2">
+            <div className="flex flex-wrap gap-1.5">
               {accounts.map((a) => <Chip key={a} active={filters.account === a} onClick={() => set({ account: filters.account === a ? '' : a })}>{a}</Chip>)}
             </div>
           </div>
         )}
         <Chip active={filters.showSystem} onClick={() => set({ showSystem: !filters.showSystem })}>Show cycle renewals</Chip>
-        <Button variant="secondary" className="w-full sm:hidden" onClick={onExport}><Download size={17} /> Export these as CSV</Button>
+        <Button variant="secondary" className="w-full sm:hidden" onClick={onExport}><Download size={16} /> Export these as CSV</Button>
       </div>
     </Sheet>
   );

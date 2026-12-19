@@ -34,18 +34,16 @@ export const useCategoryMap = () => {
   return useMemo(() => new Map(state.categories.map((c) => [c.id, c])), [state.categories]);
 };
 
-export const CategoryBadge = memo(function CategoryBadge({ category, size = 40, iconSize = 20, className }) {
+export const CategoryBadge = memo(function CategoryBadge({ category, size = 36, iconSize = 17, className }) {
   const tint = tintFor(category);
   return (
     <span
-      className={cx('rounded-full flex items-center justify-center shrink-0 transition-transform duration-200 group-hover:scale-[1.04]', className)}
+      className={cx('rounded-full flex items-center justify-center shrink-0', className)}
       style={{
         width: size,
         height: size,
-        background: `radial-gradient(circle at 30% 25%, color-mix(in srgb, ${tint} 26%, transparent), color-mix(in srgb, ${tint} 11%, transparent) 72%)`,
-        border: `1px solid color-mix(in srgb, ${tint} 22%, transparent)`,
-        color: tint,
-        boxShadow: 'var(--glass-icon-rim)'
+        background: `color-mix(in srgb, ${tint} 10%, transparent)`,
+        color: tint
       }}
       aria-hidden="true"
     >
@@ -54,7 +52,7 @@ export const CategoryBadge = memo(function CategoryBadge({ category, size = 40, 
   );
 });
 
-// Fixed grid: [badge] [name + bar] [left] [44px quick-spend]
+// Fixed grid: [badge] [name + bar] [left] [40px quick-spend]
 export const CategoryRow = memo(function CategoryRow({ category, onOpen, onQuickSpend }) {
   const money = useMoney();
   const limit = Number(category.limit) || 0;
@@ -64,20 +62,20 @@ export const CategoryRow = memo(function CategoryRow({ category, onOpen, onQuick
   const tone = left < 0 ? 'danger' : ratio < 0.2 ? 'warn' : 'accent';
   return (
     <div className="grid grid-cols-[1fr_auto] items-center contain-card">
-      <button type="button" onClick={onOpen} className="group grid grid-cols-[40px_1fr_auto] items-center gap-3 pl-4 pr-2 py-3 text-left min-h-[68px] hover:bg-[var(--glass-hover)] transition rounded-l-3xl">
-        <CategoryBadge category={category} />
+      <button type="button" onClick={onOpen} className="group grid grid-cols-[36px_1fr_auto] items-center gap-3 pl-3.5 pr-2 py-2.5 text-left min-h-[60px] hover:bg-[var(--glass-hover)] transition-colors rounded-l-3xl">
+        <CategoryBadge category={category} size={36} iconSize={17} />
         <span className="min-w-0">
           <span className="flex items-center gap-1.5">
-            <span className="text-[15px] font-semibold tracking-[-0.01em] text-ink truncate">{category.name}</span>
+            <span className="text-[14.5px] font-semibold tracking-[-0.01em] text-ink truncate">{category.name}</span>
             {category.pinned && <span className="text-[10px] font-semibold uppercase tracking-wide text-subtle">Pinned</span>}
           </span>
-          <ProgressBar value={Math.max(0, left)} max={limit || 1} tone={tone} className="mt-2" height={5} />
-          <span className="block text-xs text-muted mt-1.5 tabular">
+          <ProgressBar value={Math.max(0, left)} max={limit || 1} tone={tone} className="mt-1.5" height={4} />
+          <span className="block text-[11.5px] text-muted mt-1 tabular">
             {money(spent)} of {money(limit)} · {category.frequency === 'monthly' ? 'monthly' : 'weekly'}
           </span>
         </span>
         <span className="text-right pl-1">
-          <span className={cx('block num text-[15px] font-bold tabular', left < 0 ? 'text-danger' : 'text-ink')}>{money(left)}</span>
+          <span className={cx('block num text-[14.5px] font-bold tabular', left < 0 ? 'text-danger' : 'text-ink')}>{money(left)}</span>
           <span className="block text-[11px] text-subtle mt-0.5">{left < 0 ? 'over' : 'left'}</span>
         </span>
       </button>
@@ -86,9 +84,9 @@ export const CategoryRow = memo(function CategoryRow({ category, onOpen, onQuick
           type="button"
           onClick={onQuickSpend}
           aria-label={`Add expense to ${category.name}`}
-          className="press w-11 h-11 rounded-full glass-btn-secondary text-muted hover:text-danger inline-flex items-center justify-center transition"
+          className="press w-9 h-9 rounded-full glass-btn-secondary text-muted hover:text-ink inline-flex items-center justify-center transition"
         >
-          <Minus size={20} />
+          <Minus size={17} />
         </button>
       </div>
     </div>
@@ -96,36 +94,34 @@ export const CategoryRow = memo(function CategoryRow({ category, onOpen, onQuick
 });
 
 const medallionStyle = (tint) => ({
-  background: `radial-gradient(circle at 30% 25%, color-mix(in srgb, ${tint} 26%, transparent), color-mix(in srgb, ${tint} 11%, transparent) 72%)`,
-  border: `1px solid color-mix(in srgb, ${tint} 22%, transparent)`,
-  color: tint,
-  boxShadow: 'var(--glass-icon-rim)'
+  background: `color-mix(in srgb, ${tint} 10%, transparent)`,
+  color: tint
 });
 
 const txIcon = (tx, category) => {
   const t = txType(tx);
   if (t === 'transfer') {
     return (
-      <span className="w-10 h-10 rounded-full flex items-center justify-center shrink-0 transition-transform duration-200 group-hover:scale-[1.04]" style={medallionStyle('var(--info)')} aria-hidden="true">
-        <ArrowLeftRight size={17} />
+      <span className="w-9 h-9 rounded-full flex items-center justify-center shrink-0" style={medallionStyle('var(--info)')} aria-hidden="true">
+        <ArrowLeftRight size={16} />
       </span>
     );
   }
   if (t === 'system' || tx.categoryId === 'system') {
     return (
-      <span className="w-10 h-10 rounded-full glass-well text-muted flex items-center justify-center shrink-0" aria-hidden="true">
-        <RefreshCw size={16} />
+      <span className="w-9 h-9 rounded-full bg-[var(--glass-track)] text-muted flex items-center justify-center shrink-0" aria-hidden="true">
+        <RefreshCw size={15} />
       </span>
     );
   }
   if (tx.categoryId === 'income') {
     return (
-      <span className="w-10 h-10 rounded-full flex items-center justify-center shrink-0 transition-transform duration-200 group-hover:scale-[1.04]" style={medallionStyle('var(--accent)')} aria-hidden="true">
-        <HandCoins size={17} />
+      <span className="w-9 h-9 rounded-full flex items-center justify-center shrink-0" style={medallionStyle('var(--accent)')} aria-hidden="true">
+        <HandCoins size={16} />
       </span>
     );
   }
-  return <CategoryBadge category={category || { name: tx.categoryName, icon: 'circle' }} />;
+  return <CategoryBadge category={category || { name: tx.categoryName, icon: 'circle' }} size={36} iconSize={17} />;
 };
 
 const TxRowView = memo(function TxRowView({ tx, category, money, onClick, onSelect, showDate = false, className }) {
@@ -145,18 +141,18 @@ const TxRowView = memo(function TxRowView({ tx, category, money, onClick, onSele
       type="button"
       onClick={handleClick}
       disabled={isSystem}
-      className={cx('group w-full grid grid-cols-[40px_1fr_auto] items-center gap-3 px-4 py-3 min-h-[64px] text-left enabled:hover:bg-[var(--glass-hover)] transition-colors disabled:cursor-default contain-card', className)}
+      className={cx('group w-full grid grid-cols-[36px_1fr_auto] items-center gap-3 px-3.5 py-2.5 min-h-[56px] text-left enabled:hover:bg-[var(--glass-hover)] transition-colors disabled:cursor-default contain-card', className)}
     >
       {txIcon(tx, category)}
       <span className="min-w-0">
         <span className="flex items-center gap-1.5">
-          <span className={cx('text-[14.5px] tracking-[-0.01em] truncate', isSystem ? 'font-medium text-muted' : 'font-semibold text-ink')}>{tx.description || 'Entry'}</span>
-          {tx.recurring && tx.recurring !== 'none' && <Repeat size={13} className="text-subtle shrink-0" aria-label={`Repeats ${tx.recurring}`} />}
-          {tx.isSplit && <Scissors size={13} className="text-subtle shrink-0" aria-label="Split" />}
+          <span className={cx('text-[14px] tracking-[-0.01em] truncate', isSystem ? 'font-medium text-muted' : 'font-semibold text-ink')}>{tx.description || 'Entry'}</span>
+          {tx.recurring && tx.recurring !== 'none' && <Repeat size={12.5} className="text-subtle shrink-0" aria-label={`Repeats ${tx.recurring}`} />}
+          {tx.isSplit && <Scissors size={12.5} className="text-subtle shrink-0" aria-label="Split" />}
         </span>
-        <span className="block text-[12.5px] text-muted truncate mt-0.5">{meta}</span>
+        <span className="block text-[12px] text-muted truncate mt-0.5">{meta}</span>
       </span>
-      <span className={cx('num text-[15px] font-bold tabular text-right', t === 'income' ? 'text-accent-strong' : t === 'transfer' ? 'text-muted' : 'text-ink')}>
+      <span className={cx('num text-[14.5px] font-bold tabular text-right', t === 'income' ? 'text-accent-strong' : t === 'transfer' ? 'text-muted' : 'text-ink')}>
         {amountText}
       </span>
     </button>
@@ -194,28 +190,19 @@ export const CategoryPicker = memo(function CategoryPicker({ value, onChange, ca
             aria-checked={active}
             onClick={() => onChange(c.id)}
             className={cx(
-              'group press flex flex-col items-center justify-center gap-1 rounded-[20px] px-1.5 py-2.5 min-h-[82px] transition',
-              active ? 'border border-transparent' : 'glass-envelope'
+              'press flex flex-col items-center justify-center gap-1 rounded-[18px] px-1.5 py-2 min-h-[76px] transition',
+              active ? 'glass-tile-active' : 'glass-tile'
             )}
-            style={active ? {
-              background: `linear-gradient(155deg, color-mix(in srgb, ${tint} 24%, transparent) 0%, color-mix(in srgb, ${tint} 11%, transparent) 100%)`,
-              borderColor: `color-mix(in srgb, ${tint} 54%, transparent)`,
-              boxShadow: `inset 0 1.5px 0 rgba(255, 255, 255, 0.44), inset 0 0 0 1px ${tint}, 0 8px 18px -8px color-mix(in srgb, ${tint} 44%, transparent)`
-            } : { '--env-tint': tint }}
           >
             <span
-              className="w-8 h-8 rounded-full inline-flex items-center justify-center shrink-0 transition-transform duration-200 group-hover:scale-105"
+              className="w-8 h-8 rounded-full inline-flex items-center justify-center shrink-0"
               style={{
-                background: active
-                  ? `radial-gradient(circle at 30% 25%, color-mix(in srgb, ${tint} 34%, transparent), color-mix(in srgb, ${tint} 16%, transparent) 72%)`
-                  : `radial-gradient(circle at 30% 25%, color-mix(in srgb, ${tint} 22%, transparent), color-mix(in srgb, ${tint} 10%, transparent) 72%)`,
-                border: `1px solid color-mix(in srgb, ${tint} ${active ? 32 : 20}%, transparent)`,
-                boxShadow: 'var(--glass-icon-rim)',
+                background: `color-mix(in srgb, ${tint} ${active ? 16 : 10}%, transparent)`,
                 color: tint
               }}
               aria-hidden="true"
             >
-              <CatIcon name={c.icon} size={17} />
+              <CatIcon name={c.icon} size={16} />
             </span>
             <span className="text-[11.5px] font-semibold text-ink truncate max-w-full px-0.5 leading-tight">{c.name}</span>
             {showBalance && <span className={cx('text-[10.5px] tabular leading-none', c.balance < 0 ? 'text-danger font-semibold' : 'text-subtle')}>{money(c.balance)}</span>}
@@ -228,14 +215,10 @@ export const CategoryPicker = memo(function CategoryPicker({ value, onChange, ca
 
 export const StatTile = memo(function StatTile({ label, value, sub, tone }) {
   const toneCls = { good: 'text-accent-strong', warn: 'text-warn', bad: 'text-danger' }[tone] || 'text-ink';
-  const envTint = { good: 'var(--accent)', warn: 'var(--warn)', bad: 'var(--danger)' }[tone];
   return (
-    <div
-      className="rounded-[20px] glass-envelope px-3.5 py-3 min-w-0"
-      style={envTint ? { '--env-tint': envTint } : undefined}
-    >
+    <div className="rounded-[18px] glass-tile px-3.5 py-2.5 min-w-0">
       <p className="text-[11.5px] font-medium text-muted truncate">{label}</p>
-      <p className={cx('num text-[19px] font-bold mt-0.5 truncate', toneCls)}>{value}</p>
+      <p className={cx('num text-[18px] font-bold mt-0.5 truncate', toneCls)}>{value}</p>
       {sub && <p className="text-[11px] text-subtle mt-0.5 truncate">{sub}</p>}
     </div>
   );

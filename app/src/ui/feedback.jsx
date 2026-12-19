@@ -51,12 +51,9 @@ export function FeedbackProvider({ children }) {
 
   const value = useMemo(() => ({ notify, ask, celebrate }), [notify, ask, celebrate]);
   const ToneIcon = toast?.tone === 'bad' ? CircleAlert : toast?.tone === 'info' ? Info : CircleCheck;
-  const toneCls = toast?.tone === 'bad' ? 'text-danger' : toast?.tone === 'info' ? 'text-info' : 'text-accent-strong';
-  const toneColor = toast?.tone === 'bad' ? 'var(--danger)' : toast?.tone === 'info' ? 'var(--info)' : 'var(--accent)';
-  const actionCls = toast?.tone === 'bad' ? 'glass-btn-danger-soft' : toast?.tone === 'info' ? 'glass-btn-soft' : 'glass-btn-good';
+  const toneCls = toast?.tone === 'bad' ? 'text-danger' : toast?.tone === 'info' ? 'text-info' : 'text-accent';
   const needsTyping = confirm?.typeToConfirm;
   const ConfirmIcon = confirm?.destructive ? CircleAlert : Info;
-  const confirmTint = confirm?.destructive ? 'var(--danger)' : 'var(--brand)';
   return (
     <FeedbackContext.Provider value={value}>
       {children}
@@ -70,28 +67,18 @@ export function FeedbackProvider({ children }) {
           onMouseLeave={() => scheduleHide(toast.id, 2200)}
           onFocus={() => clearTimeout(timer.current)}
           onBlur={() => scheduleHide(toast.id, 2200)}
-          className="fixed left-1/2 lg:left-[calc(50%+138px)] z-[80] anim-toast no-print w-[min(92vw,420px)]"
+          className="fixed left-1/2 lg:left-[calc(50%+138px)] z-[80] anim-toast no-print w-[min(92vw,416px)]"
           style={{ bottom: 'calc(env(safe-area-inset-bottom) + 92px)', transform: 'translate3d(-50%, 0, 0)' }}
         >
-          <div
-            className="flex items-center gap-3 pl-3 pr-2 py-2 min-h-[52px] rounded-[24px] glass-toast"
-            style={{ '--toast-tint': toneColor }}
-          >
-            <span
-              className={cx('w-8 h-8 rounded-full flex items-center justify-center shrink-0', toneCls)}
-              style={{
-                background: `color-mix(in srgb, ${toneColor} 14%, transparent)`,
-                boxShadow: 'var(--glass-icon-rim)'
-              }}
-              aria-hidden="true"
-            >
-              <ToneIcon size={17} />
+          <div className="flex items-center gap-2.5 pl-3.5 pr-2 py-2 min-h-[48px] rounded-[22px] glass-toast">
+            <span className={cx('w-5 h-5 flex items-center justify-center shrink-0', toneCls)} aria-hidden="true">
+              <ToneIcon size={16} strokeWidth={2.2} />
             </span>
-            <span className="flex-1 text-sm font-medium leading-snug text-ink">{toast.message}</span>
+            <span className="flex-1 text-[13.5px] font-medium leading-snug text-ink">{toast.message}</span>
             {toast.actionLabel && (
               <button
                 type="button"
-                className={cx('press h-8 px-3 rounded-full text-xs font-semibold transition shrink-0', actionCls)}
+                className="press h-8 px-3 rounded-full text-xs font-semibold glass-btn-soft transition shrink-0"
                 onClick={() => { clearTimeout(timer.current); const fn = toast.onAction; setToast(null); fn?.(); }}
               >
                 {toast.actionLabel}
@@ -103,7 +90,7 @@ export function FeedbackProvider({ children }) {
               onClick={() => { clearTimeout(timer.current); setToast(null); }}
               className="press w-8 h-8 rounded-full inline-flex items-center justify-center glass-btn-ghost transition shrink-0"
             >
-              <X size={15} />
+              <X size={14} />
             </button>
           </div>
         </div>
@@ -111,21 +98,17 @@ export function FeedbackProvider({ children }) {
 
       <Sheet open={!!confirm} onClose={() => closeConfirm(false)} title={confirm?.title} size="sm">
         {confirm?.message && (
-          <div
-            className="glass-stage rounded-[20px] p-3.5 flex items-start gap-3"
-            style={{ '--stage-tint': confirmTint }}
-          >
+          <div className="glass-stage rounded-[18px] p-3.5 flex items-start gap-3">
             <span
-              className={cx('w-9 h-9 rounded-full flex items-center justify-center shrink-0 mt-0.5', confirm?.destructive ? 'text-danger' : 'text-brand')}
-              style={{
-                background: `color-mix(in srgb, ${confirmTint} 14%, transparent)`,
-                boxShadow: 'var(--glass-icon-rim)'
-              }}
+              className={cx(
+                'w-8 h-8 rounded-full flex items-center justify-center shrink-0 mt-0.5',
+                confirm?.destructive ? 'bg-danger-soft text-danger' : 'glass-tile text-ink'
+              )}
               aria-hidden="true"
             >
-              <ConfirmIcon size={18} />
+              <ConfirmIcon size={16} />
             </span>
-            <p className="text-[14.5px] text-muted leading-relaxed flex-1">{confirm.message}</p>
+            <p className="text-[14px] text-muted leading-relaxed flex-1">{confirm.message}</p>
           </div>
         )}
         {needsTyping && (

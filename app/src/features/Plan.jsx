@@ -24,31 +24,21 @@ const SECTIONS = [
 
 const goalColor = (g) => PALETTE[g.color] || (typeof g.color === 'string' && g.color.startsWith('#') ? g.color : PALETTE.emerald);
 
-const CAL_TONES = {
-  bad: { tint: 'var(--danger)', topFg: 'var(--danger-strong)', dayFg: 'var(--danger-strong)' },
-  warn: { tint: 'var(--warn)', topFg: 'var(--warn)', dayFg: 'var(--text)' },
-  good: { tint: 'var(--accent)', topFg: 'var(--accent-strong)', dayFg: 'var(--accent-strong)' },
-  brand: { tint: 'var(--brand)', topFg: 'var(--brand-strong)', dayFg: 'var(--text)' },
-  neutral: { tint: 'var(--subtle)', topFg: 'var(--muted)', dayFg: 'var(--muted)' }
-};
-
 const CalendarBadge = memo(function CalendarBadge({ top, day, tone = 'neutral' }) {
-  const t = CAL_TONES[tone] || CAL_TONES.neutral;
+  const muted = tone === 'neutral';
   return (
     <div
-      className="glass-cal-badge w-12 h-12 shrink-0 select-none"
-      style={{ '--cal-tint': t.tint }}
+      className="glass-cal-badge w-11 h-11 sm:w-12 sm:h-12 shrink-0 select-none"
       aria-hidden="true"
     >
-      <span
-        className="h-[17px] w-full flex items-center justify-center text-[9.5px] font-bold uppercase tracking-[0.08em] leading-none"
-        style={{ color: t.topFg }}
-      >
+      <span className="h-[16px] w-full flex items-center justify-center text-[9px] font-bold uppercase tracking-[0.08em] leading-none text-subtle border-b border-[var(--glass-divider)]">
         {top}
       </span>
       <span
-        className="flex-1 w-full flex items-center justify-center num text-[17px] font-extrabold leading-none"
-        style={{ color: t.dayFg }}
+        className={cx(
+          'flex-1 w-full flex items-center justify-center num text-[16px] font-extrabold leading-none',
+          muted ? 'text-muted' : 'text-ink'
+        )}
       >
         {day}
       </span>
@@ -74,8 +64,8 @@ export default function Plan() {
     wish: state.wishlist.filter((w) => !w.purchased).length
   }), [state.goals.length, billList, state.subscriptions, state.netWorth.length, state.wishlist]);
   return (
-    <div className="space-y-5 pt-1">
-      <div className="overflow-x-auto no-scrollbar -mx-4 px-4 sm:mx-0 sm:px-0 py-1">
+    <div className="space-y-4 pt-0.5">
+      <div className="overflow-x-auto no-scrollbar -mx-4 px-4 sm:mx-0 sm:px-0 py-0.5">
         <div className="inline-flex gap-1 p-1 rounded-full glass-well" role="tablist" aria-label="Plan sections">
           {SECTIONS.map((s) => {
             const active = section === s.id;
@@ -89,11 +79,11 @@ export default function Plan() {
                 aria-selected={active}
                 onClick={() => setSection(s.id)}
                 className={cx(
-                  'press h-9 px-3.5 rounded-full inline-flex items-center gap-1.5 text-[13.5px] font-semibold whitespace-nowrap shrink-0 transition',
+                  'press h-8 sm:h-9 px-3 sm:px-3.5 rounded-full inline-flex items-center gap-1.5 text-[13px] font-semibold whitespace-nowrap shrink-0 transition',
                   active ? 'glass-btn-primary' : 'border border-transparent text-muted hover:text-ink'
                 )}
               >
-                <s.Icon size={15} />
+                <s.Icon size={14} />
                 {s.label}
                 {count > 0 && (
                   <span
@@ -101,11 +91,12 @@ export default function Plan() {
                     className={cx(
                       'min-w-[18px] h-[18px] px-1 rounded-full text-[10.5px] font-semibold inline-flex items-center justify-center tabular',
                       active
-                        ? 'bg-white/22 text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.34)]'
+                        ? 'text-current'
                         : urgent
                           ? 'glass-badge-warn'
-                          : 'glass-chip text-muted'
+                          : 'bg-[var(--glass-track)] text-muted'
                     )}
+                    style={active ? { backgroundColor: 'color-mix(in srgb, currentColor 16%, transparent)' } : undefined}
                   >
                     {count}
                   </span>
@@ -126,16 +117,16 @@ export default function Plan() {
 
 const SummaryCard = memo(function SummaryCard({ label, value, sub, action, ring, footer }) {
   return (
-    <section className="bg-hero hero-shine rounded-[26px] p-5 sm:p-6 contain-card">
+    <section className="bg-hero hero-shine rounded-[24px] p-4 sm:p-5 contain-card">
       <div className="flex items-center justify-between gap-3">
-        <p className="text-[13px] font-medium text-hero-muted truncate">{label}</p>
+        <p className="text-[12.5px] font-medium text-hero-muted truncate">{label}</p>
         {action && <div className="shrink-0">{action}</div>}
       </div>
-      <div className="flex items-center gap-4 mt-3">
+      <div className="flex items-center gap-3.5 mt-2.5">
         {ring}
         <div className="min-w-0 flex-1">
-          <p className="num text-[34px] sm:text-[38px] leading-[1.04] font-extrabold text-hero-fg truncate">{value}</p>
-          {sub && <p className="text-[13.5px] text-hero-muted mt-1.5 leading-snug">{sub}</p>}
+          <p className="num text-[32px] sm:text-[36px] leading-[1.04] font-extrabold text-hero-fg truncate">{value}</p>
+          {sub && <p className="text-[13px] text-hero-muted mt-1 leading-snug">{sub}</p>}
         </div>
       </div>
       {footer}
@@ -143,7 +134,7 @@ const SummaryCard = memo(function SummaryCard({ label, value, sub, action, ring,
   );
 });
 
-const AddButton = ({ onClick, label }) => <Button size="sm" onClick={onClick}><Plus size={16} /> {label}</Button>;
+const AddButton = ({ onClick, label }) => <Button size="sm" onClick={onClick}><Plus size={15} /> {label}</Button>;
 
 // ---------------- Goals ----------------
 function Goals() {
@@ -168,8 +159,8 @@ function Goals() {
         sub={target ? `of ${money(Math.round(target))}` : 'Set a goal to start saving'}
         ring={target > 0 && (
           <div className="shrink-0 rounded-full p-1 glass-ring-well">
-            <Ring value={saved} max={target} size={68} stroke={6} glow color="var(--accent)" track="var(--hero-track)" label={`${totalPct}% of total goals saved`}>
-              <span className="num text-[14px] font-extrabold text-hero-fg">{totalPct}%</span>
+            <Ring value={saved} max={target} size={64} stroke={5.5} color="var(--accent)" track="var(--hero-track)" label={`${totalPct}% of total goals saved`}>
+              <span className="num text-[13.5px] font-extrabold text-hero-fg">{totalPct}%</span>
             </Ring>
           </div>
         )}
@@ -178,7 +169,7 @@ function Goals() {
       {state.goals.length === 0 ? (
         <Card><EmptyState icon={<Target size={22} />} title="No goals yet" body="Saving for a trip, a laptop or a rainy-day fund? Add a goal and log deposits as you go." /></Card>
       ) : (
-        <div className="grid gap-3.5 sm:grid-cols-2">
+        <div className="grid gap-3 sm:grid-cols-2">
           {state.goals.map((g) => {
             const color = goalColor(g);
             const pct = g.target > 0 ? Math.min(100, (g.saved / g.target) * 100) : 0;
@@ -190,39 +181,37 @@ function Goals() {
             return (
               <article
                 key={g.id}
-                className="glass-envelope rounded-[24px] p-4 sm:p-5 contain-card flex flex-col justify-between"
-                style={{ '--env-tint': color }}
+                className="glass-tile rounded-[22px] p-4 contain-card flex flex-col justify-between"
               >
                 <div>
-                  <div className="flex items-start gap-3.5">
+                  <div className="flex items-start gap-3">
                     <div className="shrink-0 rounded-full p-1 glass-ring-well">
                       <Ring
                         value={g.saved}
                         max={g.target || 1}
-                        size={58}
-                        stroke={5.5}
-                        glow={done}
+                        size={52}
+                        stroke={4.5}
                         color={color}
-                        track={`color-mix(in srgb, ${color} 18%, var(--glass-track))`}
+                        track="var(--glass-track)"
                       >
-                        <span style={{ color }}><CatIcon name={g.icon} size={22} /></span>
+                        <span style={{ color }}><CatIcon name={g.icon} size={19} /></span>
                       </Ring>
                     </div>
                     <div className="flex-1 min-w-0 pt-0.5">
-                      <p className="font-display text-[16px] font-bold text-ink truncate">{g.name}</p>
-                      <p className="text-[13.5px] font-medium text-muted tabular mt-0.5">{money(g.saved)} of {money(g.target)}</p>
+                      <p className="font-display text-[15.5px] font-bold text-ink truncate">{g.name}</p>
+                      <p className="text-[13px] font-medium text-muted tabular mt-0.5">{money(g.saved)} of {money(g.target)}</p>
                       <p className="text-xs text-subtle mt-1 tabular">
                         {done ? 'Goal reached 🎉' : `${Math.round(pct)}% · ${money(remaining)} to go`}
                         {!done && plan.perWeek !== null ? ` · ${money(Math.ceil(plan.perWeek))}/wk by ${formatShortDate(`${g.deadline}T12:00:00`)}` : ''}
                       </p>
                     </div>
-                    <IconButton label={`Edit ${g.name}`} size={34} onClick={() => setEditing(g)}><Pencil size={15} /></IconButton>
+                    <IconButton label={`Edit ${g.name}`} size={32} onClick={() => setEditing(g)}><Pencil size={14} /></IconButton>
                   </div>
                 </div>
                 <div>
-                  <div className="grid grid-cols-2 gap-2.5 mt-4">
-                    <Button size="sm" variant="secondary" onClick={() => setMoving({ goal: g, dir: 'out' })} disabled={g.saved <= 0}><ArrowUpFromLine size={15} /> Withdraw</Button>
-                    <Button size="sm" variant="soft" onClick={() => setMoving({ goal: g, dir: 'in' })}><ArrowDownToLine size={15} /> Deposit</Button>
+                  <div className="grid grid-cols-2 gap-2 mt-3.5">
+                    <Button size="sm" variant="secondary" onClick={() => setMoving({ goal: g, dir: 'out' })} disabled={g.saved <= 0}><ArrowUpFromLine size={14} /> Withdraw</Button>
+                    <Button size="sm" variant="soft" onClick={() => setMoving({ goal: g, dir: 'in' })}><ArrowDownToLine size={14} /> Deposit</Button>
                   </div>
                   {deposits.length > 0 && (
                     <div className="mt-3 pt-2.5 border-t border-[var(--glass-divider)]">
@@ -277,7 +266,6 @@ function Goals() {
           open={!!moving}
           title={moving?.dir === 'in' ? `Deposit to ${moving?.goal.name}` : `Withdraw from ${moving?.goal.name}`}
           cta={moving?.dir === 'in' ? 'Deposit' : 'Withdraw'}
-          tone={moving?.dir === 'in' ? 'var(--accent)' : 'var(--brand)'}
           max={moving?.dir === 'out' ? moving?.goal.saved : undefined}
           remaining={moving?.dir === 'in' ? Math.max(0, roundMoney((moving?.goal.target || 0) - (moving?.goal.saved || 0))) : undefined}
           onClose={() => setMoving(null)}
@@ -360,8 +348,8 @@ function GoalEditor({ goal, onClose, onSave, onDelete }) {
               aria-checked={form.icon === n}
               aria-label={n}
               onClick={() => set({ icon: n })}
-              className={cx('press h-11 rounded-2xl flex items-center justify-center transition', form.icon === n ? 'border border-transparent' : 'glass-tile text-muted hover:text-ink')}
-              style={form.icon === n ? { background: `color-mix(in srgb, ${color} 16%, transparent)`, color, boxShadow: `var(--glass-icon-rim), inset 0 0 0 1.5px ${color}` } : undefined}
+              className={cx('press h-11 rounded-2xl flex items-center justify-center transition', form.icon === n ? 'glass-tile-active' : 'glass-tile text-muted hover:text-ink')}
+              style={form.icon === n ? { color } : undefined}
             >
               <CatIcon name={n} size={20} />
             </button>
@@ -374,7 +362,7 @@ function GoalEditor({ goal, onClose, onSave, onDelete }) {
   );
 }
 
-function AmountSheet({ open, title, cta, tone = 'var(--brand)', onClose, onSubmit, max, remaining }) {
+function AmountSheet({ open, title, cta, onClose, onSubmit, max, remaining }) {
   const money = useMoney();
   const [value, setValue] = useState('');
   const [error, setError] = useState('');
@@ -392,7 +380,7 @@ function AmountSheet({ open, title, cta, tone = 'var(--brand)', onClose, onSubmi
   return (
     <Sheet open={open} onClose={onClose} title={title} size="sm" footer={<Button className="w-full" onClick={submit}>{cta}</Button>}>
       <form onSubmit={submit} className="space-y-3.5">
-        <div className="glass-stage rounded-[22px] p-3.5" style={{ '--stage-tint': tone }}>
+        <div className="glass-stage rounded-[20px] p-3.5">
           <MoneyInput
             symbol={money.symbol}
             value={value}
@@ -457,9 +445,8 @@ function Bills() {
             <Ring
               value={paidCount}
               max={list.length}
-              size={64}
+              size={62}
               stroke={5.5}
-              glow={paidCount === list.length}
               color="var(--accent)"
               track="var(--hero-track)"
               label={`${paidCount} of ${list.length} bills paid`}
@@ -479,10 +466,9 @@ function Bills() {
             const hasDate = b.dueDate instanceof Date && !Number.isNaN(b.dueDate.getTime());
             const calTop = hasDate ? shortMonthLabel(b.dueDate) : 'DUE';
             const calDay = hasDate ? b.dueDate.getDate() : b.dueDay;
-            const calTone = b.isPaid ? 'good' : b.isOverdue ? 'bad' : (b.daysUntilDue === 0 || b.isDueSoon) ? 'warn' : 'brand';
             return (
-              <div key={b.id} className="flex items-center gap-3.5 px-4 py-3 min-h-[68px] hover:bg-[var(--glass-hover)] transition">
-                <CalendarBadge top={calTop} day={calDay} tone={calTone} />
+              <div key={b.id} className="flex items-center gap-3 px-4 py-2.5 min-h-[64px] hover:bg-[var(--glass-hover)] transition">
+                <CalendarBadge top={calTop} day={calDay} tone={b.isPaid ? 'neutral' : 'active'} />
                 <button type="button" onClick={() => setEditing(b)} className="flex-1 min-w-0 text-left">
                   <span className={cx('block text-[15px] font-semibold truncate', b.isPaid ? 'text-muted line-through decoration-1' : 'text-ink')}>{b.name}</span>
                   <span className="flex items-center flex-wrap gap-x-2 gap-y-1 mt-1">
@@ -555,7 +541,7 @@ function PaySheet({ item, onClose, onConfirm }) {
   return (
     <Sheet open onClose={onClose} title={`Mark ${item.name} paid`} size="sm" footer={<Button className="w-full" onClick={submit}>Mark paid</Button>}>
       <form onSubmit={submit} className="space-y-4">
-        <div className="glass-stage rounded-[22px] p-3.5" style={{ '--stage-tint': 'var(--brand)' }}>
+        <div className="glass-stage rounded-[20px] p-3.5">
           <Field label="Amount paid" hint={effectiveAmount !== item.amount ? `Usual amount: ${money(item.amount)}` : undefined}>
             <MoneyInput symbol={money.symbol} value={amountStr} onChange={(e) => setAmountStr(e.target.value)} placeholder={String(item.amount || 0)} inputClassName="text-xl font-bold" />
           </Field>
@@ -635,8 +621,6 @@ function BillEditor({ bill, onClose, onSave, onDelete }) {
 function Subscriptions() {
   const state = useStoreState();
   const actions = useStoreActions();
-  const dayKey = useStoreDay();
-  const dayDate = useMemo(() => dateFromDayKey(dayKey), [dayKey]);
   const { notify, ask } = useFeedback();
   const money = useMoney();
   const catMap = useCategoryMap();
@@ -658,9 +642,8 @@ function Subscriptions() {
             <Ring
               value={activeCount}
               max={list.length}
-              size={64}
+              size={62}
               stroke={5.5}
-              glow={activeCount > 0}
               color="var(--brand)"
               track="var(--hero-track)"
               label={`${activeCount} of ${list.length} active subscriptions`}
@@ -678,13 +661,11 @@ function Subscriptions() {
           {list.map((s) => {
             const dueDate = s.nextDue ? dateFromDayKey(s.nextDue) : null;
             const validDate = dueDate && !Number.isNaN(dueDate.getTime());
-            const diffDays = validDate ? Math.round((dueDate.getTime() - dayDate.getTime()) / 86400000) : null;
             const calTop = !s.active ? 'OFF' : validDate ? shortMonthLabel(dueDate) : 'SUB';
             const calDay = !s.active || !validDate ? '—' : dueDate.getDate();
-            const calTone = !s.active ? 'neutral' : diffDays !== null && diffDays <= 3 ? 'warn' : 'brand';
             return (
-              <div key={s.id} className={cx('flex items-center gap-3.5 px-4 py-3 min-h-[68px] hover:bg-[var(--glass-hover)] transition', !s.active && 'opacity-60')}>
-                <CalendarBadge top={calTop} day={calDay} tone={calTone} />
+              <div key={s.id} className={cx('flex items-center gap-3 px-4 py-2.5 min-h-[64px] hover:bg-[var(--glass-hover)] transition', !s.active && 'opacity-60')}>
+                <CalendarBadge top={calTop} day={calDay} tone={s.active ? 'active' : 'neutral'} />
                 <button type="button" onClick={() => setEditing(s)} className="flex-1 min-w-0 text-left">
                   <span className="block text-[15px] font-semibold text-ink truncate">{s.name}</span>
                   <span className="block text-[13px] text-muted tabular mt-0.5 leading-snug">
@@ -812,13 +793,10 @@ function NetWorth() {
     totalL > 0 ? { id: 'debts', value: totalL, color: 'var(--danger)', label: 'Debts' } : null
   ].filter(Boolean), [totalA, totalL]);
 
-  const vault = (title, items, total, tone, envTint, dotCls) => items.length > 0 && (
-    <section
-      className="glass-envelope rounded-[24px] overflow-hidden contain-card"
-      style={{ '--env-tint': envTint }}
-    >
+  const vault = (title, items, total, tone, dotCls) => items.length > 0 && (
+    <Card className="overflow-hidden contain-card">
       <div className="flex items-center justify-between gap-3 px-4 py-3 border-b border-[var(--glass-divider)]">
-        <span className="inline-flex items-center gap-2 text-[12.5px] font-bold uppercase tracking-[0.07em] text-muted">
+        <span className="inline-flex items-center gap-2 text-[12px] font-bold uppercase tracking-[0.07em] text-muted">
           <span className={cx('w-2 h-2 rounded-full', dotCls)} aria-hidden="true" />
           {title}
         </span>
@@ -826,13 +804,13 @@ function NetWorth() {
       </div>
       <div className="divide-y divide-[var(--glass-divider)]">
         {items.map((i) => (
-          <button key={i.id} type="button" onClick={() => setEditing(i)} className="w-full flex items-center justify-between gap-3 px-4 py-3.5 min-h-[56px] text-left hover:bg-[var(--glass-hover)] transition">
-            <span className="text-[15px] font-medium text-ink truncate">{i.name}</span>
-            <span className="num text-[15px] font-semibold text-ink">{money(i.amount)}</span>
+          <button key={i.id} type="button" onClick={() => setEditing(i)} className="w-full flex items-center justify-between gap-3 px-4 py-3 min-h-[52px] text-left hover:bg-[var(--glass-hover)] transition">
+            <span className="text-[14.5px] font-medium text-ink truncate">{i.name}</span>
+            <span className="num text-[14.5px] font-semibold text-ink">{money(i.amount)}</span>
           </button>
         ))}
       </div>
-    </section>
+    </Card>
   );
 
   return (
@@ -845,8 +823,8 @@ function NetWorth() {
           <div className="shrink-0 rounded-full p-1 glass-ring-well">
             <DonutRing
               segments={donutSegments}
-              size={72}
-              stroke={7}
+              size={70}
+              stroke={6.5}
               track="var(--hero-track)"
               label={`Assets ${assetPct}%, Debts ${100 - assetPct}%`}
             >
@@ -856,12 +834,12 @@ function NetWorth() {
         )}
         action={<AddButton label="Item" onClick={() => setEditing({ type: 'asset' })} />}
         footer={gross > 0 && (
-          <div className="mt-4 pt-3.5 border-t border-[var(--hero-line)] flex flex-wrap items-center justify-between gap-2 text-xs tabular">
-            <span className="inline-flex items-center gap-2 px-2.5 py-1 rounded-full hero-chip font-semibold">
-              <span className="w-2 h-2 rounded-full bg-accent shadow-[0_0_6px_var(--accent)]" />Assets {assetPct}%
+          <div className="mt-3.5 pt-3 border-t border-[var(--hero-line)] flex flex-wrap items-center justify-between gap-2 text-xs tabular">
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full hero-chip font-semibold">
+              <span className="w-2 h-2 rounded-full bg-accent" aria-hidden="true" />Assets {assetPct}%
             </span>
-            <span className="inline-flex items-center gap-2 px-2.5 py-1 rounded-full hero-chip font-semibold">
-              <span className="w-2 h-2 rounded-full bg-danger shadow-[0_0_6px_var(--danger)]" />Debts {100 - assetPct}%
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full hero-chip font-semibold">
+              <span className="w-2 h-2 rounded-full bg-danger" aria-hidden="true" />Debts {100 - assetPct}%
             </span>
           </div>
         )}
@@ -870,8 +848,8 @@ function NetWorth() {
         <Card><EmptyState icon={<Landmark size={22} />} title="Nothing tracked yet" body="Add bank accounts, investments and loans to see your net worth in one number." /></Card>
       ) : (
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 items-start">
-          {vault('Assets', assets, totalA, 'text-accent-strong', 'var(--accent)', 'bg-accent')}
-          {vault('Debts', debts, totalL, 'text-danger', 'var(--danger)', 'bg-danger')}
+          {vault('Assets', assets, totalA, 'text-accent-strong', 'bg-accent')}
+          {vault('Debts', debts, totalL, 'text-danger', 'bg-danger')}
         </div>
       )}
       {editing && (
@@ -977,9 +955,8 @@ function Wishlist() {
             <Ring
               value={Math.max(0, Math.min(safe, open))}
               max={open}
-              size={64}
+              size={62}
               stroke={5.5}
-              glow={safe >= open}
               color="var(--accent)"
               track="var(--hero-track)"
               label={`${affordPct}% of wishlist covered by safe-to-spend`}
@@ -997,7 +974,7 @@ function Wishlist() {
           {list.map((w) => {
             const affordable = w.price <= safe;
             return (
-              <div key={w.id} className={cx('flex items-center gap-3.5 px-4 py-3.5 min-h-[68px] hover:bg-[var(--glass-hover)] transition', w.purchased && 'opacity-55')}>
+              <div key={w.id} className={cx('flex items-center gap-3 px-4 py-3 min-h-[64px] hover:bg-[var(--glass-hover)] transition', w.purchased && 'opacity-55')}>
                 <button
                   type="button"
                   onClick={() => toggleBought(w)}
@@ -1005,11 +982,11 @@ function Wishlist() {
                   className={cx(
                     'press w-8 h-8 rounded-full inline-flex items-center justify-center shrink-0 transition',
                     w.purchased
-                      ? 'bg-accent border border-accent text-accent-fg shadow-[inset_0_1px_0_rgba(255,255,255,0.48),0_4px_12px_-3px_rgba(12,159,110,0.5)]'
-                      : 'glass-tile hover:border-brand'
+                      ? 'bg-accent border border-accent text-accent-fg'
+                      : 'glass-tile hover:border-line-strong'
                   )}
                 >
-                  {w.purchased ? <Check size={15} strokeWidth={3} /> : <span className="w-2.5 h-2.5 rounded-full bg-[var(--glass-handle)]/45" aria-hidden="true" />}
+                  {w.purchased ? <Check size={15} strokeWidth={3} /> : <span className="w-2 h-2 rounded-full bg-[var(--glass-handle)]/45" aria-hidden="true" />}
                 </button>
                 <button type="button" onClick={() => setEditing(w)} className="flex-1 min-w-0 text-left">
                   <span className={cx('block text-[15px] font-semibold text-ink truncate', w.purchased && 'line-through decoration-1 text-muted')}>{w.name}</span>
@@ -1025,7 +1002,7 @@ function Wishlist() {
                 {w.url && /^https?:\/\//i.test(w.url) && (
                   <a href={w.url} target="_blank" rel="noopener noreferrer" aria-label={`Open link for ${w.name}`} className="press w-9 h-9 rounded-full inline-flex items-center justify-center glass-btn-ghost transition"><ExternalLink size={16} /></a>
                 )}
-                <span className="num text-[15.5px] font-bold text-ink">{money(w.price)}</span>
+                <span className="num text-[15px] font-bold text-ink">{money(w.price)}</span>
               </div>
             );
           })}

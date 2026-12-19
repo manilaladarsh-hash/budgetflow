@@ -411,7 +411,7 @@ export default function AddSheet({ state: open, onClose }) {
           <Button size="lg" className="w-full" onClick={submit}>{cta}</Button>
         )}
       >
-        <form onSubmit={submit} className="space-y-5">
+        <form onSubmit={submit} className="space-y-4">
           <Segmented
             ariaLabel="Entry type"
             value={mode}
@@ -428,7 +428,7 @@ export default function AddSheet({ state: open, onClose }) {
             <>
               {hasAI && (
                 <div className="rounded-2xl glass-well p-2 flex items-center gap-1.5">
-                  <Sparkles size={18} className="text-accent ml-2 shrink-0" aria-hidden="true" />
+                  <Sparkles size={17} className="text-muted ml-2 shrink-0" aria-hidden="true" />
                   <input
                     value={aiText}
                     onChange={(e) => setAiText(e.target.value)}
@@ -456,22 +456,21 @@ export default function AddSheet({ state: open, onClose }) {
               )}
 
               <div
-                className="glass-stage rounded-[24px] p-4 text-center focus-within:ring-2 focus-within:ring-brand/25 transition-shadow"
-                style={{ '--stage-tint': mode === 'income' ? 'var(--accent)' : 'var(--danger)' }}
+                className="glass-stage rounded-[22px] px-4 py-4 text-center focus-within:ring-2 focus-within:ring-[var(--border-strong)] transition-shadow"
                 onClick={(e) => {
                   if (e.target.closest('button, input')) return;
                   amountInputRef.current?.focus();
                 }}
               >
-                <p className="text-[11px] font-semibold uppercase tracking-[0.09em] text-muted">
+                <p className="text-[10.5px] font-semibold uppercase tracking-[0.1em] text-subtle">
                   {mode === 'income' ? 'Income amount' : 'Expense amount'}
                 </p>
-                <div className="relative flex items-center justify-center min-h-[68px] px-9 mt-1">
+                <div className="relative flex items-center justify-center min-h-[64px] px-9 mt-1">
                   <div className="inline-flex items-baseline justify-center max-w-full overflow-hidden">
                     <span
                       className={cx(
                         'font-display text-[28px] sm:text-[32px] font-bold mr-1 select-none shrink-0 transition-colors',
-                        form.amount ? (mode === 'income' ? 'text-accent' : 'text-ink') : 'text-subtle/75'
+                        form.amount ? (mode === 'income' ? 'text-accent' : 'text-ink') : 'text-subtle/60'
                       )}
                       aria-hidden="true"
                     >
@@ -491,7 +490,7 @@ export default function AddSheet({ state: open, onClose }) {
                         placeholder="0.00"
                         aria-label="Amount"
                         data-autofocus
-                        className="col-start-1 row-start-1 w-full min-w-0 bg-transparent border-0 outline-none focus:outline-none focus-visible:outline-none num text-[42px] sm:text-[46px] font-extrabold leading-none text-ink placeholder:text-subtle/50 text-left px-0.5"
+                        className="col-start-1 row-start-1 w-full min-w-0 bg-transparent border-0 outline-none focus:outline-none focus-visible:outline-none num text-[42px] sm:text-[46px] font-extrabold leading-none text-ink placeholder:text-subtle/45 text-left px-0.5"
                       />
                     </span>
                   </div>
@@ -538,11 +537,11 @@ export default function AddSheet({ state: open, onClose }) {
                           type="button"
                           onClick={() => repeat(t)}
                           aria-label={`Repeat ${t.description}, ${money(t.amount)} in ${c?.name}`}
-                          className="press shrink-0 h-10 pl-1.5 pr-3.5 rounded-full glass-btn-secondary inline-flex items-center gap-2 text-sm font-medium transition"
+                          className="press shrink-0 h-9 pl-1.5 pr-3 rounded-full glass-btn-secondary inline-flex items-center gap-2 text-[13.5px] font-medium transition"
                         >
-                          <span className="w-7 h-7 rounded-full inline-flex items-center justify-center" style={{ background: `color-mix(in srgb, ${tint} 16%, transparent)`, color: tint, boxShadow: 'var(--glass-icon-rim)' }}><CatIcon name={c?.icon} size={14} /></span>
+                          <span className="w-6 h-6 rounded-full inline-flex items-center justify-center" style={{ background: `color-mix(in srgb, ${tint} 12%, transparent)`, color: tint }}><CatIcon name={c?.icon} size={13} /></span>
                           <span className="max-w-32 truncate text-ink">{t.description}</span>
-                          <span className="num text-[13px] font-bold text-muted">{money(t.amount)}</span>
+                          <span className="num text-[12.5px] font-bold text-muted">{money(t.amount)}</span>
                         </button>
                       );
                     })}
@@ -620,7 +619,7 @@ export default function AddSheet({ state: open, onClose }) {
                     max={today}
                     onChange={(e) => set({ day: e.target.value || today })}
                     aria-label="Pick a date"
-                    className={cx('flex-1 min-w-0 h-9 px-3 rounded-full glass-input text-sm text-ink transition', form.day !== today && form.day !== yesterday && 'border-accent')}
+                    className={cx('flex-1 min-w-0 h-9 px-3 rounded-full glass-input text-sm text-ink transition', form.day !== today && form.day !== yesterday && 'border-line-strong')}
                   />
                 </div>
               </div>
@@ -680,7 +679,7 @@ export default function AddSheet({ state: open, onClose }) {
                     >
                       <span className="w-9 h-9 rounded-[12px] glass-btn-soft inline-flex items-center justify-center shrink-0"><Upload size={17} /></span>
                       <span className="flex-1 min-w-0">
-                        <span className="block text-sm font-semibold">Import a bank or card statement</span>
+                        <span className="block text-sm font-semibold text-ink">Import a bank or card statement</span>
                         <span className="block text-xs text-muted">Add many entries at once, sorted automatically.</span>
                       </span>
                     </button>
@@ -712,9 +711,9 @@ export default function AddSheet({ state: open, onClose }) {
                 <p className="text-[13px] font-medium text-muted mb-2">To</p>
                 <CategoryPicker categories={categories} exclude={transfer.fromId} value={transfer.toId} onChange={(toId) => { setTransfer((t) => ({ ...t, toId })); setError(''); }} />
               </div>
-              <div className="glass-stage rounded-[24px] p-4 focus-within:ring-2 focus-within:ring-brand/25 transition-shadow" style={{ '--stage-tint': 'var(--brand)' }}>
+              <div className="glass-stage rounded-[22px] px-4 py-4 focus-within:ring-2 focus-within:ring-[var(--border-strong)] transition-shadow">
                 <div className="flex items-center justify-between mb-2">
-                  <label className="text-[12px] font-semibold uppercase tracking-[0.08em] text-muted" htmlFor="transfer-amount">Amount</label>
+                  <label className="text-[10.5px] font-semibold uppercase tracking-[0.1em] text-subtle" htmlFor="transfer-amount">Amount</label>
                   {fromCat && fromCat.balance > 0 && (
                     <button
                       type="button"
@@ -727,7 +726,7 @@ export default function AddSheet({ state: open, onClose }) {
                 </div>
                 <div className="flex items-center justify-center min-h-[56px]">
                   <div className="inline-flex items-baseline justify-center max-w-full overflow-hidden">
-                    <span className={cx('font-display text-[26px] font-bold mr-1 select-none shrink-0', transfer.amount ? 'text-ink' : 'text-subtle/75')} aria-hidden="true">
+                    <span className={cx('font-display text-[26px] font-bold mr-1 select-none shrink-0', transfer.amount ? 'text-ink' : 'text-subtle/60')} aria-hidden="true">
                       {money.symbol}
                     </span>
                     <span className="inline-grid items-center min-w-0 max-w-full">
@@ -742,7 +741,7 @@ export default function AddSheet({ state: open, onClose }) {
                         value={transfer.amount}
                         onChange={(e) => { setTransfer((t) => ({ ...t, amount: e.target.value })); setError(''); }}
                         placeholder="0.00"
-                        className="col-start-1 row-start-1 w-full min-w-0 bg-transparent border-0 outline-none focus:outline-none focus-visible:outline-none num text-[36px] font-extrabold leading-none text-ink placeholder:text-subtle/50 text-left px-0.5"
+                        className="col-start-1 row-start-1 w-full min-w-0 bg-transparent border-0 outline-none focus:outline-none focus-visible:outline-none num text-[36px] font-extrabold leading-none text-ink placeholder:text-subtle/45 text-left px-0.5"
                       />
                     </span>
                   </div>
@@ -762,7 +761,7 @@ export default function AddSheet({ state: open, onClose }) {
               <Field label="What was it?">
                 <TextInput value={splitLabel} onChange={(e) => setSplitLabel(e.target.value)} placeholder="e.g. Costco run" maxLength={60} />
               </Field>
-              <div className="glass-stage rounded-[22px] p-2.5 flex items-center gap-2" style={{ '--stage-tint': 'var(--brand)' }}>
+              <div className="glass-stage rounded-[20px] p-2.5 flex items-center gap-2">
                 <MoneyInput
                   symbol={money.symbol}
                   value={splitEvenInput}
@@ -777,51 +776,41 @@ export default function AddSheet({ state: open, onClose }) {
                 </Button>
               </div>
               <div className="space-y-3">
-                {lines.map((line, i) => {
-                  const pickedCat = catMap.get(line.categoryId);
-                  const envTint = pickedCat ? tintFor(pickedCat) : 'transparent';
-                  return (
-                    <div key={i} className="glass-envelope rounded-[22px] p-3.5 space-y-2.5" style={{ '--env-tint': envTint }}>
-                      <div className="flex items-center justify-between">
-                        <span className="text-[12.5px] font-semibold uppercase tracking-[0.06em] text-muted">Part {i + 1}</span>
-                        {lines.length > 2 && (
-                          <button type="button" onClick={() => setLines((ls) => ls.filter((_, j) => j !== i))} aria-label={`Remove part ${i + 1}`} className="press w-8 h-8 rounded-full glass-btn-ghost hover:text-danger inline-flex items-center justify-center transition"><X size={16} /></button>
-                        )}
-                      </div>
-                      <div className="flex gap-2 overflow-x-auto no-scrollbar -mx-3.5 px-3.5 py-0.5" role="radiogroup" aria-label={`Budget for part ${i + 1}`}>
-                        {categories.map((c) => {
-                          const active = line.categoryId === c.id;
-                          const tint = tintFor(c);
-                          return (
-                            <button
-                              key={c.id}
-                              type="button"
-                              role="radio"
-                              aria-checked={active}
-                              onClick={() => { setLines((ls) => ls.map((l, j) => (j === i ? { ...l, categoryId: c.id } : l))); setError(''); }}
-                              className={cx(
-                                'press h-9 px-3 rounded-full text-sm font-medium inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 transition',
-                                active ? 'border border-transparent font-semibold' : 'glass-chip'
-                              )}
-                              style={active ? {
-                                background: `linear-gradient(180deg, color-mix(in srgb, ${tint} 22%, transparent) 0%, color-mix(in srgb, ${tint} 13%, transparent) 100%)`,
-                                color: tint,
-                                borderColor: `color-mix(in srgb, ${tint} 48%, transparent)`,
-                                boxShadow: `inset 0 1px 0 rgba(255, 255, 255, 0.36), inset 0 0 0 1px ${tint}`
-                              } : undefined}
-                            >
-                              <CatIcon name={c.icon} size={15} /> {c.name}
-                            </button>
-                          );
-                        })}
-                      </div>
-                      <div className="grid grid-cols-[120px_1fr] gap-2">
-                        <MoneyInput symbol={money.symbol} value={line.amount} onChange={(e) => { setLines((ls) => ls.map((l, j) => (j === i ? { ...l, amount: e.target.value } : l))); setError(''); }} placeholder="0.00" aria-label={`Amount for part ${i + 1}`} />
-                        <TextInput value={line.description} onChange={(e) => setLines((ls) => ls.map((l, j) => (j === i ? { ...l, description: e.target.value } : l)))} placeholder="Note (optional)" aria-label={`Note for part ${i + 1}`} />
-                      </div>
+                {lines.map((line, i) => (
+                  <div key={i} className="glass-tile rounded-[20px] p-3.5 space-y-2.5">
+                    <div className="flex items-center justify-between">
+                      <span className="text-[11.5px] font-semibold uppercase tracking-[0.07em] text-subtle">Part {i + 1}</span>
+                      {lines.length > 2 && (
+                        <button type="button" onClick={() => setLines((ls) => ls.filter((_, j) => j !== i))} aria-label={`Remove part ${i + 1}`} className="press w-8 h-8 rounded-full glass-btn-ghost hover:text-danger inline-flex items-center justify-center transition"><X size={16} /></button>
+                      )}
                     </div>
-                  );
-                })}
+                    <div className="flex gap-2 overflow-x-auto no-scrollbar -mx-3.5 px-3.5 py-0.5" role="radiogroup" aria-label={`Budget for part ${i + 1}`}>
+                      {categories.map((c) => {
+                        const active = line.categoryId === c.id;
+                        const tint = tintFor(c);
+                        return (
+                          <button
+                            key={c.id}
+                            type="button"
+                            role="radio"
+                            aria-checked={active}
+                            onClick={() => { setLines((ls) => ls.map((l, j) => (j === i ? { ...l, categoryId: c.id } : l))); setError(''); }}
+                            className={cx(
+                              'press h-9 px-3 rounded-full text-sm inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 transition',
+                              active ? 'glass-chip-active font-semibold' : 'glass-chip font-medium'
+                            )}
+                          >
+                            <span style={{ color: tint }}><CatIcon name={c.icon} size={14} /></span> {c.name}
+                          </button>
+                        );
+                      })}
+                    </div>
+                    <div className="grid grid-cols-[120px_1fr] gap-2">
+                      <MoneyInput symbol={money.symbol} value={line.amount} onChange={(e) => { setLines((ls) => ls.map((l, j) => (j === i ? { ...l, amount: e.target.value } : l))); setError(''); }} placeholder="0.00" aria-label={`Amount for part ${i + 1}`} />
+                      <TextInput value={line.description} onChange={(e) => setLines((ls) => ls.map((l, j) => (j === i ? { ...l, description: e.target.value } : l)))} placeholder="Note (optional)" aria-label={`Note for part ${i + 1}`} />
+                    </div>
+                  </div>
+                ))}
               </div>
               <Button variant="secondary" className="w-full" onClick={() => setLines((ls) => [...ls, blankLine()])}><Plus size={18} /> Add part</Button>
             </>

@@ -1,283 +1,292 @@
 @import "tailwindcss";
 
 /* ==========================================================================
-   BudgetFlow 5 design tokens — Apple iOS 26 Liquid Glass aesthetic
-   - hero / glass-*: neutral translucent Liquid Glass with specular rims & refraction
-   - brand:  calm cool-sapphire for primary actions and active navigation
-   - accent: emerald green for healthy balances, under-pace and income
-   - danger / warn: over budget / close to it
+   BudgetFlow 5 design tokens — Monochrome Apple Card Liquid Glass aesthetic
+   - hero / glass-*: pure monochrome alabaster, titanium & obsidian Liquid Glass
+   - brand:  obsidian smoked glass (light) / frosted pearl titanium (dark)
+   - accent: emerald green for healthy balances, income & native toggles
+   - danger / warn / info: strictly semantic financial numbers, arcs & badges
    ========================================================================== */
 :root {
-  --bg: #edf1f8;
+  --bg: #f5f6f8;
   --bg-glow:
-    radial-gradient(960px 520px at 88% -8%, rgba(96, 165, 250, 0.22), transparent 62%),
-    radial-gradient(780px 460px at -8% 6%, rgba(45, 212, 191, 0.13), transparent 60%),
-    radial-gradient(720px 540px at 12% 62%, rgba(147, 197, 253, 0.15), transparent 64%),
-    radial-gradient(700px 520px at 94% 86%, rgba(186, 230, 253, 0.17), transparent 62%),
-    linear-gradient(180deg, rgba(255, 255, 255, 0.50) 0%, rgba(236, 242, 252, 0.14) 48%, rgba(226, 235, 248, 0.34) 100%);
+    radial-gradient(940px 520px at 86% -10%, rgba(255, 255, 255, 0.92), transparent 62%),
+    radial-gradient(780px 460px at -8% 6%, rgba(224, 228, 236, 0.56), transparent 60%),
+    radial-gradient(720px 540px at 14% 64%, rgba(255, 255, 255, 0.64), transparent 64%),
+    radial-gradient(680px 500px at 92% 88%, rgba(218, 222, 232, 0.44), transparent 62%),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.54) 0%, rgba(245, 246, 248, 0.14) 48%, rgba(235, 238, 244, 0.42) 100%);
   --surface: #ffffff;
-  --surface-2: #f1f4f9;
-  --surface-3: #e4e9f2;
-  --border: rgba(15, 23, 42, 0.068);
-  --border-strong: rgba(15, 23, 42, 0.13);
-  --text: #0f141f;
-  --muted: #555e72;
-  --subtle: #838ca0;
+  --surface-2: #eef0f4;
+  --surface-3: #e3e6ec;
+  --border: rgba(12, 14, 19, 0.068);
+  --border-strong: rgba(12, 14, 19, 0.13);
+  --text: #0c0e13;
+  --muted: #5a6070;
+  --subtle: #8b91a0;
 
-  --brand: #2563eb;
-  --brand-strong: #1d4ed8;
+  --brand: #14171f;
+  --brand-strong: #0c0e13;
   --brand-fg: #ffffff;
-  --brand-soft: rgba(37, 99, 235, 0.10);
-  --hero: linear-gradient(154deg, rgba(255, 255, 255, 0.92) 0%, rgba(246, 250, 255, 0.68) 50%, rgba(255, 255, 255, 0.86) 100%);
-  --hero-fg: #0e1421;
-  --hero-muted: rgba(14, 20, 33, 0.56);
-  --hero-chip: rgba(15, 23, 42, 0.04);
-  --hero-chip-border: rgba(15, 23, 42, 0.075);
-  --hero-line: rgba(15, 23, 42, 0.075);
-  --hero-track: rgba(15, 23, 42, 0.085);
-  --hero-marker: rgba(15, 23, 42, 0.58);
+  --brand-soft: rgba(15, 18, 26, 0.08);
+  --hero: linear-gradient(154deg, rgba(255, 255, 255, 0.94) 0%, rgba(248, 249, 251, 0.72) 52%, rgba(255, 255, 255, 0.88) 100%);
+  --hero-fg: #0c0e13;
+  --hero-muted: rgba(12, 14, 19, 0.56);
+  --hero-chip: rgba(12, 14, 19, 0.045);
+  --hero-chip-border: rgba(12, 14, 19, 0.075);
+  --hero-line: rgba(12, 14, 19, 0.075);
+  --hero-track: rgba(12, 14, 19, 0.085);
+  --hero-marker: rgba(12, 14, 19, 0.58);
   --hero-shadow:
     inset 0 1.5px 0 rgba(255, 255, 255, 1),
-    inset 0 -1px 0 rgba(15, 23, 42, 0.055),
+    inset 0 -1px 0 rgba(12, 14, 19, 0.055),
     inset 1px 0 0 rgba(255, 255, 255, 0.88),
     inset -1px 0 0 rgba(255, 255, 255, 0.54),
-    0 0 0 1px rgba(15, 23, 42, 0.06),
-    0 24px 52px -20px rgba(15, 23, 42, 0.15),
-    0 4px 12px -4px rgba(15, 23, 42, 0.055);
-  --hero-glare: linear-gradient(132deg, rgba(255, 255, 255, 0.96) 0%, rgba(255, 255, 255, 0.30) 32%, transparent 56%);
-  --hero-caustic: radial-gradient(340px 220px at 88% 6%, rgba(147, 197, 253, 0.25), rgba(186, 230, 253, 0.10) 46%, transparent 72%);
+    0 0 0 1px rgba(12, 14, 19, 0.062),
+    0 22px 48px -20px rgba(12, 14, 19, 0.14),
+    0 4px 12px -4px rgba(12, 14, 19, 0.05);
+  --hero-glare: linear-gradient(132deg, rgba(255, 255, 255, 0.96) 0%, rgba(255, 255, 255, 0.28) 32%, transparent 56%);
+  --hero-caustic: radial-gradient(340px 220px at 88% 6%, rgba(255, 255, 255, 0.68), rgba(226, 230, 238, 0.16) 46%, transparent 72%);
 
-  --accent: #0c9f6e;
+  --accent: #0f9f6e;
   --accent-strong: #067a54;
   --accent-fg: #ffffff;
-  --accent-soft: rgba(12, 159, 110, 0.10);
+  --accent-soft: rgba(15, 159, 110, 0.10);
   --danger: #e13b57;
   --danger-strong: #be2542;
   --danger-soft: rgba(225, 59, 87, 0.09);
   --warn: #b86604;
   --warn-soft: rgba(217, 119, 6, 0.11);
-  --info: #2563eb;
-  --info-soft: rgba(37, 99, 235, 0.10);
+  --info: #3b82f6;
+  --info-soft: rgba(59, 130, 246, 0.10);
 
-  --shadow: 0 1px 2px rgba(15, 23, 42, 0.035), 0 10px 28px -8px rgba(15, 23, 42, 0.075);
-  --shadow-lg: 0 20px 54px -10px rgba(15, 23, 42, 0.20);
-  --shadow-brand: 0 10px 26px -8px rgba(37, 99, 235, 0.44);
-  --scrim: rgba(12, 18, 32, 0.28);
+  --shadow: 0 1px 2px rgba(12, 14, 19, 0.035), 0 10px 26px -8px rgba(12, 14, 19, 0.07);
+  --shadow-lg: 0 20px 52px -10px rgba(12, 14, 19, 0.18);
+  --shadow-brand: 0 10px 24px -10px rgba(9, 10, 14, 0.34);
+  --scrim: rgba(10, 12, 17, 0.28);
 
-  /* Unified iOS 26 / macOS Tahoe Liquid Glass material tokens (light) */
-  --nav-bg: linear-gradient(180deg, rgba(255, 255, 255, 0.86) 0%, rgba(246, 250, 255, 0.74) 100%);
+  /* Unified Monochrome Apple Card Liquid Glass material tokens (light) */
+  --nav-bg: linear-gradient(180deg, rgba(255, 255, 255, 0.88) 0%, rgba(248, 249, 251, 0.78) 100%);
   --glass-rim:
     inset 0 1.5px 0 rgba(255, 255, 255, 1),
-    inset 0 -1px 0 rgba(15, 23, 42, 0.055),
-    inset 1px 0 0 rgba(255, 255, 255, 0.82),
-    inset -1px 0 0 rgba(255, 255, 255, 0.54),
-    0 16px 38px -14px rgba(15, 23, 42, 0.16),
-    0 2px 6px -2px rgba(15, 23, 42, 0.055);
+    inset 0 -1px 0 rgba(12, 14, 19, 0.055),
+    inset 1px 0 0 rgba(255, 255, 255, 0.84),
+    inset -1px 0 0 rgba(255, 255, 255, 0.56),
+    0 14px 36px -14px rgba(12, 14, 19, 0.14),
+    0 2px 6px -2px rgba(12, 14, 19, 0.05);
   --hero-chip-rim: inset 0 1px 0 rgba(255, 255, 255, 0.92);
-  --glass-hover: rgba(15, 23, 42, 0.034);
-  --glass-divider: rgba(15, 23, 42, 0.068);
-  --glass-track: rgba(15, 23, 42, 0.082);
-  --glass-handle: rgba(15, 23, 42, 0.16);
-  --glass-gloss: linear-gradient(180deg, rgba(255, 255, 255, 0.64) 0%, rgba(255, 255, 255, 0.15) 46%, rgba(15, 23, 42, 0.02) 100%);
-  --glass-icon-rim: inset 0 1px 0 rgba(255, 255, 255, 0.82), inset 0 -1px 0 rgba(15, 23, 42, 0.048);
+  --glass-hover: rgba(12, 14, 19, 0.034);
+  --glass-divider: rgba(12, 14, 19, 0.068);
+  --glass-track: rgba(12, 14, 19, 0.082);
+  --glass-handle: rgba(12, 14, 19, 0.16);
+  --glass-gloss: linear-gradient(180deg, rgba(255, 255, 255, 0.64) 0%, rgba(255, 255, 255, 0.14) 46%, rgba(12, 14, 19, 0.02) 100%);
+  --glass-icon-rim: inset 0 1px 0 rgba(255, 255, 255, 0.84), inset 0 -1px 0 rgba(12, 14, 19, 0.048);
 
-  --glass-card-bg: linear-gradient(160deg, rgba(255, 255, 255, 0.86) 0%, rgba(248, 251, 255, 0.66) 54%, rgba(255, 255, 255, 0.80) 100%);
-  --glass-card-border: rgba(15, 23, 42, 0.066);
+  --glass-card-bg: linear-gradient(160deg, rgba(255, 255, 255, 0.88) 0%, rgba(249, 250, 252, 0.72) 54%, rgba(255, 255, 255, 0.84) 100%);
+  --glass-card-border: rgba(12, 14, 19, 0.068);
   --glass-card-shadow:
     inset 0 1.5px 0 rgba(255, 255, 255, 1),
-    inset 0 -1px 0 rgba(15, 23, 42, 0.045),
+    inset 0 -1px 0 rgba(12, 14, 19, 0.045),
     inset 1px 0 0 rgba(255, 255, 255, 0.84),
     inset -1px 0 0 rgba(255, 255, 255, 0.50),
-    0 14px 32px -14px rgba(15, 23, 42, 0.11),
-    0 2px 6px -2px rgba(15, 23, 42, 0.042);
+    0 12px 30px -14px rgba(12, 14, 19, 0.10),
+    0 2px 6px -2px rgba(12, 14, 19, 0.04);
 
-  --glass-tile-bg: linear-gradient(158deg, rgba(255, 255, 255, 0.88) 0%, rgba(247, 250, 255, 0.68) 56%, rgba(255, 255, 255, 0.82) 100%);
-  --glass-tile-bg-hover: linear-gradient(158deg, rgba(255, 255, 255, 0.97) 0%, rgba(249, 252, 255, 0.84) 56%, rgba(255, 255, 255, 0.94) 100%);
-  --glass-tile-border: rgba(15, 23, 42, 0.070);
+  --glass-tile-bg: linear-gradient(158deg, rgba(255, 255, 255, 0.90) 0%, rgba(248, 249, 251, 0.74) 56%, rgba(255, 255, 255, 0.86) 100%);
+  --glass-tile-bg-hover: linear-gradient(158deg, rgba(255, 255, 255, 0.98) 0%, rgba(250, 251, 252, 0.88) 56%, rgba(255, 255, 255, 0.96) 100%);
+  --glass-tile-border: rgba(12, 14, 19, 0.072);
   --glass-tile-shadow:
     inset 0 1.5px 0 rgba(255, 255, 255, 1),
-    inset 0 -1px 0 rgba(15, 23, 42, 0.048),
+    inset 0 -1px 0 rgba(12, 14, 19, 0.048),
     inset 1px 0 0 rgba(255, 255, 255, 0.84),
     inset -1px 0 0 rgba(255, 255, 255, 0.50),
-    0 10px 24px -12px rgba(15, 23, 42, 0.11),
-    0 1px 3px rgba(15, 23, 42, 0.038);
-  --glass-tile-active-bg: linear-gradient(158deg, rgba(255, 255, 255, 0.82) 0%, rgba(37, 99, 235, 0.12) 56%, rgba(37, 99, 235, 0.09) 100%);
-  --glass-tile-active-border: rgba(37, 99, 235, 0.30);
-  --glass-tile-active-shadow: inset 0 1.5px 0 rgba(255, 255, 255, 0.95), inset 0 -1px 0 rgba(37, 99, 235, 0.10), 0 6px 18px -8px rgba(37, 99, 235, 0.24);
+    0 8px 22px -12px rgba(12, 14, 19, 0.10),
+    0 1px 3px rgba(12, 14, 19, 0.036);
+  --glass-tile-active-bg: linear-gradient(158deg, rgba(255, 255, 255, 0.94) 0%, rgba(15, 18, 26, 0.065) 56%, rgba(15, 18, 26, 0.085) 100%);
+  --glass-tile-active-border: rgba(12, 14, 19, 0.24);
+  --glass-tile-active-shadow: inset 0 1.5px 0 rgba(255, 255, 255, 0.98), inset 0 -1px 0 rgba(12, 14, 19, 0.065), 0 6px 18px -8px rgba(12, 14, 19, 0.14);
 
-  --glass-ring-well-bg: linear-gradient(155deg, rgba(255, 255, 255, 0.92) 0%, rgba(242, 247, 255, 0.66) 55%, rgba(255, 255, 255, 0.86) 100%);
-  --glass-ring-well-border: rgba(15, 23, 42, 0.068);
+  --glass-ring-well-bg: linear-gradient(155deg, rgba(255, 255, 255, 0.94) 0%, rgba(244, 245, 248, 0.72) 55%, rgba(255, 255, 255, 0.88) 100%);
+  --glass-ring-well-border: rgba(12, 14, 19, 0.068);
   --glass-ring-well-shadow:
     inset 0 1.5px 0 rgba(255, 255, 255, 1),
-    inset 0 -1px 0 rgba(15, 23, 42, 0.05),
-    inset 0 4px 12px rgba(15, 23, 42, 0.035),
-    0 8px 22px -12px rgba(15, 23, 42, 0.14);
+    inset 0 -1px 0 rgba(12, 14, 19, 0.05),
+    inset 0 4px 12px rgba(12, 14, 19, 0.032),
+    0 8px 20px -12px rgba(12, 14, 19, 0.12);
 
-  --glass-stage-bg: linear-gradient(164deg, rgba(255, 255, 255, 0.92) 0%, rgba(246, 250, 255, 0.74) 52%, rgba(255, 255, 255, 0.86) 100%);
+  --glass-stage-bg: linear-gradient(164deg, rgba(255, 255, 255, 0.94) 0%, rgba(247, 248, 250, 0.78) 52%, rgba(255, 255, 255, 0.88) 100%);
   --glass-stage-glare: rgba(255, 255, 255, 0.92);
-  --glass-stage-border: rgba(15, 23, 42, 0.075);
+  --glass-stage-border: rgba(12, 14, 19, 0.075);
   --glass-stage-shadow:
     inset 0 1.5px 0 rgba(255, 255, 255, 1),
-    inset 0 -1px 0 rgba(15, 23, 42, 0.045),
+    inset 0 -1px 0 rgba(12, 14, 19, 0.045),
     inset 1px 0 0 rgba(255, 255, 255, 0.86),
     inset -1px 0 0 rgba(255, 255, 255, 0.56),
-    0 12px 30px -14px rgba(15, 23, 42, 0.11),
-    0 2px 6px -2px rgba(15, 23, 42, 0.04);
+    0 10px 26px -14px rgba(12, 14, 19, 0.10),
+    0 2px 6px -2px rgba(12, 14, 19, 0.036);
 
-  --glass-env-glare: rgba(255, 255, 255, 0.84);
+  --glass-env-glare: rgba(255, 255, 255, 0.86);
   --glass-env-shadow:
     inset 0 1.5px 0 rgba(255, 255, 255, 1),
-    inset 0 -1px 0 rgba(15, 23, 42, 0.048),
+    inset 0 -1px 0 rgba(12, 14, 19, 0.048),
     inset 1px 0 0 rgba(255, 255, 255, 0.86),
     inset -1px 0 0 rgba(255, 255, 255, 0.50),
-    0 10px 24px -14px rgba(15, 23, 42, 0.12),
-    0 1px 3px rgba(15, 23, 42, 0.04);
+    0 8px 22px -14px rgba(12, 14, 19, 0.11),
+    0 1px 3px rgba(12, 14, 19, 0.036);
   --glass-env-shadow-hover:
     inset 0 1.5px 0 rgba(255, 255, 255, 1),
-    inset 0 -1px 0 rgba(15, 23, 42, 0.055),
+    inset 0 -1px 0 rgba(12, 14, 19, 0.055),
     inset 1px 0 0 rgba(255, 255, 255, 0.94),
     inset -1px 0 0 rgba(255, 255, 255, 0.64),
-    0 16px 32px -14px rgba(15, 23, 42, 0.16),
-    0 3px 8px -2px rgba(15, 23, 42, 0.06);
+    0 14px 28px -14px rgba(12, 14, 19, 0.15),
+    0 3px 8px -2px rgba(12, 14, 19, 0.055);
 
-  --glass-lens-bg: linear-gradient(180deg, rgba(255, 255, 255, 1) 0%, rgba(249, 252, 255, 0.94) 54%, rgba(241, 246, 255, 0.90) 100%);
-  --glass-lens-border: rgba(255, 255, 255, 0.96);
+  --glass-lens-bg: linear-gradient(180deg, rgba(255, 255, 255, 1) 0%, rgba(248, 249, 251, 0.94) 56%, rgba(242, 244, 247, 0.92) 100%);
+  --glass-lens-border: rgba(255, 255, 255, 0.98);
   --glass-lens-shadow:
     inset 0 1.5px 0 rgba(255, 255, 255, 1),
-    inset 0 -1px 0 rgba(37, 99, 235, 0.08),
-    inset 1px 0 0 rgba(255, 255, 255, 0.86),
-    inset -1px 0 0 rgba(255, 255, 255, 0.68),
-    0 0 0 0.5px rgba(15, 23, 42, 0.065),
-    0 5px 14px -3px rgba(15, 23, 42, 0.13),
-    0 1px 3px rgba(15, 23, 42, 0.05);
+    inset 0 -1px 0 rgba(12, 14, 19, 0.06),
+    inset 1px 0 0 rgba(255, 255, 255, 0.88),
+    inset -1px 0 0 rgba(255, 255, 255, 0.70),
+    0 0 0 0.5px rgba(12, 14, 19, 0.075),
+    0 4px 12px -3px rgba(12, 14, 19, 0.12),
+    0 1px 3px rgba(12, 14, 19, 0.05);
 
-  --glass-cal-border: rgba(15, 23, 42, 0.082);
+  --glass-cal-bg: linear-gradient(180deg, rgba(12, 14, 19, 0.042) 0, rgba(12, 14, 19, 0.042) 17px, rgba(12, 14, 19, 0.08) 17px, rgba(12, 14, 19, 0.08) 18px, rgba(255, 255, 255, 0.94) 18px, rgba(247, 248, 250, 0.90) 100%);
+  --glass-cal-border: rgba(12, 14, 19, 0.085);
   --glass-cal-shadow:
     inset 0 1.5px 0 rgba(255, 255, 255, 0.96),
-    inset 0 -1px 0 rgba(15, 23, 42, 0.055),
-    0 5px 14px -7px rgba(15, 23, 42, 0.14),
-    0 1px 2px rgba(15, 23, 42, 0.05);
+    inset 0 -1px 0 rgba(12, 14, 19, 0.055),
+    0 4px 12px -7px rgba(12, 14, 19, 0.13),
+    0 1px 2px rgba(12, 14, 19, 0.045);
 
-  --glass-sheet-bg: linear-gradient(168deg, rgba(255, 255, 255, 0.92) 0%, rgba(245, 249, 255, 0.82) 54%, rgba(255, 255, 255, 0.90) 100%);
-  --glass-sheet-border: rgba(255, 255, 255, 0.88);
-  --glass-sheet-shadow: inset 0 1.5px 0 rgba(255, 255, 255, 1), inset 1px 0 0 rgba(255, 255, 255, 0.82), inset -1px 0 0 rgba(255, 255, 255, 0.60), 0 0 0 1px rgba(15, 23, 42, 0.072), 0 28px 68px -14px rgba(15, 23, 42, 0.25);
+  --glass-sheet-bg: linear-gradient(168deg, rgba(255, 255, 255, 0.94) 0%, rgba(247, 248, 250, 0.86) 54%, rgba(255, 255, 255, 0.92) 100%);
+  --glass-sheet-border: rgba(255, 255, 255, 0.90);
+  --glass-sheet-shadow: inset 0 1.5px 0 rgba(255, 255, 255, 1), inset 1px 0 0 rgba(255, 255, 255, 0.84), inset -1px 0 0 rgba(255, 255, 255, 0.62), 0 0 0 1px rgba(12, 14, 19, 0.075), 0 28px 66px -14px rgba(12, 14, 19, 0.24);
 
-  --glass-pill-bg: linear-gradient(180deg, rgba(255, 255, 255, 0.88) 0%, rgba(245, 249, 255, 0.70) 100%);
-  --glass-pill-bg-hover: linear-gradient(180deg, rgba(255, 255, 255, 0.97) 0%, rgba(248, 251, 255, 0.85) 100%);
-  --glass-pill-border: rgba(15, 23, 42, 0.074);
-  --glass-pill-shadow: inset 0 1.5px 0 rgba(255, 255, 255, 0.98), inset 0 -1px 0 rgba(15, 23, 42, 0.048), 0 4px 14px -5px rgba(15, 23, 42, 0.105);
+  --glass-pill-bg: linear-gradient(180deg, rgba(255, 255, 255, 0.90) 0%, rgba(247, 248, 250, 0.74) 100%);
+  --glass-pill-bg-hover: linear-gradient(180deg, rgba(255, 255, 255, 0.98) 0%, rgba(250, 251, 252, 0.88) 100%);
+  --glass-pill-border: rgba(12, 14, 19, 0.075);
+  --glass-pill-shadow: inset 0 1.5px 0 rgba(255, 255, 255, 0.98), inset 0 -1px 0 rgba(12, 14, 19, 0.048), 0 4px 12px -5px rgba(12, 14, 19, 0.095);
 
-  --glass-btn-primary-bg: linear-gradient(180deg, rgba(255, 255, 255, 0.36) 0%, rgba(255, 255, 255, 0.06) 48%, rgba(0, 0, 0, 0.04) 100%), linear-gradient(155deg, rgba(59, 130, 246, 0.94) 0%, rgba(37, 99, 235, 0.96) 58%, rgba(29, 78, 216, 0.98) 100%);
-  --glass-btn-primary-border: rgba(255, 255, 255, 0.30);
-  --glass-btn-primary-shadow: inset 0 1.5px 0 rgba(255, 255, 255, 0.58), inset 0 -1.5px 0 rgba(12, 34, 110, 0.22), inset 1px 0 0 rgba(255, 255, 255, 0.24), 0 0 0 1px rgba(29, 78, 216, 0.22), 0 12px 28px -8px rgba(37, 99, 235, 0.46), 0 3px 8px -2px rgba(37, 99, 235, 0.22);
+  /* Obsidian Smoked Liquid Glass primary button (light mode) */
+  --glass-btn-primary-bg: linear-gradient(180deg, rgba(255, 255, 255, 0.18) 0%, rgba(255, 255, 255, 0.03) 48%, rgba(0, 0, 0, 0.08) 100%), linear-gradient(160deg, #222630 0%, #111319 60%, #090a0e 100%);
+  --glass-btn-primary-border: rgba(255, 255, 255, 0.16);
+  --glass-btn-primary-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.24), inset 0 -1px 0 rgba(0, 0, 0, 0.42), 0 0 0 1px rgba(12, 14, 19, 0.16), 0 10px 24px -10px rgba(9, 10, 14, 0.36), 0 2px 6px -2px rgba(9, 10, 14, 0.18);
+  --glass-btn-primary-text-shadow: 0 1px 1px rgba(0, 0, 0, 0.24);
 
-  --glass-btn-bg: linear-gradient(180deg, rgba(255, 255, 255, 0.90) 0%, rgba(245, 249, 255, 0.72) 52%, rgba(255, 255, 255, 0.82) 100%);
-  --glass-btn-bg-hover: linear-gradient(180deg, rgba(255, 255, 255, 0.98) 0%, rgba(248, 251, 255, 0.86) 52%, rgba(255, 255, 255, 0.94) 100%);
-  --glass-btn-border: rgba(15, 23, 42, 0.075);
-  --glass-btn-shadow: inset 0 1.5px 0 rgba(255, 255, 255, 1), inset 0 -1px 0 rgba(15, 23, 42, 0.048), inset 1px 0 0 rgba(255, 255, 255, 0.78), 0 4px 12px -4px rgba(15, 23, 42, 0.09), 0 1px 2px rgba(15, 23, 42, 0.04);
+  --glass-btn-bg: linear-gradient(180deg, rgba(255, 255, 255, 0.92) 0%, rgba(247, 248, 250, 0.76) 52%, rgba(255, 255, 255, 0.86) 100%);
+  --glass-btn-bg-hover: linear-gradient(180deg, rgba(255, 255, 255, 0.99) 0%, rgba(250, 251, 252, 0.90) 52%, rgba(255, 255, 255, 0.96) 100%);
+  --glass-btn-border: rgba(12, 14, 19, 0.078);
+  --glass-btn-shadow: inset 0 1.5px 0 rgba(255, 255, 255, 1), inset 0 -1px 0 rgba(12, 14, 19, 0.048), inset 1px 0 0 rgba(255, 255, 255, 0.78), 0 4px 12px -4px rgba(12, 14, 19, 0.085), 0 1px 2px rgba(12, 14, 19, 0.036);
 
-  --glass-btn-soft-bg: linear-gradient(180deg, rgba(255, 255, 255, 0.62) 0%, rgba(37, 99, 235, 0.10) 50%, rgba(37, 99, 235, 0.14) 100%);
-  --glass-btn-soft-bg-hover: linear-gradient(180deg, rgba(255, 255, 255, 0.72) 0%, rgba(37, 99, 235, 0.16) 50%, rgba(37, 99, 235, 0.20) 100%);
-  --glass-btn-soft-border: rgba(37, 99, 235, 0.20);
-  --glass-btn-soft-shadow: inset 0 1.5px 0 rgba(255, 255, 255, 0.92), inset 0 -1px 0 rgba(37, 99, 235, 0.09), 0 4px 12px -4px rgba(37, 99, 235, 0.13);
+  /* Monochrome frosted active/soft surface (light mode) */
+  --glass-btn-soft-bg: linear-gradient(180deg, rgba(255, 255, 255, 0.72) 0%, rgba(15, 18, 26, 0.075) 54%, rgba(15, 18, 26, 0.095) 100%);
+  --glass-btn-soft-bg-hover: linear-gradient(180deg, rgba(255, 255, 255, 0.80) 0%, rgba(15, 18, 26, 0.115) 54%, rgba(15, 18, 26, 0.135) 100%);
+  --glass-btn-soft-border: rgba(15, 18, 26, 0.13);
+  --glass-btn-soft-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.94), inset 0 -1px 0 rgba(12, 14, 19, 0.055), 0 3px 10px -4px rgba(12, 14, 19, 0.09);
 
-  --glass-btn-danger-bg: linear-gradient(180deg, rgba(255, 255, 255, 0.34) 0%, rgba(255, 255, 255, 0.06) 48%, rgba(0, 0, 0, 0.05) 100%), linear-gradient(155deg, rgba(235, 76, 104, 0.92) 0%, rgba(225, 59, 87, 0.96) 60%, rgba(196, 40, 68, 0.98) 100%);
-  --glass-btn-danger-border: rgba(255, 255, 255, 0.26);
-  --glass-btn-danger-shadow: inset 0 1.5px 0 rgba(255, 255, 255, 0.52), inset 0 -1.5px 0 rgba(110, 16, 36, 0.24), 0 0 0 1px rgba(196, 40, 68, 0.22), 0 10px 24px -8px rgba(225, 59, 87, 0.42);
+  --glass-btn-danger-bg: linear-gradient(180deg, rgba(255, 255, 255, 0.30) 0%, rgba(255, 255, 255, 0.05) 48%, rgba(0, 0, 0, 0.06) 100%), linear-gradient(155deg, rgba(235, 76, 104, 0.94) 0%, rgba(225, 59, 87, 0.96) 60%, rgba(196, 40, 68, 0.98) 100%);
+  --glass-btn-danger-border: rgba(255, 255, 255, 0.24);
+  --glass-btn-danger-shadow: inset 0 1.5px 0 rgba(255, 255, 255, 0.48), inset 0 -1.5px 0 rgba(110, 16, 36, 0.24), 0 0 0 1px rgba(196, 40, 68, 0.20), 0 10px 22px -10px rgba(225, 59, 87, 0.38);
 
-  --glass-btn-danger-soft-bg: linear-gradient(180deg, rgba(255, 255, 255, 0.62) 0%, rgba(225, 59, 87, 0.10) 52%, rgba(225, 59, 87, 0.14) 100%);
-  --glass-btn-danger-soft-bg-hover: linear-gradient(180deg, rgba(255, 255, 255, 0.70) 0%, rgba(225, 59, 87, 0.17) 52%, rgba(225, 59, 87, 0.21) 100%);
+  --glass-btn-danger-soft-bg: linear-gradient(180deg, rgba(255, 255, 255, 0.64) 0%, rgba(225, 59, 87, 0.095) 52%, rgba(225, 59, 87, 0.13) 100%);
+  --glass-btn-danger-soft-bg-hover: linear-gradient(180deg, rgba(255, 255, 255, 0.72) 0%, rgba(225, 59, 87, 0.16) 52%, rgba(225, 59, 87, 0.20) 100%);
   --glass-btn-danger-soft-border: rgba(225, 59, 87, 0.20);
-  --glass-btn-danger-soft-shadow: inset 0 1.5px 0 rgba(255, 255, 255, 0.90), inset 0 -1px 0 rgba(225, 59, 87, 0.09), 0 4px 12px -4px rgba(225, 59, 87, 0.13);
+  --glass-btn-danger-soft-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.90), inset 0 -1px 0 rgba(225, 59, 87, 0.08), 0 3px 10px -4px rgba(225, 59, 87, 0.11);
 
-  --glass-btn-good-bg: linear-gradient(180deg, rgba(255, 255, 255, 0.62) 0%, rgba(12, 159, 110, 0.11) 52%, rgba(12, 159, 110, 0.14) 100%);
-  --glass-btn-good-bg-hover: linear-gradient(180deg, rgba(255, 255, 255, 0.70) 0%, rgba(12, 159, 110, 0.18) 52%, rgba(12, 159, 110, 0.22) 100%);
-  --glass-btn-good-border: rgba(12, 159, 110, 0.22);
-  --glass-btn-good-shadow: inset 0 1.5px 0 rgba(255, 255, 255, 0.90), inset 0 -1px 0 rgba(12, 159, 110, 0.09), 0 4px 12px -4px rgba(12, 159, 110, 0.13);
+  --glass-btn-good-bg: linear-gradient(180deg, rgba(255, 255, 255, 0.64) 0%, rgba(15, 159, 110, 0.10) 52%, rgba(15, 159, 110, 0.135) 100%);
+  --glass-btn-good-bg-hover: linear-gradient(180deg, rgba(255, 255, 255, 0.72) 0%, rgba(15, 159, 110, 0.17) 52%, rgba(15, 159, 110, 0.21) 100%);
+  --glass-btn-good-border: rgba(15, 159, 110, 0.22);
+  --glass-btn-good-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.90), inset 0 -1px 0 rgba(15, 159, 110, 0.08), 0 3px 10px -4px rgba(15, 159, 110, 0.11);
 
-  --glass-btn-ghost-hover-bg: rgba(255, 255, 255, 0.72);
-  --glass-btn-ghost-hover-border: rgba(15, 23, 42, 0.068);
-  --glass-btn-ghost-hover-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.96), 0 3px 10px -4px rgba(15, 23, 42, 0.07);
+  --glass-btn-ghost-hover-bg: rgba(15, 18, 26, 0.048);
+  --glass-btn-ghost-hover-border: rgba(12, 14, 19, 0.068);
+  --glass-btn-ghost-hover-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.84), 0 2px 8px -4px rgba(12, 14, 19, 0.06);
 
-  --glass-well-bg: linear-gradient(180deg, rgba(15, 23, 42, 0.052) 0%, rgba(255, 255, 255, 0.50) 100%);
-  --glass-well-border: rgba(15, 23, 42, 0.072);
-  --glass-well-shadow: inset 0 1.5px 3px rgba(15, 23, 42, 0.062), inset 0 -1px 0 rgba(255, 255, 255, 0.90);
+  --glass-well-bg: linear-gradient(180deg, rgba(12, 14, 19, 0.055) 0%, rgba(255, 255, 255, 0.52) 100%);
+  --glass-well-border: rgba(12, 14, 19, 0.072);
+  --glass-well-shadow: inset 0 1.5px 3px rgba(12, 14, 19, 0.062), inset 0 -1px 0 rgba(255, 255, 255, 0.92);
 
-  --glass-thumb-bg: linear-gradient(180deg, rgba(255, 255, 255, 1) 0%, rgba(246, 250, 255, 0.88) 100%);
-  --glass-thumb-border: rgba(15, 23, 42, 0.065);
-  --glass-thumb-shadow: inset 0 1.5px 0 rgba(255, 255, 255, 1), inset 0 -1px 0 rgba(15, 23, 42, 0.045), 0 4px 12px -3px rgba(15, 23, 42, 0.12), 0 1px 2px rgba(15, 23, 42, 0.05);
+  --glass-thumb-bg: linear-gradient(180deg, rgba(255, 255, 255, 1) 0%, rgba(248, 249, 251, 0.90) 100%);
+  --glass-thumb-border: rgba(12, 14, 19, 0.068);
+  --glass-thumb-shadow: inset 0 1.5px 0 rgba(255, 255, 255, 1), inset 0 -1px 0 rgba(12, 14, 19, 0.045), 0 4px 12px -3px rgba(12, 14, 19, 0.11), 0 1px 2px rgba(12, 14, 19, 0.045);
 
-  --glass-chip-bg: linear-gradient(180deg, rgba(255, 255, 255, 0.86) 0%, rgba(246, 250, 255, 0.64) 100%);
-  --glass-chip-border: rgba(15, 23, 42, 0.072);
-  --glass-chip-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.98), inset 0 -1px 0 rgba(15, 23, 42, 0.04), 0 2px 8px -3px rgba(15, 23, 42, 0.075);
-  --glass-chip-active-bg: linear-gradient(180deg, rgba(255, 255, 255, 0.64) 0%, rgba(37, 99, 235, 0.13) 50%, rgba(37, 99, 235, 0.17) 100%);
-  --glass-chip-active-border: rgba(37, 99, 235, 0.28);
-  --glass-chip-active-fg: #1d4ed8;
-  --glass-chip-active-shadow: inset 0 1.5px 0 rgba(255, 255, 255, 0.92), inset 0 -1px 0 rgba(37, 99, 235, 0.10), 0 4px 12px -4px rgba(37, 99, 235, 0.18);
-  --glass-chip-danger-bg: linear-gradient(180deg, rgba(255, 255, 255, 0.62) 0%, rgba(225, 59, 87, 0.13) 50%, rgba(225, 59, 87, 0.17) 100%);
+  /* iOS native emerald switch track (light mode) */
+  --glass-toggle-on-bg: linear-gradient(180deg, rgba(255, 255, 255, 0.22) 0%, rgba(255, 255, 255, 0.02) 48%, rgba(0, 0, 0, 0.06) 100%), linear-gradient(160deg, #13b57e 0%, #0f9f6e 60%, #0b8a5e 100%);
+  --glass-toggle-on-border: rgba(6, 122, 84, 0.28);
+  --glass-toggle-on-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.42), 0 4px 12px -4px rgba(15, 159, 110, 0.34);
+
+  --glass-chip-bg: linear-gradient(180deg, rgba(255, 255, 255, 0.88) 0%, rgba(247, 248, 250, 0.68) 100%);
+  --glass-chip-border: rgba(12, 14, 19, 0.074);
+  --glass-chip-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.98), inset 0 -1px 0 rgba(12, 14, 19, 0.04), 0 2px 8px -3px rgba(12, 14, 19, 0.07);
+  --glass-chip-active-bg: linear-gradient(180deg, rgba(255, 255, 255, 0.76) 0%, rgba(15, 18, 26, 0.08) 54%, rgba(15, 18, 26, 0.10) 100%);
+  --glass-chip-active-border: rgba(15, 18, 26, 0.20);
+  --glass-chip-active-fg: #0c0e13;
+  --glass-chip-active-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.94), inset 0 -1px 0 rgba(12, 14, 19, 0.065), 0 3px 10px -4px rgba(12, 14, 19, 0.10);
+  --glass-chip-danger-bg: linear-gradient(180deg, rgba(255, 255, 255, 0.64) 0%, rgba(225, 59, 87, 0.12) 50%, rgba(225, 59, 87, 0.16) 100%);
   --glass-chip-danger-border: rgba(225, 59, 87, 0.28);
   --glass-chip-danger-fg: #be2542;
-  --glass-chip-danger-shadow: inset 0 1.5px 0 rgba(255, 255, 255, 0.90), inset 0 -1px 0 rgba(225, 59, 87, 0.10), 0 4px 12px -4px rgba(225, 59, 87, 0.18);
+  --glass-chip-danger-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.90), inset 0 -1px 0 rgba(225, 59, 87, 0.09), 0 3px 10px -4px rgba(225, 59, 87, 0.15);
 
-  --glass-input-bg: linear-gradient(180deg, rgba(242, 246, 253, 0.74) 0%, rgba(255, 255, 255, 0.74) 100%);
-  --glass-input-bg-focus: linear-gradient(180deg, rgba(255, 255, 255, 0.98) 0%, rgba(248, 251, 255, 0.94) 100%);
-  --glass-input-border: rgba(15, 23, 42, 0.088);
-  --glass-input-shadow: inset 0 1.5px 3px rgba(15, 23, 42, 0.05), inset 0 -1px 0 rgba(255, 255, 255, 0.90);
-  --glass-input-focus-shadow: inset 0 1px 0 rgba(255, 255, 255, 1), 0 0 0 3px rgba(37, 99, 235, 0.16), 0 4px 14px -4px rgba(37, 99, 235, 0.14);
+  --glass-input-bg: linear-gradient(180deg, rgba(240, 242, 246, 0.78) 0%, rgba(255, 255, 255, 0.76) 100%);
+  --glass-input-bg-focus: linear-gradient(180deg, rgba(255, 255, 255, 0.98) 0%, rgba(249, 250, 252, 0.96) 100%);
+  --glass-input-border: rgba(12, 14, 19, 0.09);
+  --glass-input-shadow: inset 0 1.5px 3px rgba(12, 14, 19, 0.048), inset 0 -1px 0 rgba(255, 255, 255, 0.92);
+  --glass-input-focus-shadow: inset 0 1px 0 rgba(255, 255, 255, 1), 0 0 0 3px rgba(12, 14, 19, 0.10), 0 4px 12px -4px rgba(12, 14, 19, 0.08);
 
-  --glass-toast-bg: linear-gradient(160deg, rgba(255, 255, 255, 0.92) 0%, rgba(244, 249, 255, 0.82) 100%);
-  --glass-toast-border: rgba(15, 23, 42, 0.088);
+  --glass-toast-bg: linear-gradient(160deg, rgba(255, 255, 255, 0.94) 0%, rgba(247, 248, 250, 0.86) 100%);
+  --glass-toast-border: rgba(12, 14, 19, 0.09);
   --glass-toast-shadow:
     inset 0 1.5px 0 rgba(255, 255, 255, 1),
-    inset 0 -1px 0 rgba(15, 23, 42, 0.055),
-    inset 1px 0 0 rgba(255, 255, 255, 0.82),
-    0 22px 52px -12px rgba(15, 23, 42, 0.24),
-    0 4px 12px -4px rgba(15, 23, 42, 0.08);
+    inset 0 -1px 0 rgba(12, 14, 19, 0.055),
+    inset 1px 0 0 rgba(255, 255, 255, 0.84),
+    0 20px 48px -12px rgba(12, 14, 19, 0.22),
+    0 4px 12px -4px rgba(12, 14, 19, 0.075);
 
   --glass-badge-rim: inset 0 1px 0 rgba(255, 255, 255, 0.84);
-  --glass-badge-warn-bg: linear-gradient(180deg, rgba(255, 255, 255, 0.62) 0%, rgba(217, 119, 6, 0.12) 54%, rgba(217, 119, 6, 0.15) 100%);
-  --glass-badge-info-bg: linear-gradient(180deg, rgba(255, 255, 255, 0.62) 0%, rgba(37, 99, 235, 0.10) 54%, rgba(37, 99, 235, 0.14) 100%);
+  --glass-badge-warn-bg: linear-gradient(180deg, rgba(255, 255, 255, 0.64) 0%, rgba(217, 119, 6, 0.11) 54%, rgba(217, 119, 6, 0.14) 100%);
+  --glass-badge-info-bg: linear-gradient(180deg, rgba(255, 255, 255, 0.64) 0%, rgba(59, 130, 246, 0.10) 54%, rgba(59, 130, 246, 0.13) 100%);
   color-scheme: light;
 }
 
 :root[data-theme="dark"] {
-  --bg: #070a10;
+  --bg: #050608;
   --bg-glow:
-    radial-gradient(960px 520px at 86% -8%, rgba(105, 168, 255, 0.16), transparent 60%),
-    radial-gradient(760px 460px at -8% 8%, rgba(45, 212, 165, 0.085), transparent 58%),
-    radial-gradient(740px 540px at 14% 58%, rgba(86, 148, 255, 0.095), transparent 62%),
-    radial-gradient(700px 520px at 92% 88%, rgba(130, 194, 248, 0.085), transparent 60%),
-    linear-gradient(180deg, rgba(16, 24, 40, 0.26) 0%, rgba(7, 10, 16, 0) 48%, rgba(14, 22, 36, 0.22) 100%);
-  --surface: #11151d;
-  --surface-2: #191e29;
-  --surface-3: #232937;
+    radial-gradient(920px 500px at 86% -10%, rgba(255, 255, 255, 0.052), transparent 60%),
+    radial-gradient(760px 440px at -8% 8%, rgba(196, 202, 214, 0.032), transparent 58%),
+    radial-gradient(720px 520px at 14% 62%, rgba(255, 255, 255, 0.024), transparent 62%),
+    radial-gradient(680px 500px at 92% 88%, rgba(182, 188, 202, 0.028), transparent 60%),
+    linear-gradient(180deg, rgba(24, 27, 34, 0.24) 0%, rgba(5, 6, 8, 0) 48%, rgba(18, 20, 26, 0.20) 100%);
+  --surface: #0e1015;
+  --surface-2: #151820;
+  --surface-3: #1e222d;
   --border: rgba(255, 255, 255, 0.075);
-  --border-strong: rgba(255, 255, 255, 0.14);
-  --text: #f4f6fb;
-  --muted: #98a2b8;
-  --subtle: #6e7890;
+  --border-strong: rgba(255, 255, 255, 0.145);
+  --text: #f6f7f9;
+  --muted: #8e95a5;
+  --subtle: #626878;
 
-  --brand: #4f8eff;
-  --brand-strong: #92c2ff;
-  --brand-fg: #ffffff;
-  --brand-soft: rgba(79, 142, 255, 0.15);
-  --hero: linear-gradient(154deg, rgba(255, 255, 255, 0.13) 0%, rgba(255, 255, 255, 0.044) 48%, rgba(205, 226, 255, 0.075) 100%);
-  --hero-fg: #f8fafc;
-  --hero-muted: rgba(241, 245, 249, 0.60);
-  --hero-chip: rgba(255, 255, 255, 0.08);
-  --hero-chip-border: rgba(255, 255, 255, 0.125);
+  --brand: #e6e9f0;
+  --brand-strong: #ffffff;
+  --brand-fg: #080a0f;
+  --brand-soft: rgba(255, 255, 255, 0.12);
+  --hero: linear-gradient(154deg, rgba(255, 255, 255, 0.105) 0%, rgba(255, 255, 255, 0.036) 50%, rgba(255, 255, 255, 0.064) 100%);
+  --hero-fg: #f6f7f9;
+  --hero-muted: rgba(246, 247, 249, 0.58);
+  --hero-chip: rgba(255, 255, 255, 0.075);
+  --hero-chip-border: rgba(255, 255, 255, 0.12);
   --hero-line: rgba(255, 255, 255, 0.085);
-  --hero-track: rgba(255, 255, 255, 0.115);
-  --hero-marker: rgba(255, 255, 255, 0.74);
+  --hero-track: rgba(255, 255, 255, 0.11);
+  --hero-marker: rgba(255, 255, 255, 0.76);
   --hero-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.40),
-    inset 0 -1px 0 rgba(255, 255, 255, 0.075),
-    inset 1px 0 0 rgba(255, 255, 255, 0.16),
-    inset -1px 0 0 rgba(255, 255, 255, 0.06),
-    0 0 0 1px rgba(255, 255, 255, 0.10),
-    0 28px 60px -20px rgba(0, 0, 0, 0.80);
-  --hero-glare: linear-gradient(132deg, rgba(255, 255, 255, 0.26) 0%, rgba(255, 255, 255, 0.05) 32%, transparent 56%);
-  --hero-caustic: radial-gradient(340px 220px at 88% 6%, rgba(176, 214, 255, 0.18), rgba(147, 197, 253, 0.05) 46%, transparent 72%);
+    inset 0 1px 0 rgba(255, 255, 255, 0.34),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.065),
+    inset 1px 0 0 rgba(255, 255, 255, 0.13),
+    inset -1px 0 0 rgba(255, 255, 255, 0.055),
+    0 0 0 1px rgba(255, 255, 255, 0.095),
+    0 26px 56px -20px rgba(0, 0, 0, 0.82);
+  --hero-glare: linear-gradient(132deg, rgba(255, 255, 255, 0.20) 0%, rgba(255, 255, 255, 0.04) 32%, transparent 56%);
+  --hero-caustic: radial-gradient(340px 220px at 88% 6%, rgba(255, 255, 255, 0.10), rgba(220, 224, 232, 0.03) 46%, transparent 72%);
 
   --accent: #34d399;
   --accent-strong: #6ee7b7;
@@ -288,179 +297,188 @@
   --danger-soft: rgba(251, 111, 136, 0.14);
   --warn: #fbbf24;
   --warn-soft: rgba(251, 191, 36, 0.13);
-  --info: #7ab2ff;
-  --info-soft: rgba(106, 164, 255, 0.14);
+  --info: #60a5fa;
+  --info-soft: rgba(96, 165, 250, 0.13);
 
-  --shadow: 0 1px 0 rgba(255, 255, 255, 0.035) inset, 0 12px 34px -10px rgba(0, 0, 0, 0.64);
-  --shadow-lg: 0 24px 66px -12px rgba(0, 0, 0, 0.78);
-  --shadow-brand: 0 12px 30px -8px rgba(79, 142, 255, 0.44);
-  --scrim: rgba(3, 5, 10, 0.60);
+  --shadow: 0 1px 0 rgba(255, 255, 255, 0.035) inset, 0 12px 34px -10px rgba(0, 0, 0, 0.66);
+  --shadow-lg: 0 24px 64px -12px rgba(0, 0, 0, 0.80);
+  --shadow-brand: 0 10px 26px -10px rgba(255, 255, 255, 0.16);
+  --scrim: rgba(2, 3, 6, 0.64);
 
-  /* Unified iOS 26 / macOS Tahoe Liquid Glass material tokens (dark) */
-  --nav-bg: linear-gradient(180deg, rgba(26, 32, 46, 0.80) 0%, rgba(15, 19, 29, 0.74) 100%);
+  /* Unified Monochrome Apple Card Liquid Glass material tokens (dark) */
+  --nav-bg: linear-gradient(180deg, rgba(22, 24, 30, 0.84) 0%, rgba(12, 14, 18, 0.78) 100%);
   --glass-rim:
-    inset 0 1px 0 rgba(255, 255, 255, 0.34),
-    inset 0 -1px 0 rgba(255, 255, 255, 0.065),
-    inset 1px 0 0 rgba(255, 255, 255, 0.125),
-    inset -1px 0 0 rgba(255, 255, 255, 0.055),
-    0 20px 48px -14px rgba(0, 0, 0, 0.78);
-  --hero-chip-rim: inset 0 1px 0 rgba(255, 255, 255, 0.26);
-  --glass-hover: rgba(255, 255, 255, 0.052);
-  --glass-divider: rgba(255, 255, 255, 0.078);
+    inset 0 1px 0 rgba(255, 255, 255, 0.28),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.06),
+    inset 1px 0 0 rgba(255, 255, 255, 0.11),
+    inset -1px 0 0 rgba(255, 255, 255, 0.05),
+    0 20px 48px -14px rgba(0, 0, 0, 0.80);
+  --hero-chip-rim: inset 0 1px 0 rgba(255, 255, 255, 0.24);
+  --glass-hover: rgba(255, 255, 255, 0.05);
+  --glass-divider: rgba(255, 255, 255, 0.075);
   --glass-track: rgba(255, 255, 255, 0.105);
-  --glass-handle: rgba(255, 255, 255, 0.26);
-  --glass-gloss: linear-gradient(180deg, rgba(255, 255, 255, 0.24) 0%, rgba(255, 255, 255, 0.035) 48%, rgba(0, 0, 0, 0.08) 100%);
-  --glass-icon-rim: inset 0 1px 0 rgba(255, 255, 255, 0.28), inset 0 -1px 0 rgba(0, 0, 0, 0.20);
+  --glass-handle: rgba(255, 255, 255, 0.24);
+  --glass-gloss: linear-gradient(180deg, rgba(255, 255, 255, 0.22) 0%, rgba(255, 255, 255, 0.03) 48%, rgba(0, 0, 0, 0.08) 100%);
+  --glass-icon-rim: inset 0 1px 0 rgba(255, 255, 255, 0.24), inset 0 -1px 0 rgba(0, 0, 0, 0.22);
 
-  --glass-card-bg: linear-gradient(160deg, rgba(255, 255, 255, 0.092) 0%, rgba(255, 255, 255, 0.034) 52%, rgba(205, 224, 255, 0.055) 100%);
-  --glass-card-border: rgba(255, 255, 255, 0.095);
+  --glass-card-bg: linear-gradient(160deg, rgba(255, 255, 255, 0.078) 0%, rgba(255, 255, 255, 0.028) 52%, rgba(255, 255, 255, 0.048) 100%);
+  --glass-card-border: rgba(255, 255, 255, 0.09);
   --glass-card-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.31),
+    inset 0 1px 0 rgba(255, 255, 255, 0.26),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.048),
+    inset 1px 0 0 rgba(255, 255, 255, 0.095),
+    inset -1px 0 0 rgba(255, 255, 255, 0.038),
+    0 18px 40px -16px rgba(0, 0, 0, 0.74);
+
+  --glass-tile-bg: linear-gradient(158deg, rgba(255, 255, 255, 0.085) 0%, rgba(255, 255, 255, 0.032) 52%, rgba(255, 255, 255, 0.052) 100%);
+  --glass-tile-bg-hover: linear-gradient(158deg, rgba(255, 255, 255, 0.13) 0%, rgba(255, 255, 255, 0.062) 52%, rgba(255, 255, 255, 0.084) 100%);
+  --glass-tile-border: rgba(255, 255, 255, 0.095);
+  --glass-tile-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.28),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.05),
+    inset 1px 0 0 rgba(255, 255, 255, 0.10),
+    inset -1px 0 0 rgba(255, 255, 255, 0.04),
+    0 12px 28px -14px rgba(0, 0, 0, 0.70);
+  --glass-tile-active-bg: linear-gradient(158deg, rgba(255, 255, 255, 0.18) 0%, rgba(255, 255, 255, 0.11) 55%, rgba(255, 255, 255, 0.14) 100%);
+  --glass-tile-active-border: rgba(255, 255, 255, 0.30);
+  --glass-tile-active-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.40), inset 0 -1px 0 rgba(0, 0, 0, 0.26), 0 8px 20px -10px rgba(0, 0, 0, 0.68);
+
+  --glass-ring-well-bg: linear-gradient(155deg, rgba(255, 255, 255, 0.085) 0%, rgba(8, 10, 14, 0.44) 56%, rgba(255, 255, 255, 0.048) 100%);
+  --glass-ring-well-border: rgba(255, 255, 255, 0.115);
+  --glass-ring-well-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.28),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.38),
+    inset 0 4px 14px rgba(0, 0, 0, 0.34),
+    0 12px 24px -12px rgba(0, 0, 0, 0.74);
+
+  --glass-stage-bg: linear-gradient(164deg, rgba(255, 255, 255, 0.082) 0%, rgba(255, 255, 255, 0.028) 52%, rgba(255, 255, 255, 0.048) 100%);
+  --glass-stage-glare: rgba(255, 255, 255, 0.12);
+  --glass-stage-border: rgba(255, 255, 255, 0.11);
+  --glass-stage-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.30),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.30),
+    inset 1px 0 0 rgba(255, 255, 255, 0.11),
+    inset -1px 0 0 rgba(255, 255, 255, 0.045),
+    0 14px 34px -16px rgba(0, 0, 0, 0.74);
+
+  --glass-env-glare: rgba(255, 255, 255, 0.11);
+  --glass-env-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.28),
     inset 0 -1px 0 rgba(255, 255, 255, 0.05),
     inset 1px 0 0 rgba(255, 255, 255, 0.105),
     inset -1px 0 0 rgba(255, 255, 255, 0.04),
-    0 18px 42px -16px rgba(0, 0, 0, 0.72);
-
-  --glass-tile-bg: linear-gradient(158deg, rgba(255, 255, 255, 0.102) 0%, rgba(255, 255, 255, 0.038) 52%, rgba(205, 224, 255, 0.060) 100%);
-  --glass-tile-bg-hover: linear-gradient(158deg, rgba(255, 255, 255, 0.155) 0%, rgba(255, 255, 255, 0.072) 52%, rgba(210, 228, 255, 0.098) 100%);
-  --glass-tile-border: rgba(255, 255, 255, 0.10);
-  --glass-tile-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.33),
-    inset 0 -1px 0 rgba(255, 255, 255, 0.055),
-    inset 1px 0 0 rgba(255, 255, 255, 0.115),
-    inset -1px 0 0 rgba(255, 255, 255, 0.045),
-    0 12px 30px -14px rgba(0, 0, 0, 0.68);
-  --glass-tile-active-bg: linear-gradient(158deg, rgba(120, 175, 255, 0.26) 0%, rgba(79, 142, 255, 0.14) 55%, rgba(79, 142, 255, 0.19) 100%);
-  --glass-tile-active-border: rgba(135, 185, 255, 0.42);
-  --glass-tile-active-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.36), inset 0 -1px 0 rgba(79, 142, 255, 0.16), 0 8px 22px -10px rgba(79, 142, 255, 0.36);
-
-  --glass-ring-well-bg: linear-gradient(155deg, rgba(255, 255, 255, 0.10) 0%, rgba(12, 16, 26, 0.42) 56%, rgba(205, 224, 255, 0.06) 100%);
-  --glass-ring-well-border: rgba(255, 255, 255, 0.12);
-  --glass-ring-well-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.32),
-    inset 0 -1px 0 rgba(0, 0, 0, 0.36),
-    inset 0 4px 14px rgba(0, 0, 0, 0.32),
-    0 12px 26px -12px rgba(0, 0, 0, 0.72);
-
-  --glass-stage-bg: linear-gradient(164deg, rgba(255, 255, 255, 0.095) 0%, rgba(255, 255, 255, 0.032) 52%, rgba(205, 224, 255, 0.055) 100%);
-  --glass-stage-glare: rgba(255, 255, 255, 0.15);
-  --glass-stage-border: rgba(255, 255, 255, 0.115);
-  --glass-stage-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.34),
-    inset 0 -1px 0 rgba(0, 0, 0, 0.28),
-    inset 1px 0 0 rgba(255, 255, 255, 0.12),
-    inset -1px 0 0 rgba(255, 255, 255, 0.05),
-    0 16px 38px -16px rgba(0, 0, 0, 0.72);
-
-  --glass-env-glare: rgba(255, 255, 255, 0.13);
-  --glass-env-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.34),
-    inset 0 -1px 0 rgba(255, 255, 255, 0.055),
-    inset 1px 0 0 rgba(255, 255, 255, 0.12),
-    inset -1px 0 0 rgba(255, 255, 255, 0.045),
-    0 12px 30px -14px rgba(0, 0, 0, 0.68);
+    0 12px 28px -14px rgba(0, 0, 0, 0.70);
   --glass-env-shadow-hover:
-    inset 0 1px 0 rgba(255, 255, 255, 0.44),
-    inset 0 -1px 0 rgba(255, 255, 255, 0.08),
-    inset 1px 0 0 rgba(255, 255, 255, 0.17),
-    inset -1px 0 0 rgba(255, 255, 255, 0.07),
-    0 18px 36px -14px rgba(0, 0, 0, 0.78);
+    inset 0 1px 0 rgba(255, 255, 255, 0.38),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.075),
+    inset 1px 0 0 rgba(255, 255, 255, 0.15),
+    inset -1px 0 0 rgba(255, 255, 255, 0.065),
+    0 16px 34px -14px rgba(0, 0, 0, 0.78);
 
-  --glass-lens-bg: linear-gradient(180deg, rgba(255, 255, 255, 0.25) 0%, rgba(226, 238, 255, 0.125) 54%, rgba(190, 218, 255, 0.16) 100%);
-  --glass-lens-border: rgba(255, 255, 255, 0.23);
+  --glass-lens-bg: linear-gradient(180deg, rgba(255, 255, 255, 0.20) 0%, rgba(255, 255, 255, 0.12) 56%, rgba(255, 255, 255, 0.15) 100%);
+  --glass-lens-border: rgba(255, 255, 255, 0.22);
   --glass-lens-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.50),
-    inset 0 -1px 0 rgba(0, 0, 0, 0.28),
-    inset 1px 0 0 rgba(255, 255, 255, 0.16),
-    inset -1px 0 0 rgba(255, 255, 255, 0.10),
-    0 6px 18px -4px rgba(0, 0, 0, 0.62),
-    0 1px 3px rgba(0, 0, 0, 0.36);
+    inset 0 1px 0 rgba(255, 255, 255, 0.44),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.30),
+    inset 1px 0 0 rgba(255, 255, 255, 0.14),
+    inset -1px 0 0 rgba(255, 255, 255, 0.08),
+    0 6px 18px -4px rgba(0, 0, 0, 0.64),
+    0 1px 3px rgba(0, 0, 0, 0.38);
 
-  --glass-cal-border: rgba(255, 255, 255, 0.13);
+  --glass-cal-bg: linear-gradient(180deg, rgba(255, 255, 255, 0.075) 0, rgba(255, 255, 255, 0.075) 17px, rgba(255, 255, 255, 0.12) 17px, rgba(255, 255, 255, 0.12) 18px, rgba(255, 255, 255, 0.024) 18px, rgba(255, 255, 255, 0.052) 100%);
+  --glass-cal-border: rgba(255, 255, 255, 0.12);
   --glass-cal-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.34),
-    inset 0 -1px 0 rgba(0, 0, 0, 0.34),
-    0 6px 16px -6px rgba(0, 0, 0, 0.64);
+    inset 0 1px 0 rgba(255, 255, 255, 0.28),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.36),
+    0 6px 16px -6px rgba(0, 0, 0, 0.66);
 
-  --glass-sheet-bg: linear-gradient(168deg, rgba(28, 34, 48, 0.88) 0%, rgba(15, 19, 29, 0.82) 54%, rgba(22, 28, 42, 0.86) 100%);
-  --glass-sheet-border: rgba(255, 255, 255, 0.15);
-  --glass-sheet-shadow: inset 0 1.5px 0 rgba(255, 255, 255, 0.36), inset 1px 0 0 rgba(255, 255, 255, 0.12), inset -1px 0 0 rgba(255, 255, 255, 0.065), 0 0 0 1px rgba(255, 255, 255, 0.085), 0 32px 76px -14px rgba(0, 0, 0, 0.84);
+  --glass-sheet-bg: linear-gradient(168deg, rgba(24, 26, 33, 0.90) 0%, rgba(12, 14, 18, 0.86) 54%, rgba(18, 20, 26, 0.88) 100%);
+  --glass-sheet-border: rgba(255, 255, 255, 0.14);
+  --glass-sheet-shadow: inset 0 1.5px 0 rgba(255, 255, 255, 0.30), inset 1px 0 0 rgba(255, 255, 255, 0.11), inset -1px 0 0 rgba(255, 255, 255, 0.06), 0 0 0 1px rgba(255, 255, 255, 0.08), 0 32px 76px -14px rgba(0, 0, 0, 0.86);
 
-  --glass-pill-bg: linear-gradient(180deg, rgba(255, 255, 255, 0.135) 0%, rgba(255, 255, 255, 0.052) 100%);
-  --glass-pill-bg-hover: linear-gradient(180deg, rgba(255, 255, 255, 0.20) 0%, rgba(255, 255, 255, 0.095) 100%);
-  --glass-pill-border: rgba(255, 255, 255, 0.12);
-  --glass-pill-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.34), inset 0 -1px 0 rgba(0, 0, 0, 0.22), 0 6px 18px -6px rgba(0, 0, 0, 0.56);
+  --glass-pill-bg: linear-gradient(180deg, rgba(255, 255, 255, 0.115) 0%, rgba(255, 255, 255, 0.045) 100%);
+  --glass-pill-bg-hover: linear-gradient(180deg, rgba(255, 255, 255, 0.18) 0%, rgba(255, 255, 255, 0.085) 100%);
+  --glass-pill-border: rgba(255, 255, 255, 0.115);
+  --glass-pill-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28), inset 0 -1px 0 rgba(0, 0, 0, 0.24), 0 6px 16px -6px rgba(0, 0, 0, 0.58);
 
-  --glass-btn-primary-bg: linear-gradient(180deg, rgba(255, 255, 255, 0.34) 0%, rgba(255, 255, 255, 0.06) 48%, rgba(0, 0, 0, 0.08) 100%), linear-gradient(155deg, rgba(105, 162, 255, 0.92) 0%, rgba(79, 142, 255, 0.90) 55%, rgba(45, 112, 245, 0.94) 100%);
-  --glass-btn-primary-border: rgba(255, 255, 255, 0.32);
-  --glass-btn-primary-shadow: inset 0 1.5px 0 rgba(255, 255, 255, 0.56), inset 0 -1.5px 0 rgba(10, 32, 95, 0.30), inset 1px 0 0 rgba(255, 255, 255, 0.22), 0 0 0 1px rgba(124, 176, 255, 0.26), 0 12px 28px -8px rgba(79, 142, 255, 0.48), 0 3px 10px -2px rgba(37, 99, 235, 0.28);
+  /* Pure Frosted Titanium / Pearl White Liquid Glass primary button (dark mode) */
+  --glass-btn-primary-bg: linear-gradient(180deg, rgba(255, 255, 255, 0.98) 0%, rgba(238, 241, 246, 0.92) 100%);
+  --glass-btn-primary-border: rgba(255, 255, 255, 0.90);
+  --glass-btn-primary-shadow: inset 0 1px 0 rgba(255, 255, 255, 1), inset 0 -1px 0 rgba(12, 14, 19, 0.12), 0 0 0 1px rgba(255, 255, 255, 0.18), 0 10px 26px -10px rgba(0, 0, 0, 0.74), 0 2px 10px -2px rgba(255, 255, 255, 0.12);
+  --glass-btn-primary-text-shadow: none;
 
-  --glass-btn-bg: linear-gradient(180deg, rgba(255, 255, 255, 0.14) 0%, rgba(255, 255, 255, 0.06) 52%, rgba(210, 228, 255, 0.08) 100%);
-  --glass-btn-bg-hover: linear-gradient(180deg, rgba(255, 255, 255, 0.20) 0%, rgba(255, 255, 255, 0.10) 52%, rgba(215, 232, 255, 0.12) 100%);
-  --glass-btn-border: rgba(255, 255, 255, 0.115);
-  --glass-btn-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.32), inset 0 -1px 0 rgba(0, 0, 0, 0.22), inset 1px 0 0 rgba(255, 255, 255, 0.10), 0 6px 16px -6px rgba(0, 0, 0, 0.54);
+  --glass-btn-bg: linear-gradient(180deg, rgba(255, 255, 255, 0.125) 0%, rgba(255, 255, 255, 0.052) 52%, rgba(255, 255, 255, 0.072) 100%);
+  --glass-btn-bg-hover: linear-gradient(180deg, rgba(255, 255, 255, 0.185) 0%, rgba(255, 255, 255, 0.09) 52%, rgba(255, 255, 255, 0.11) 100%);
+  --glass-btn-border: rgba(255, 255, 255, 0.11);
+  --glass-btn-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28), inset 0 -1px 0 rgba(0, 0, 0, 0.24), inset 1px 0 0 rgba(255, 255, 255, 0.09), 0 6px 16px -6px rgba(0, 0, 0, 0.56);
 
-  --glass-btn-soft-bg: linear-gradient(180deg, rgba(130, 182, 255, 0.25) 0%, rgba(79, 142, 255, 0.13) 52%, rgba(79, 142, 255, 0.17) 100%);
-  --glass-btn-soft-bg-hover: linear-gradient(180deg, rgba(145, 194, 255, 0.33) 0%, rgba(79, 142, 255, 0.20) 52%, rgba(79, 142, 255, 0.24) 100%);
-  --glass-btn-soft-border: rgba(124, 176, 255, 0.28);
-  --glass-btn-soft-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.32), inset 0 -1px 0 rgba(10, 28, 80, 0.22), 0 6px 16px -6px rgba(37, 99, 235, 0.26);
+  /* Monochrome illuminated frosted active/soft surface (dark mode) */
+  --glass-btn-soft-bg: linear-gradient(180deg, rgba(255, 255, 255, 0.18) 0%, rgba(255, 255, 255, 0.12) 52%, rgba(255, 255, 255, 0.16) 100%);
+  --glass-btn-soft-bg-hover: linear-gradient(180deg, rgba(255, 255, 255, 0.24) 0%, rgba(255, 255, 255, 0.16) 52%, rgba(255, 255, 255, 0.20) 100%);
+  --glass-btn-soft-border: rgba(255, 255, 255, 0.21);
+  --glass-btn-soft-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.34), inset 0 -1px 0 rgba(0, 0, 0, 0.26), 0 5px 14px -6px rgba(0, 0, 0, 0.58);
 
-  --glass-btn-danger-bg: linear-gradient(180deg, rgba(255, 255, 255, 0.32) 0%, rgba(255, 255, 255, 0.05) 48%, rgba(0, 0, 0, 0.10) 100%), linear-gradient(155deg, rgba(244, 92, 120, 0.90) 0%, rgba(225, 59, 87, 0.92) 60%, rgba(196, 42, 70, 0.95) 100%);
-  --glass-btn-danger-border: rgba(255, 255, 255, 0.28);
-  --glass-btn-danger-shadow: inset 0 1.5px 0 rgba(255, 255, 255, 0.48), inset 0 -1.5px 0 rgba(100, 12, 30, 0.30), 0 0 0 1px rgba(251, 111, 136, 0.26), 0 10px 26px -8px rgba(225, 59, 87, 0.46);
+  --glass-btn-danger-bg: linear-gradient(180deg, rgba(255, 255, 255, 0.28) 0%, rgba(255, 255, 255, 0.04) 48%, rgba(0, 0, 0, 0.10) 100%), linear-gradient(155deg, rgba(244, 92, 120, 0.90) 0%, rgba(225, 59, 87, 0.92) 60%, rgba(196, 42, 70, 0.95) 100%);
+  --glass-btn-danger-border: rgba(255, 255, 255, 0.24);
+  --glass-btn-danger-shadow: inset 0 1.5px 0 rgba(255, 255, 255, 0.44), inset 0 -1.5px 0 rgba(100, 12, 30, 0.30), 0 0 0 1px rgba(251, 111, 136, 0.24), 0 10px 24px -10px rgba(225, 59, 87, 0.42);
 
-  --glass-btn-danger-soft-bg: linear-gradient(180deg, rgba(251, 111, 136, 0.23) 0%, rgba(251, 111, 136, 0.11) 52%, rgba(251, 111, 136, 0.15) 100%);
-  --glass-btn-danger-soft-bg-hover: linear-gradient(180deg, rgba(251, 111, 136, 0.31) 0%, rgba(251, 111, 136, 0.18) 52%, rgba(251, 111, 136, 0.23) 100%);
+  --glass-btn-danger-soft-bg: linear-gradient(180deg, rgba(251, 111, 136, 0.22) 0%, rgba(251, 111, 136, 0.10) 52%, rgba(251, 111, 136, 0.14) 100%);
+  --glass-btn-danger-soft-bg-hover: linear-gradient(180deg, rgba(251, 111, 136, 0.30) 0%, rgba(251, 111, 136, 0.17) 52%, rgba(251, 111, 136, 0.22) 100%);
   --glass-btn-danger-soft-border: rgba(251, 111, 136, 0.28);
-  --glass-btn-danger-soft-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28), inset 0 -1px 0 rgba(90, 12, 28, 0.24), 0 6px 16px -6px rgba(225, 59, 87, 0.24);
+  --glass-btn-danger-soft-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.26), inset 0 -1px 0 rgba(90, 12, 28, 0.24), 0 5px 14px -6px rgba(225, 59, 87, 0.22);
 
-  --glass-btn-good-bg: linear-gradient(180deg, rgba(52, 211, 153, 0.23) 0%, rgba(52, 211, 153, 0.11) 52%, rgba(52, 211, 153, 0.15) 100%);
-  --glass-btn-good-bg-hover: linear-gradient(180deg, rgba(52, 211, 153, 0.31) 0%, rgba(52, 211, 153, 0.18) 52%, rgba(52, 211, 153, 0.23) 100%);
+  --glass-btn-good-bg: linear-gradient(180deg, rgba(52, 211, 153, 0.22) 0%, rgba(52, 211, 153, 0.10) 52%, rgba(52, 211, 153, 0.14) 100%);
+  --glass-btn-good-bg-hover: linear-gradient(180deg, rgba(52, 211, 153, 0.30) 0%, rgba(52, 211, 153, 0.17) 52%, rgba(52, 211, 153, 0.22) 100%);
   --glass-btn-good-border: rgba(52, 211, 153, 0.28);
-  --glass-btn-good-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.30), inset 0 -1px 0 rgba(4, 48, 32, 0.24), 0 6px 16px -6px rgba(16, 185, 129, 0.24);
+  --glass-btn-good-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28), inset 0 -1px 0 rgba(4, 48, 32, 0.24), 0 5px 14px -6px rgba(16, 185, 129, 0.22);
 
-  --glass-btn-ghost-hover-bg: rgba(255, 255, 255, 0.09);
-  --glass-btn-ghost-hover-border: rgba(255, 255, 255, 0.11);
-  --glass-btn-ghost-hover-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), 0 4px 12px -4px rgba(0, 0, 0, 0.36);
+  --glass-btn-ghost-hover-bg: rgba(255, 255, 255, 0.085);
+  --glass-btn-ghost-hover-border: rgba(255, 255, 255, 0.105);
+  --glass-btn-ghost-hover-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.20), 0 4px 12px -4px rgba(0, 0, 0, 0.38);
 
-  --glass-well-bg: linear-gradient(180deg, rgba(0, 0, 0, 0.38) 0%, rgba(255, 255, 255, 0.038) 100%);
-  --glass-well-border: rgba(255, 255, 255, 0.088);
-  --glass-well-shadow: inset 0 1.5px 4px rgba(0, 0, 0, 0.48), inset 0 -1px 0 rgba(255, 255, 255, 0.08);
+  --glass-well-bg: linear-gradient(180deg, rgba(0, 0, 0, 0.42) 0%, rgba(255, 255, 255, 0.036) 100%);
+  --glass-well-border: rgba(255, 255, 255, 0.085);
+  --glass-well-shadow: inset 0 1.5px 4px rgba(0, 0, 0, 0.50), inset 0 -1px 0 rgba(255, 255, 255, 0.075);
 
-  --glass-thumb-bg: linear-gradient(180deg, rgba(255, 255, 255, 0.24) 0%, rgba(255, 255, 255, 0.11) 54%, rgba(210, 228, 255, 0.14) 100%);
+  --glass-thumb-bg: linear-gradient(180deg, rgba(255, 255, 255, 0.22) 0%, rgba(255, 255, 255, 0.11) 54%, rgba(255, 255, 255, 0.14) 100%);
   --glass-thumb-border: rgba(255, 255, 255, 0.20);
-  --glass-thumb-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.44), inset 0 -1px 0 rgba(0, 0, 0, 0.24), 0 6px 16px -4px rgba(0, 0, 0, 0.56);
+  --glass-thumb-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.42), inset 0 -1px 0 rgba(0, 0, 0, 0.26), 0 6px 16px -4px rgba(0, 0, 0, 0.58);
 
-  --glass-chip-bg: linear-gradient(180deg, rgba(255, 255, 255, 0.11) 0%, rgba(255, 255, 255, 0.044) 100%);
-  --glass-chip-border: rgba(255, 255, 255, 0.10);
-  --glass-chip-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.26), inset 0 -1px 0 rgba(0, 0, 0, 0.18), 0 3px 10px -4px rgba(0, 0, 0, 0.42);
-  --glass-chip-active-bg: linear-gradient(180deg, rgba(130, 182, 255, 0.28) 0%, rgba(79, 142, 255, 0.16) 52%, rgba(79, 142, 255, 0.21) 100%);
-  --glass-chip-active-border: rgba(130, 182, 255, 0.38);
-  --glass-chip-active-fg: #bedaff;
-  --glass-chip-active-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.36), inset 0 -1px 0 rgba(10, 28, 80, 0.22), 0 6px 16px -6px rgba(79, 142, 255, 0.32);
-  --glass-chip-danger-bg: linear-gradient(180deg, rgba(251, 111, 136, 0.26) 0%, rgba(251, 111, 136, 0.14) 52%, rgba(251, 111, 136, 0.19) 100%);
-  --glass-chip-danger-border: rgba(251, 111, 136, 0.38);
+  /* iOS native emerald switch track (dark mode) */
+  --glass-toggle-on-bg: linear-gradient(180deg, rgba(255, 255, 255, 0.20) 0%, rgba(255, 255, 255, 0.02) 48%, rgba(0, 0, 0, 0.08) 100%), linear-gradient(160deg, #34d399 0%, #10b981 100%);
+  --glass-toggle-on-border: rgba(110, 231, 183, 0.38);
+  --glass-toggle-on-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.42), 0 4px 14px -4px rgba(52, 211, 153, 0.34);
+
+  --glass-chip-bg: linear-gradient(180deg, rgba(255, 255, 255, 0.10) 0%, rgba(255, 255, 255, 0.04) 100%);
+  --glass-chip-border: rgba(255, 255, 255, 0.095);
+  --glass-chip-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.24), inset 0 -1px 0 rgba(0, 0, 0, 0.20), 0 3px 10px -4px rgba(0, 0, 0, 0.44);
+  --glass-chip-active-bg: linear-gradient(180deg, rgba(255, 255, 255, 0.20) 0%, rgba(255, 255, 255, 0.13) 54%, rgba(255, 255, 255, 0.17) 100%);
+  --glass-chip-active-border: rgba(255, 255, 255, 0.26);
+  --glass-chip-active-fg: #ffffff;
+  --glass-chip-active-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.38), inset 0 -1px 0 rgba(0, 0, 0, 0.26), 0 5px 14px -6px rgba(0, 0, 0, 0.58);
+  --glass-chip-danger-bg: linear-gradient(180deg, rgba(251, 111, 136, 0.25) 0%, rgba(251, 111, 136, 0.13) 52%, rgba(251, 111, 136, 0.18) 100%);
+  --glass-chip-danger-border: rgba(251, 111, 136, 0.36);
   --glass-chip-danger-fg: #ffa4b6;
-  --glass-chip-danger-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.30), inset 0 -1px 0 rgba(90, 12, 28, 0.24), 0 6px 16px -6px rgba(225, 59, 87, 0.28);
+  --glass-chip-danger-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28), inset 0 -1px 0 rgba(90, 12, 28, 0.24), 0 5px 14px -6px rgba(225, 59, 87, 0.26);
 
-  --glass-input-bg: linear-gradient(180deg, rgba(0, 0, 0, 0.30) 0%, rgba(255, 255, 255, 0.05) 100%);
-  --glass-input-bg-focus: linear-gradient(180deg, rgba(255, 255, 255, 0.12) 0%, rgba(255, 255, 255, 0.07) 100%);
-  --glass-input-border: rgba(255, 255, 255, 0.105);
-  --glass-input-shadow: inset 0 1.5px 4px rgba(0, 0, 0, 0.38), inset 0 -1px 0 rgba(255, 255, 255, 0.075);
-  --glass-input-focus-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.26), 0 0 0 3px rgba(79, 142, 255, 0.24), 0 6px 18px -6px rgba(79, 142, 255, 0.26);
+  --glass-input-bg: linear-gradient(180deg, rgba(0, 0, 0, 0.34) 0%, rgba(255, 255, 255, 0.045) 100%);
+  --glass-input-bg-focus: linear-gradient(180deg, rgba(255, 255, 255, 0.11) 0%, rgba(255, 255, 255, 0.065) 100%);
+  --glass-input-border: rgba(255, 255, 255, 0.10);
+  --glass-input-shadow: inset 0 1.5px 4px rgba(0, 0, 0, 0.40), inset 0 -1px 0 rgba(255, 255, 255, 0.07);
+  --glass-input-focus-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.26), 0 0 0 3px rgba(255, 255, 255, 0.14), 0 6px 18px -6px rgba(0, 0, 0, 0.56);
 
-  --glass-toast-bg: linear-gradient(160deg, rgba(26, 32, 46, 0.90) 0%, rgba(14, 18, 28, 0.84) 100%);
-  --glass-toast-border: rgba(255, 255, 255, 0.15);
+  --glass-toast-bg: linear-gradient(160deg, rgba(24, 26, 33, 0.92) 0%, rgba(12, 14, 18, 0.88) 100%);
+  --glass-toast-border: rgba(255, 255, 255, 0.14);
   --glass-toast-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.34),
+    inset 0 1px 0 rgba(255, 255, 255, 0.30),
     inset 0 -1px 0 rgba(255, 255, 255, 0.06),
-    inset 1px 0 0 rgba(255, 255, 255, 0.11),
-    0 24px 58px -12px rgba(0, 0, 0, 0.84),
-    0 4px 12px -4px rgba(0, 0, 0, 0.42);
+    inset 1px 0 0 rgba(255, 255, 255, 0.10),
+    0 24px 56px -12px rgba(0, 0, 0, 0.86),
+    0 4px 12px -4px rgba(0, 0, 0, 0.44);
 
-  --glass-badge-rim: inset 0 1px 0 rgba(255, 255, 255, 0.26);
-  --glass-badge-warn-bg: linear-gradient(180deg, rgba(251, 191, 36, 0.23) 0%, rgba(251, 191, 36, 0.11) 54%, rgba(251, 191, 36, 0.15) 100%);
-  --glass-badge-info-bg: linear-gradient(180deg, rgba(122, 178, 255, 0.23) 0%, rgba(106, 164, 255, 0.11) 54%, rgba(106, 164, 255, 0.15) 100%);
+  --glass-badge-rim: inset 0 1px 0 rgba(255, 255, 255, 0.24);
+  --glass-badge-warn-bg: linear-gradient(180deg, rgba(251, 191, 36, 0.22) 0%, rgba(251, 191, 36, 0.10) 54%, rgba(251, 191, 36, 0.14) 100%);
+  --glass-badge-info-bg: linear-gradient(180deg, rgba(96, 165, 250, 0.22) 0%, rgba(96, 165, 250, 0.10) 54%, rgba(96, 165, 250, 0.14) 100%);
   color-scheme: dark;
 }
 
@@ -566,59 +584,34 @@
     contain: layout style;
   }
 
-  /* Luminous optical showcase container (Hero Amount stages, Control Center panels). No backdrop-filter so nested sheets/scroll stay 60fps. */
+  /* Serene neutral frosted optical stage (Hero Amount stages, Control Center panels). No backdrop-filter so nested sheets/scroll stay 60fps. */
   .glass-stage {
     background:
       linear-gradient(180deg, var(--glass-stage-glare) 0%, transparent 44%),
-      radial-gradient(110% 92% at 50% -12%, color-mix(in srgb, var(--stage-tint, transparent) 13%, transparent) 0%, color-mix(in srgb, var(--stage-tint, transparent) 4%, transparent) 48%, transparent 76%),
       var(--glass-stage-bg);
-    border: 1px solid color-mix(in srgb, var(--stage-tint, transparent) 14%, var(--glass-stage-border));
+    border: 1px solid var(--glass-stage-border);
     box-shadow: var(--glass-stage-shadow);
     contain: layout style;
   }
-  :root[data-theme="dark"] .glass-stage {
-    background:
-      linear-gradient(180deg, var(--glass-stage-glare) 0%, transparent 44%),
-      radial-gradient(110% 92% at 50% -12%, color-mix(in srgb, var(--stage-tint, transparent) 19%, transparent) 0%, color-mix(in srgb, var(--stage-tint, transparent) 6%, transparent) 50%, transparent 78%),
-      var(--glass-stage-bg);
-    border-color: color-mix(in srgb, var(--stage-tint, transparent) 22%, var(--glass-stage-border));
-  }
 
-  /* Tactile optical Liquid Glass card (NO backdrop-filter so grids/lists stay 60fps) with subtle upper-left ambient aura from --env-tint. */
+  /* Pure monochrome optical Liquid Glass card (NO backdrop-filter so grids/lists stay 60fps, zero rainbow color flood). */
   .glass-envelope {
     background:
-      linear-gradient(180deg, var(--glass-env-glare) 0%, transparent 36%),
-      radial-gradient(190px 145px at 8% 4%, color-mix(in srgb, var(--env-tint, transparent) 15%, transparent) 0%, color-mix(in srgb, var(--env-tint, transparent) 4.5%, transparent) 48%, transparent 76%),
+      linear-gradient(180deg, var(--glass-env-glare) 0%, transparent 34%),
       var(--glass-tile-bg);
-    border: 1px solid color-mix(in srgb, var(--env-tint, transparent) 14%, var(--glass-tile-border));
+    border: 1px solid var(--glass-tile-border);
     box-shadow: var(--glass-env-shadow);
     transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.22s ease, border-color 0.22s ease, background 0.22s ease;
     contain: layout style;
   }
-  :root[data-theme="dark"] .glass-envelope {
-    background:
-      linear-gradient(180deg, var(--glass-env-glare) 0%, transparent 36%),
-      radial-gradient(200px 155px at 8% 4%, color-mix(in srgb, var(--env-tint, transparent) 22%, transparent) 0%, color-mix(in srgb, var(--env-tint, transparent) 6%, transparent) 50%, transparent 78%),
-      var(--glass-tile-bg);
-    border-color: color-mix(in srgb, var(--env-tint, transparent) 22%, var(--glass-tile-border));
-  }
   @media (hover: hover) {
     .glass-envelope:hover:not(:disabled) {
       background:
-        linear-gradient(180deg, var(--glass-env-glare) 0%, transparent 40%),
-        radial-gradient(210px 160px at 8% 4%, color-mix(in srgb, var(--env-tint, transparent) 19%, transparent) 0%, color-mix(in srgb, var(--env-tint, transparent) 6%, transparent) 50%, transparent 78%),
+        linear-gradient(180deg, var(--glass-env-glare) 0%, transparent 38%),
         var(--glass-tile-bg-hover);
-      border-color: color-mix(in srgb, var(--env-tint, transparent) 24%, var(--border-strong));
+      border-color: var(--border-strong);
       box-shadow: var(--glass-env-shadow-hover);
       transform: translate3d(0, -1.5px, 0);
-    }
-    :root[data-theme="dark"] .glass-envelope:hover:not(:disabled) {
-      background:
-        linear-gradient(180deg, var(--glass-env-glare) 0%, transparent 40%),
-        radial-gradient(220px 165px at 8% 4%, color-mix(in srgb, var(--env-tint, transparent) 28%, transparent) 0%, color-mix(in srgb, var(--env-tint, transparent) 8%, transparent) 52%, transparent 80%),
-        var(--glass-tile-bg-hover);
-      border-color: color-mix(in srgb, var(--env-tint, transparent) 32%, var(--border-strong));
-      box-shadow: var(--glass-env-shadow-hover);
     }
   }
 
@@ -632,7 +625,7 @@
     backface-visibility: hidden;
   }
 
-  /* Compact rounded-2xl frosted calendar date tile (recessed optical glass tile + optional --cal-tint top sheen) for Bills & Subscriptions. */
+  /* Minimal monochrome frosted calendar date tile (crisp hairline top band, zero color flood) for Bills & Subscriptions. */
   .glass-cal-badge {
     position: relative;
     overflow: hidden;
@@ -641,18 +634,10 @@
     align-items: stretch;
     border-radius: 1rem;
     font-variant-numeric: tabular-nums;
-    background:
-      linear-gradient(180deg, color-mix(in srgb, var(--cal-tint, transparent) 16%, rgba(255, 255, 255, 0.72)) 0%, transparent 42%),
-      linear-gradient(180deg, rgba(244, 248, 255, 0.86) 0%, rgba(255, 255, 255, 0.94) 100%);
-    border: 1px solid color-mix(in srgb, var(--cal-tint, transparent) 16%, var(--glass-cal-border));
+    background: var(--glass-cal-bg);
+    border: 1px solid var(--glass-cal-border);
     box-shadow: var(--glass-cal-shadow);
     contain: layout style;
-  }
-  :root[data-theme="dark"] .glass-cal-badge {
-    background:
-      linear-gradient(180deg, color-mix(in srgb, var(--cal-tint, transparent) 24%, rgba(255, 255, 255, 0.11)) 0%, transparent 42%),
-      linear-gradient(180deg, rgba(0, 0, 0, 0.24) 0%, rgba(255, 255, 255, 0.065) 100%);
-    border-color: color-mix(in srgb, var(--cal-tint, transparent) 24%, var(--glass-cal-border));
   }
 
   /* Tinted specular glass squircle (combines curved glass sheen + rim over any inline backgroundColor). */
@@ -684,13 +669,11 @@
     background: var(--glass-pill-bg-hover);
   }
 
-  /* Frosted Liquid Glass floating toast. */
+  /* Pure monochrome frosted Liquid Glass floating toast. */
   .glass-toast {
-    background:
-      radial-gradient(160px 90px at 8% 50%, color-mix(in srgb, var(--toast-tint, transparent) 14%, transparent) 0%, transparent 72%),
-      var(--glass-toast-bg);
+    background: var(--glass-toast-bg);
     color: var(--text);
-    border: 1px solid color-mix(in srgb, var(--toast-tint, transparent) 16%, var(--glass-toast-border));
+    border: 1px solid var(--glass-toast-border);
     box-shadow: var(--glass-toast-shadow);
     -webkit-backdrop-filter: saturate(1.9) blur(24px);
     backdrop-filter: saturate(1.9) blur(24px);
@@ -702,13 +685,19 @@
     color: var(--brand-fg);
     border: 1px solid var(--glass-btn-primary-border);
     box-shadow: var(--glass-btn-primary-shadow);
-    text-shadow: 0 1px 1px rgba(10, 28, 84, 0.22);
+    text-shadow: var(--glass-btn-primary-text-shadow);
   }
   .glass-btn-primary:hover:not(:disabled) {
-    filter: brightness(1.07);
+    filter: brightness(1.12);
   }
   .glass-btn-primary:active:not(:disabled) {
-    filter: brightness(0.96);
+    filter: brightness(0.94);
+  }
+  :root[data-theme="dark"] .glass-btn-primary:hover:not(:disabled) {
+    filter: brightness(0.95);
+  }
+  :root[data-theme="dark"] .glass-btn-primary:active:not(:disabled) {
+    filter: brightness(0.88);
   }
 
   .glass-btn-secondary {
@@ -792,9 +781,9 @@
   }
 
   .glass-toggle-on {
-    background: var(--glass-btn-primary-bg);
-    border: 1px solid var(--glass-btn-primary-border);
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.44), 0 4px 12px -4px rgba(37, 99, 235, 0.42);
+    background: var(--glass-toggle-on-bg);
+    border: 1px solid var(--glass-toggle-on-border);
+    box-shadow: var(--glass-toggle-on-shadow);
   }
 
   .glass-chip {
@@ -934,7 +923,7 @@
     color: var(--brand-fg);
     border: 1px solid var(--glass-btn-primary-border);
     box-shadow: var(--glass-btn-primary-shadow);
-    text-shadow: 0 1px 1px rgba(10, 28, 84, 0.22);
+    text-shadow: var(--glass-btn-primary-text-shadow);
   }
   .hero-chip {
     background: var(--hero-chip);

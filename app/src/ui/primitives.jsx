@@ -24,7 +24,7 @@ export function Button({ variant = 'primary', size = 'md', className, loading, c
     <button
       type={type}
       className={cx(
-        'press inline-flex items-center justify-center font-semibold transition select-none disabled:opacity-45 whitespace-nowrap',
+        'press inline-flex items-center justify-center font-semibold tracking-[-0.01em] transition select-none disabled:opacity-45 whitespace-nowrap',
         BUTTON_VARIANTS[variant], BUTTON_SIZES[size], className
       )}
       disabled={loading || rest.disabled}
@@ -53,7 +53,7 @@ export function IconButton({ label, className, children, size = 44, variant = 'g
 
 export function Card({ className, children, as: As = 'section', ...rest }) {
   return (
-    <As className={cx('glass-card rounded-[24px]', className)} {...rest}>
+    <As className={cx('glass-card rounded-[22px]', className)} {...rest}>
       {children}
     </As>
   );
@@ -61,9 +61,9 @@ export function Card({ className, children, as: As = 'section', ...rest }) {
 
 export function SectionHeader({ title, subtitle, action, className }) {
   return (
-    <div className={cx('flex items-center justify-between gap-2 px-1 mb-3 min-h-8', className)}>
+    <div className={cx('flex items-center justify-between gap-2 px-1 mb-2.5 min-h-7', className)}>
       <div className="min-w-0">
-        <h2 className="font-display text-[17px] sm:text-[18px] font-bold tracking-[-0.02em] text-ink truncate">{title}</h2>
+        <h2 className="font-display text-[15.5px] sm:text-[16px] font-semibold tracking-[-0.02em] text-ink truncate">{title}</h2>
         {subtitle && <p className="text-xs text-muted mt-0.5 truncate">{subtitle}</p>}
       </div>
       {action}
@@ -185,7 +185,7 @@ export function Toggle({ checked, onChange, label, description }) {
         onClick={() => onChange(!checked)}
         className={cx('relative w-12 h-7 rounded-full transition shrink-0', checked ? 'glass-toggle-on' : 'glass-well')}
       >
-        <span className={cx('absolute top-[3px] left-[3px] w-5 h-5 rounded-full bg-white shadow-[inset_0_1px_0_rgba(255,255,255,1),0_2px_6px_rgba(15,23,42,0.22)] transition-transform', checked && 'translate-x-5')} />
+        <span className={cx('absolute top-[3px] left-[3px] w-5 h-5 rounded-full bg-white shadow-[inset_0_1px_0_rgba(255,255,255,1),0_2px_6px_rgba(12,14,19,0.28)] transition-transform', checked && 'translate-x-5')} />
       </button>
     </div>
   );
@@ -209,8 +209,8 @@ export const ProgressBar = memo(function ProgressBar({ value, max = 1, tone = 'a
 
 export function EmptyState({ icon, title, body, action }) {
   return (
-    <div className="flex flex-col items-center text-center px-6 py-10">
-      {icon && <div className="w-14 h-14 rounded-[20px] glass-btn-soft text-brand flex items-center justify-center mb-3">{icon}</div>}
+    <div className="flex flex-col items-center text-center px-6 py-8">
+      {icon && <div className="w-12 h-12 rounded-[18px] glass-tile text-ink flex items-center justify-center mb-3">{icon}</div>}
       <p className="font-semibold text-ink">{title}</p>
       {body && <p className="text-sm text-muted mt-1 max-w-72">{body}</p>}
       {action && <div className="mt-4">{action}</div>}
@@ -332,14 +332,14 @@ export function Sheet({ open, onClose, title, children, footer, size = 'md', lab
         aria-modal="true"
         aria-label={labelledBy ? undefined : title}
         tabIndex={-1}
-        className={cx('relative w-full glass-sheet anim-sheet outline-none flex flex-col max-h-[92dvh] rounded-t-[28px] md:rounded-[28px] border-b-0 md:border-b', width)}
+        className={cx('relative w-full glass-sheet anim-sheet outline-none flex flex-col max-h-[92dvh] rounded-t-[26px] md:rounded-[26px] border-b-0 md:border-b', width)}
       >
         <div onTouchStart={onDragStart} onTouchMove={onDragMove} onTouchEnd={onDragEnd} className="touch-none">
           <div className="md:hidden mx-auto mt-2.5 mb-1 h-1.5 w-10 rounded-full bg-[var(--glass-handle)]" aria-hidden="true" />
           {title !== undefined && (
             <div className="flex items-center justify-between gap-3 px-5 pt-2 md:pt-5 pb-2">
-              <h2 className="text-lg font-semibold text-ink truncate">{title}</h2>
-              <IconButton label="Close" onClick={onClose} size={40} variant="secondary" className="-mr-1"><X size={19} /></IconButton>
+              <h2 className="text-[17px] font-semibold tracking-[-0.02em] text-ink truncate">{title}</h2>
+              <IconButton label="Close" onClick={onClose} size={38} variant="secondary" className="-mr-1"><X size={18} /></IconButton>
             </div>
           )}
         </div>
@@ -361,13 +361,13 @@ export function ListRow({ icon, iconTint, title, subtitle, trailing, onClick, cl
     <Tag
       type={onClick ? 'button' : undefined}
       onClick={onClick}
-      className={cx('w-full flex items-center gap-3 px-4 py-3 min-h-[60px] text-left', onClick && 'hover:bg-[var(--glass-hover)] transition', className)}
+      className={cx('w-full flex items-center gap-3 px-4 py-2.5 min-h-[56px] text-left', onClick && 'hover:bg-[var(--glass-hover)] transition', className)}
     >
       {icon && (
         <span
-          className="w-10 h-10 rounded-2xl flex items-center justify-center shrink-0"
+          className="w-9 h-9 rounded-2xl flex items-center justify-center shrink-0"
           style={{
-            background: iconTint ? `color-mix(in srgb, ${iconTint} 15%, transparent)` : 'var(--glass-well-bg)',
+            background: iconTint ? `color-mix(in srgb, ${iconTint} 11%, transparent)` : 'var(--glass-well-bg)',
             color: iconTint || 'var(--muted)',
             boxShadow: 'var(--glass-icon-rim)'
           }}
@@ -386,7 +386,8 @@ export function ListRow({ icon, iconTint, title, subtitle, trailing, onClick, cl
 }
 
 // Circular progress. value/max fills clockwise from 12 o'clock.
-// Supports optional concentric inner ring (innerValue/innerMax/innerColor/innerTrack) and optical glow.
+// Supports optional concentric inner ring (innerValue/innerMax/innerColor/innerTrack).
+// `glow` is accepted for compatibility and intentionally kept a no-op (no SVG drop-shadow filter) for locked 60fps mobile scroll.
 export const Ring = memo(function Ring({
   value,
   max = 1,
@@ -400,7 +401,7 @@ export const Ring = memo(function Ring({
   innerMax = 1,
   innerColor = 'var(--brand)',
   innerTrack,
-  glow = false,
+  glow: _glow = false,
   children,
   className,
   label
@@ -424,16 +425,12 @@ export const Ring = memo(function Ring({
   const innerPct = showInner && innerMax > 0 ? Math.max(0, Math.min(1, innerValue / innerMax)) : 0;
   const innerOffset = innerC * (1 - innerPct);
 
-  const outerStyle = glow
-    ? { '--ring-from': c, filter: `drop-shadow(0 0 5px color-mix(in srgb, ${color} 48%, transparent))` }
-    : { '--ring-from': c };
-  const innerStyle = glow
-    ? { '--ring-from': innerC, filter: `drop-shadow(0 0 4px color-mix(in srgb, ${innerColor} 42%, transparent))` }
-    : { '--ring-from': innerC };
+  const outerStyle = { '--ring-from': c };
+  const innerStyle = { '--ring-from': innerC };
 
   return (
     <div className={cx('relative shrink-0', className)} style={{ width: size, height: size }} role={label ? 'img' : undefined} aria-label={label}>
-      <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} className={glow ? 'overflow-visible' : undefined} aria-hidden="true">
+      <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} aria-hidden="true">
         <circle cx={half} cy={half} r={r} fill="none" stroke={track} strokeWidth={stroke} />
         {pct > 0 && (
           <circle
@@ -570,7 +567,7 @@ export const DonutRing = memo(function DonutRing({
               strokeDasharray={`${dashLen} ${c}`}
               strokeDashoffset={0}
               transform={`rotate(${startDeg} ${half} ${half})`}
-              opacity={isDimmed ? 0.3 : 1}
+              opacity={isDimmed ? 0.28 : 1}
               pointerEvents={interactive ? 'stroke' : 'none'}
               role={interactive ? 'button' : undefined}
               tabIndex={interactive ? 0 : undefined}
@@ -588,8 +585,7 @@ export const DonutRing = memo(function DonutRing({
               className={cx('anim-ring', interactive && 'cursor-pointer outline-none')}
               style={{
                 '--ring-from': dashLen,
-                transition: 'opacity 0.22s ease, stroke-width 0.22s cubic-bezier(0.22, 1, 0.36, 1), filter 0.22s ease',
-                filter: isActive ? `drop-shadow(0 0 6px color-mix(in srgb, ${segColor} 55%, transparent))` : undefined
+                transition: 'opacity 0.22s ease, stroke-width 0.22s cubic-bezier(0.22, 1, 0.36, 1)'
               }}
             />
           );

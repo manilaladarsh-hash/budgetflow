@@ -1,7 +1,7 @@
 import { Suspense, lazy, useRef, useState } from 'react';
 import {
   Plus, ChevronUp, ChevronDown, Pencil, Download, Upload, FileSpreadsheet, Printer, Trash2, Eye, EyeOff, X,
-  Sun, Moon, Monitor, ExternalLink, Pin, PinOff, Wallet, ShieldAlert, Tag, Sparkles, Cloud, AlertTriangle
+  Sun, Moon, Monitor, ExternalLink, Pin, PinOff, Wallet
 } from 'lucide-react';
 import { useStoreActions, useStoreState, useStoreSync } from '../state/store.jsx';
 import { useNav } from '../state/nav.js';
@@ -10,7 +10,7 @@ import { CURRENCIES, parseAmount, roundMoney } from '../lib/money.js';
 import { GEMINI_MODELS } from '../lib/storage.js';
 import { createBackup, parseBackup, transactionsToCsv, downloadFile } from '../lib/backup.js';
 import { localDayKey } from '../lib/dates.js';
-import { Card, Field, TextInput, MoneyInput, Segmented, Toggle, Button, Chip, IconButton, cx } from '../ui/primitives.jsx';
+import { Card, SectionHeader, Field, TextInput, MoneyInput, Segmented, Toggle, Button, Chip, IconButton, cx } from '../ui/primitives.jsx';
 import { CategoryBadge, useMoney, useSortedCategories } from './shared.jsx';
 import { ImportSection, ApplePaySection } from './SettingsExtras.jsx';
 
@@ -35,29 +35,6 @@ const QUICK_JUMPS = [
   ['sec-import', 'Import'],
   ['sec-data', 'Data']
 ];
-
-const BADGE_TONES = {
-  brand: 'glass-badge-brand',
-  good: 'glass-badge-good',
-  warn: 'glass-badge-warn',
-  bad: 'glass-badge-bad',
-  info: 'glass-badge-info',
-  neutral: 'glass-badge-neutral'
-};
-
-function PanelHeader({ icon, tone = 'brand', title, action }) {
-  return (
-    <div className="flex items-center justify-between gap-2 px-1 mb-3 min-h-8">
-      <div className="flex items-center gap-2.5 min-w-0">
-        <span className={cx('w-7 h-7 rounded-[10px] inline-flex items-center justify-center shrink-0', BADGE_TONES[tone] || BADGE_TONES.brand)} aria-hidden="true">
-          {icon}
-        </span>
-        <h2 className="font-display text-[17px] sm:text-[18px] font-bold tracking-[-0.02em] text-ink truncate">{title}</h2>
-      </div>
-      {action}
-    </div>
-  );
-}
 
 export default function Settings() {
   const state = useStoreState();
@@ -144,15 +121,15 @@ export default function Settings() {
   };
 
   return (
-    <div className="space-y-6 pt-1">
-      <nav aria-label="Settings sections" className="overflow-x-auto no-scrollbar -mx-4 px-4 sm:mx-0 sm:px-0 py-1">
+    <div className="space-y-5 pt-0.5">
+      <nav aria-label="Settings sections" className="overflow-x-auto no-scrollbar -mx-4 px-4 sm:mx-0 sm:px-0 py-0.5">
         <div className="inline-flex gap-1 p-1 rounded-full glass-well">
           {QUICK_JUMPS.map(([id, label]) => (
             <button
               key={id}
               type="button"
               onClick={() => jumpTo(id)}
-              className="press h-8 px-3.5 rounded-full text-xs font-semibold text-muted hover:text-ink hover:bg-[var(--glass-hover)] transition whitespace-nowrap shrink-0"
+              className="press h-8 px-3 rounded-full text-xs font-semibold text-muted hover:text-ink hover:bg-[var(--glass-hover)] transition whitespace-nowrap shrink-0"
             >
               {label}
             </button>
@@ -160,19 +137,17 @@ export default function Settings() {
         </div>
       </nav>
 
-      {/* Unified iOS 26 / macOS Tahoe Control Center Hero */}
-      <section id="sec-profile" className="scroll-mt-20 bg-hero hero-shine rounded-[26px] p-5 sm:p-6 contain-card">
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 lg:gap-7 items-start">
-          <div className="space-y-4">
-            <div className="flex items-center gap-3.5">
-              <div className="w-14 h-14 rounded-full p-1 glass-ring-well shrink-0 flex items-center justify-center" aria-hidden="true">
-                <span className="w-full h-full rounded-full bg-brand-grad inline-flex items-center justify-center font-display text-xl font-extrabold">
-                  {initial || <Wallet size={22} />}
-                </span>
+      {/* Monochrome Control Center Hero */}
+      <section id="sec-profile" className="scroll-mt-20 bg-hero hero-shine rounded-[24px] p-4 sm:p-5 contain-card">
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 lg:gap-6 items-start">
+          <div className="space-y-3.5">
+            <div className="flex items-center gap-3">
+              <div className="w-12 h-12 rounded-full glass-tile text-ink shrink-0 flex items-center justify-center font-display text-lg font-bold" aria-hidden="true">
+                {initial || <Wallet size={20} strokeWidth={1.85} />}
               </div>
               <div className="min-w-0">
-                <p className="text-[11px] font-semibold uppercase tracking-[0.09em] text-hero-muted">Control center</p>
-                <h2 className="font-display text-[20px] sm:text-[22px] font-extrabold tracking-[-0.025em] text-hero-fg truncate leading-tight mt-0.5">
+                <p className="text-[10.5px] font-semibold uppercase tracking-[0.09em] text-hero-muted">Control center</p>
+                <h2 className="font-display text-[19px] sm:text-[21px] font-bold tracking-[-0.025em] text-hero-fg truncate leading-tight mt-0.5">
                   {trimmedName || 'Your BudgetFlow'}
                 </h2>
                 <p className="text-xs text-hero-muted mt-0.5 truncate">
@@ -185,7 +160,7 @@ export default function Settings() {
             </Field>
           </div>
 
-          <div id="sec-appearance" className="scroll-mt-20 space-y-4 pt-4 border-t border-[var(--hero-line)] lg:pt-0 lg:border-t-0 lg:pl-7 lg:border-l">
+          <div id="sec-appearance" className="scroll-mt-20 space-y-3.5 pt-4 border-t border-[var(--hero-line)] lg:pt-0 lg:border-t-0 lg:pl-6 lg:border-l">
             <div>
               <p className="text-[13px] font-medium text-hero-muted mb-2">Appearance</p>
               <Segmented
@@ -212,24 +187,22 @@ export default function Settings() {
       </section>
 
       <section id="categories" className="scroll-mt-20 contain-card">
-        <PanelHeader
-          icon={<Wallet size={15} />}
-          tone="good"
+        <SectionHeader
           title="Budgets"
-          action={<Button size="sm" variant="soft" onClick={() => setEditing(null)} onPointerEnter={loadCategoryEditor}><Plus size={16} /> New</Button>}
+          action={<Button size="sm" variant="soft" onClick={() => setEditing(null)} onPointerEnter={loadCategoryEditor}><Plus size={15} /> New</Button>}
         />
         <Card className="divide-y divide-[var(--glass-divider)] overflow-hidden">
           {categories.map((c, i) => (
-            <div key={c.id} className={cx('flex items-center gap-1.5 pl-4 pr-2 py-2.5 min-h-[60px] hover:bg-[var(--glass-hover)] transition', i >= 12 && 'cv-row')}>
-              <CategoryBadge category={c} size={36} iconSize={18} />
+            <div key={c.id} className={cx('flex items-center gap-1.5 pl-3.5 pr-2 py-2 min-h-[56px] hover:bg-[var(--glass-hover)] transition', i >= 12 && 'cv-row')}>
+              <CategoryBadge category={c} size={34} iconSize={17} />
               <button type="button" onClick={() => setEditing(c)} onPointerEnter={loadCategoryEditor} className="flex-1 min-w-0 text-left px-1.5">
                 <span className="flex items-center gap-1.5 min-w-0">
-                  <span className="text-[15px] font-medium truncate">{c.name}</span>
-                  {c.pinned && <Pin size={12} className="text-brand shrink-0" aria-hidden="true" />}
+                  <span className="text-[14.5px] font-medium text-ink truncate">{c.name}</span>
+                  {c.pinned && <Pin size={12} className="text-muted shrink-0" aria-hidden="true" />}
                 </span>
-                <span className="block text-[13px] text-muted tabular truncate">{money(c.limit)} {c.frequency}</span>
+                <span className="block text-[12.5px] text-muted tabular truncate">{money(c.limit)} {c.frequency}</span>
               </button>
-              <IconButton label={c.pinned ? `Unpin ${c.name}` : `Pin ${c.name}`} size={34} onClick={() => actions.togglePin(c.id)} className={c.pinned ? 'text-brand' : 'text-subtle'}>
+              <IconButton label={c.pinned ? `Unpin ${c.name}` : `Pin ${c.name}`} size={34} onClick={() => actions.togglePin(c.id)} className={c.pinned ? 'text-ink' : 'text-subtle'}>
                 {c.pinned ? <PinOff size={15} /> : <Pin size={15} />}
               </IconButton>
               <IconButton label={`Move ${c.name} up`} size={34} disabled={i === 0 || c.pinned} onClick={() => actions.moveCategory(c.id, -1)} className="disabled:opacity-25"><ChevronUp size={17} /></IconButton>
@@ -239,12 +212,12 @@ export default function Settings() {
           ))}
           {categories.length === 0 && <p className="px-4 py-4 text-sm text-muted">No budgets yet.</p>}
         </Card>
-        <p className="text-xs text-subtle px-1 mt-2">Pinned budgets stay at the top. Weekly budgets refill every Sunday; monthly ones on the first cycle of each month. <button type="button" className="underline" onClick={nav.openCycle}>How cycles work</button></p>
+        <p className="text-xs text-subtle px-1 mt-2">Pinned budgets stay at the top. Weekly budgets refill every Sunday; monthly ones on the first cycle of each month. <button type="button" className="underline hover:text-ink transition" onClick={nav.openCycle}>How cycles work</button></p>
       </section>
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 items-start">
         <section id="sec-guards" className="scroll-mt-20 contain-card">
-          <PanelHeader icon={<ShieldAlert size={15} />} tone="warn" title="Spending guards" />
+          <SectionHeader title="Spending guards" />
           <Card className="p-4 sm:p-5 space-y-4">
             <div className="grid grid-cols-2 gap-3">
               <Field label="Daily limit" hint="Warns before you go over">
@@ -262,7 +235,7 @@ export default function Settings() {
         </section>
 
         <section id="sec-tags" className="scroll-mt-20 contain-card">
-          <PanelHeader icon={<Tag size={15} />} tone="info" title="Tags" />
+          <SectionHeader title="Tags" />
           <Card className="p-4 sm:p-5">
             <div className="flex flex-wrap gap-2">
               {state.tags.map((t) => (
@@ -280,9 +253,9 @@ export default function Settings() {
         </section>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 items-start">
         <section id="sec-ai" className="scroll-mt-20 contain-card">
-          <PanelHeader icon={<Sparkles size={15} />} tone="brand" title="AI assistant (optional)" />
+          <SectionHeader title="AI assistant (optional)" />
           <Card className="p-4 sm:p-5 space-y-4">
             <p className="text-sm text-muted leading-relaxed">Gemini can read receipts, turn a sentence into an entry, and answer questions about your spending. Your key stays in this browser and is only sent to Google.</p>
             <Field label="Gemini API key">
@@ -294,7 +267,7 @@ export default function Settings() {
                 <Button variant="secondary" onClick={() => { actions.setPrefs({ geminiKey: keyDraft.trim() }); notify(keyDraft.trim() ? 'Key saved' : 'Key removed'); }} disabled={keyDraft.trim() === state.prefs.geminiKey}>Save</Button>
               </div>
             </Field>
-            <a href="https://aistudio.google.com/app/apikey" target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-sm font-medium text-brand">Get a free key <ExternalLink size={14} /></a>
+            <a href="https://aistudio.google.com/app/apikey" target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-sm font-medium text-ink underline underline-offset-2 decoration-line-strong hover:opacity-75 transition">Get a free key <ExternalLink size={14} /></a>
             <div>
               <p className="text-[13px] font-medium text-muted mb-2">Model</p>
               <div className="grid gap-2" role="radiogroup" aria-label="Model">
@@ -309,7 +282,7 @@ export default function Settings() {
                       onClick={() => actions.setPrefs({ aiModel: m.id })}
                       className={cx('press flex items-center justify-between h-11 px-4 rounded-2xl text-left transition', active ? 'glass-tile-active' : 'glass-tile')}
                     >
-                      <span className={cx('text-[14.5px] font-medium', active ? 'text-brand-strong' : 'text-ink')}>{m.label}</span>
+                      <span className={cx('text-[14.5px]', active ? 'font-semibold text-ink' : 'font-medium text-ink')}>{m.label}</span>
                       <span className="text-xs text-muted">{m.note}</span>
                     </button>
                   );
@@ -322,12 +295,12 @@ export default function Settings() {
         <ImportSection id="sec-import" />
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 items-start">
         <ApplePaySection />
 
-        <div className="space-y-6">
+        <div className="space-y-5">
           <section id="sec-data" className="scroll-mt-20 contain-card">
-            <PanelHeader icon={<Cloud size={15} />} tone="good" title="Sync & data" />
+            <SectionHeader title="Sync & data" />
             <Card className="p-4 sm:p-5 space-y-4">
               <Toggle
                 checked={state.prefs.cloudSync}
@@ -348,11 +321,11 @@ export default function Settings() {
           </section>
 
           <section className="contain-card">
-            <PanelHeader icon={<AlertTriangle size={15} />} tone="bad" title="Danger zone" />
-            <div className="glass-envelope rounded-[24px] p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3.5" style={{ '--env-tint': 'var(--danger)' }}>
+            <SectionHeader title="Danger zone" />
+            <Card className="p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3.5">
               <p className="text-xs text-muted leading-relaxed">Permanently delete all local budgets, entries, goals, bills, and cloud backup data.</p>
               <Button variant="danger-soft" size="sm" className="w-full sm:w-auto shrink-0" onClick={reset}><Trash2 size={15} /> Erase all data</Button>
-            </div>
+            </Card>
           </section>
         </div>
       </div>
