@@ -52,7 +52,11 @@ export function FeedbackProvider({ children }) {
   const value = useMemo(() => ({ notify, ask, celebrate }), [notify, ask, celebrate]);
   const ToneIcon = toast?.tone === 'bad' ? CircleAlert : toast?.tone === 'info' ? Info : CircleCheck;
   const toneCls = toast?.tone === 'bad' ? 'text-danger' : toast?.tone === 'info' ? 'text-info' : 'text-accent-strong';
+  const toneColor = toast?.tone === 'bad' ? 'var(--danger)' : toast?.tone === 'info' ? 'var(--info)' : 'var(--accent)';
+  const actionCls = toast?.tone === 'bad' ? 'glass-btn-danger-soft' : toast?.tone === 'info' ? 'glass-btn-soft' : 'glass-btn-good';
   const needsTyping = confirm?.typeToConfirm;
+  const ConfirmIcon = confirm?.destructive ? CircleAlert : Info;
+  const confirmTint = confirm?.destructive ? 'var(--danger)' : 'var(--brand)';
   return (
     <FeedbackContext.Provider value={value}>
       {children}
@@ -69,13 +73,25 @@ export function FeedbackProvider({ children }) {
           className="fixed left-1/2 lg:left-[calc(50%+138px)] z-[80] anim-toast no-print w-[min(92vw,420px)]"
           style={{ bottom: 'calc(env(safe-area-inset-bottom) + 92px)', transform: 'translate3d(-50%, 0, 0)' }}
         >
-          <div className="flex items-center gap-2.5 pl-4 pr-2 py-2 min-h-12 rounded-[22px] glass-toast">
-            <ToneIcon size={18} className={cx('shrink-0', toneCls)} />
+          <div
+            className="flex items-center gap-3 pl-3 pr-2 py-2 min-h-[52px] rounded-[24px] glass-toast"
+            style={{ '--toast-tint': toneColor }}
+          >
+            <span
+              className={cx('w-8 h-8 rounded-full flex items-center justify-center shrink-0', toneCls)}
+              style={{
+                background: `color-mix(in srgb, ${toneColor} 14%, transparent)`,
+                boxShadow: 'var(--glass-icon-rim)'
+              }}
+              aria-hidden="true"
+            >
+              <ToneIcon size={17} />
+            </span>
             <span className="flex-1 text-sm font-medium leading-snug text-ink">{toast.message}</span>
             {toast.actionLabel && (
               <button
                 type="button"
-                className="press h-8 px-3 rounded-full text-xs font-semibold glass-btn-good transition shrink-0"
+                className={cx('press h-8 px-3 rounded-full text-xs font-semibold transition shrink-0', actionCls)}
                 onClick={() => { clearTimeout(timer.current); const fn = toast.onAction; setToast(null); fn?.(); }}
               >
                 {toast.actionLabel}
@@ -94,10 +110,29 @@ export function FeedbackProvider({ children }) {
       )}
 
       <Sheet open={!!confirm} onClose={() => closeConfirm(false)} title={confirm?.title} size="sm">
-        {confirm?.message && <p className="text-[15px] text-muted leading-relaxed">{confirm.message}</p>}
+        {confirm?.message && (
+          <div
+            className="glass-stage rounded-[20px] p-3.5 flex items-start gap-3"
+            style={{ '--stage-tint': confirmTint }}
+          >
+            <span
+              className={cx('w-9 h-9 rounded-full flex items-center justify-center shrink-0 mt-0.5', confirm?.destructive ? 'text-danger' : 'text-brand')}
+              style={{
+                background: `color-mix(in srgb, ${confirmTint} 14%, transparent)`,
+                boxShadow: 'var(--glass-icon-rim)'
+              }}
+              aria-hidden="true"
+            >
+              <ConfirmIcon size={18} />
+            </span>
+            <p className="text-[14.5px] text-muted leading-relaxed flex-1">{confirm.message}</p>
+          </div>
+        )}
         {needsTyping && (
           <div className="mt-4">
-            <p className="text-sm text-muted mb-2">Type <b className="text-ink">{confirm.typeToConfirm}</b> to confirm.</p>
+            <p className="text-sm text-muted mb-2">
+              Type <b className="font-mono text-[13px] font-semibold text-ink px-1.5 py-0.5 rounded-lg glass-well">{confirm.typeToConfirm}</b> to confirm.
+            </p>
             <TextInput value={typed} onChange={(e) => setTyped(e.target.value)} autoCapitalize="characters" data-autofocus aria-label="Confirmation text" />
           </div>
         )}

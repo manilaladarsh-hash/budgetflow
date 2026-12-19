@@ -1,4 +1,4 @@
-import { memo, useEffect, useId, useRef } from 'react';
+import { memo, useEffect, useId, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { X, LoaderCircle } from 'lucide-react';
 
@@ -107,8 +107,25 @@ export function TextArea({ className, ...rest }) {
 }
 
 export function Segmented({ options, value, onChange, className, size = 'md', ariaLabel }) {
+  const activeIdx = options.findIndex((o) => o.value === value);
+  const count = Math.max(1, options.length);
   return (
-    <div role="radiogroup" aria-label={ariaLabel} className={cx('flex p-1 rounded-full glass-well', className)}>
+    <div
+      role="radiogroup"
+      aria-label={ariaLabel}
+      className={cx('relative grid grid-flow-col auto-cols-fr p-1 rounded-full glass-well isolate', className)}
+    >
+      {options.length > 0 && (
+        <span
+          aria-hidden="true"
+          className="glass-lens pointer-events-none absolute top-1 bottom-1 left-1 rounded-full z-0"
+          style={{
+            width: `calc((100% - 8px) / ${count})`,
+            transform: `translate3d(${Math.max(0, activeIdx) * 100}%, 0, 0)`,
+            opacity: activeIdx >= 0 ? 1 : 0
+          }}
+        />
+      )}
       {options.map((o) => {
         const active = o.value === value;
         return (
@@ -119,13 +136,13 @@ export function Segmented({ options, value, onChange, className, size = 'md', ar
             aria-checked={active}
             onClick={() => onChange(o.value)}
             className={cx(
-              'press flex-1 inline-flex items-center justify-center gap-1.5 rounded-full font-semibold transition whitespace-nowrap',
+              'relative z-[1] min-w-0 inline-flex items-center justify-center gap-1.5 rounded-full font-semibold transition-colors duration-200 whitespace-nowrap select-none',
               size === 'sm' ? 'h-8 text-[13px] px-2' : 'h-10 text-sm px-2.5',
-              active ? 'glass-thumb text-ink' : 'border border-transparent text-muted hover:text-ink'
+              active ? 'text-ink' : 'text-muted hover:text-ink'
             )}
           >
             {o.icon}
-            {o.label}
+            <span className="truncate">{o.label}</span>
           </button>
         );
       })}
@@ -369,23 +386,59 @@ export function ListRow({ icon, iconTint, title, subtitle, trailing, onClick, cl
 }
 
 // Circular progress. value/max fills clockwise from 12 o'clock.
-export const Ring = memo(function Ring({ value, max = 1, size = 56, stroke = 6, color = 'var(--accent)', track = 'var(--glass-track)', marker = null, markerColor = 'var(--hero-marker)', children, className, label }) {
-  const r = (size - stroke) / 2;
+// Supports optional concentric inner ring (innerValue/innerMax/innerColor/innerTrack) and optical glow.
+export const Ring = memo(function Ring({
+  value,
+  max = 1,
+  size = 56,
+  stroke = 6,
+  color = 'var(--accent)',
+  track = 'var(--glass-track)',
+  marker = null,
+  markerColor = 'var(--hero-marker)',
+  innerValue,
+  innerMax = 1,
+  innerColor = 'var(--brand)',
+  innerTrack,
+  glow = false,
+  children,
+  className,
+  label
+}) {
+  const half = size / 2;
+  const r = Math.max(1, (size - stroke) / 2);
   const c = 2 * Math.PI * r;
   const pct = max > 0 ? Math.max(0, Math.min(1, value / max)) : 0;
   const offset = c * (1 - pct);
   const clampedMarker = marker != null && marker > 0 && marker < 1 ? marker : null;
   const markerAngle = clampedMarker != null ? (clampedMarker * 2 * Math.PI) - (Math.PI / 2) : 0;
-  const mx = size / 2 + r * Math.cos(markerAngle);
-  const my = size / 2 + r * Math.sin(markerAngle);
+  const mx = half + r * Math.cos(markerAngle);
+  const my = half + r * Math.sin(markerAngle);
+
+  const hasInner = innerValue !== undefined && innerValue !== null;
+  const innerStroke = Math.max(2.5, Math.round(stroke * 0.54 * 10) / 10);
+  const innerGap = Math.max(2.5, stroke * 0.48);
+  const innerR = r - stroke / 2 - innerGap - innerStroke / 2;
+  const showInner = hasInner && innerR > innerStroke;
+  const innerC = showInner ? 2 * Math.PI * innerR : 0;
+  const innerPct = showInner && innerMax > 0 ? Math.max(0, Math.min(1, innerValue / innerMax)) : 0;
+  const innerOffset = innerC * (1 - innerPct);
+
+  const outerStyle = glow
+    ? { '--ring-from': c, filter: `drop-shadow(0 0 5px color-mix(in srgb, ${color} 48%, transparent))` }
+    : { '--ring-from': c };
+  const innerStyle = glow
+    ? { '--ring-from': innerC, filter: `drop-shadow(0 0 4px color-mix(in srgb, ${innerColor} 42%, transparent))` }
+    : { '--ring-from': innerC };
+
   return (
     <div className={cx('relative shrink-0', className)} style={{ width: size, height: size }} role={label ? 'img' : undefined} aria-label={label}>
-      <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} aria-hidden="true">
-        <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke={track} strokeWidth={stroke} />
+      <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} className={glow ? 'overflow-visible' : undefined} aria-hidden="true">
+        <circle cx={half} cy={half} r={r} fill="none" stroke={track} strokeWidth={stroke} />
         {pct > 0 && (
           <circle
-            cx={size / 2}
-            cy={size / 2}
+            cx={half}
+            cy={half}
             r={r}
             fill="none"
             stroke={color}
@@ -393,16 +446,156 @@ export const Ring = memo(function Ring({ value, max = 1, size = 56, stroke = 6, 
             strokeLinecap="round"
             strokeDasharray={c}
             strokeDashoffset={offset}
-            transform={`rotate(-90 ${size / 2} ${size / 2})`}
+            transform={`rotate(-90 ${half} ${half})`}
             className="anim-ring"
-            style={{ '--ring-from': c }}
+            style={outerStyle}
           />
         )}
         {clampedMarker != null && (
           <circle cx={mx} cy={my} r={stroke * 0.36} fill={markerColor} />
         )}
+        {showInner && (
+          <>
+            <circle
+              cx={half}
+              cy={half}
+              r={innerR}
+              fill="none"
+              stroke={innerTrack ?? track}
+              strokeWidth={innerStroke}
+              opacity={innerTrack ? 1 : 0.72}
+            />
+            {innerPct > 0 && (
+              <circle
+                cx={half}
+                cy={half}
+                r={innerR}
+                fill="none"
+                stroke={innerColor}
+                strokeWidth={innerStroke}
+                strokeLinecap="round"
+                strokeDasharray={innerC}
+                strokeDashoffset={innerOffset}
+                transform={`rotate(-90 ${half} ${half})`}
+                className="anim-ring"
+                style={innerStyle}
+              />
+            )}
+          </>
+        )}
       </svg>
       {children && <div className="absolute inset-0 flex items-center justify-center">{children}</div>}
+    </div>
+  );
+});
+
+// Multi-segment Liquid Glass donut chart. Segments fill clockwise from 12 o'clock with crisp optical gaps.
+export const DonutRing = memo(function DonutRing({
+  segments = [],
+  size = 148,
+  stroke = 14,
+  track = 'var(--glass-track)',
+  activeId = null,
+  onSelect,
+  children,
+  className,
+  label
+}) {
+  const [hoveredId, setHoveredId] = useState(null);
+  const interactive = typeof onSelect === 'function';
+  const currentActive = activeId != null ? activeId : (interactive ? hoveredId : null);
+
+  const half = size / 2;
+  const r = Math.max(1, (size - stroke) / 2);
+  const c = 2 * Math.PI * r;
+  const valid = segments.filter((s) => s && Number(s.value) > 0);
+  const total = valid.reduce((sum, s) => sum + Number(s.value), 0);
+
+  const gapPx = valid.length > 1 ? Math.min(Math.max(2.5, stroke * 0.24), c / (valid.length * 4)) : 0;
+  const roundInset = stroke + gapPx;
+  const canRound = valid.length <= 1 || valid.every((s) => (Number(s.value) / total) * c >= roundInset + 2);
+  const linecap = canRound ? 'round' : 'butt';
+
+  let acc = 0;
+  const arcs = total > 0 ? valid.map((seg) => {
+    const rawArc = (Number(seg.value) / total) * c;
+    let dashLen;
+    let startDeg;
+    if (valid.length === 1) {
+      dashLen = c;
+      startDeg = -90;
+    } else if (canRound) {
+      const insetStart = roundInset / 2;
+      dashLen = Math.max(0.5, rawArc - roundInset);
+      startDeg = -90 + ((acc + insetStart) / c) * 360;
+    } else {
+      const insetStart = gapPx / 2;
+      dashLen = Math.max(1, rawArc - gapPx);
+      startDeg = -90 + ((acc + insetStart) / c) * 360;
+    }
+    acc += rawArc;
+    return { seg, dashLen, startDeg };
+  }) : [];
+
+  return (
+    <div
+      className={cx('relative shrink-0', className)}
+      style={{ width: size, height: size }}
+      role={label ? (interactive ? 'group' : 'img') : undefined}
+      aria-label={label}
+    >
+      <svg
+        width={size}
+        height={size}
+        viewBox={`0 0 ${size} ${size}`}
+        className="overflow-visible"
+        aria-hidden={interactive ? undefined : 'true'}
+        onMouseLeave={interactive ? () => setHoveredId(null) : undefined}
+      >
+        <circle cx={half} cy={half} r={r} fill="none" stroke={track} strokeWidth={stroke} aria-hidden="true" />
+        {arcs.map(({ seg, dashLen, startDeg }, idx) => {
+          const isActive = currentActive != null && currentActive === seg.id;
+          const isDimmed = currentActive != null && !isActive;
+          const segColor = seg.color || 'var(--brand)';
+          return (
+            <circle
+              key={seg.id ?? idx}
+              cx={half}
+              cy={half}
+              r={r}
+              fill="none"
+              stroke={segColor}
+              strokeWidth={isActive ? stroke + 2 : stroke}
+              strokeLinecap={linecap}
+              strokeDasharray={`${dashLen} ${c}`}
+              strokeDashoffset={0}
+              transform={`rotate(${startDeg} ${half} ${half})`}
+              opacity={isDimmed ? 0.3 : 1}
+              pointerEvents={interactive ? 'stroke' : 'none'}
+              role={interactive ? 'button' : undefined}
+              tabIndex={interactive ? 0 : undefined}
+              aria-label={interactive ? (seg.label || String(seg.id)) : undefined}
+              onClick={interactive ? () => onSelect(seg) : undefined}
+              onKeyDown={interactive ? (e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                  e.preventDefault();
+                  onSelect(seg);
+                }
+              } : undefined}
+              onMouseEnter={interactive ? () => setHoveredId(seg.id) : undefined}
+              onFocus={interactive ? () => setHoveredId(seg.id) : undefined}
+              onBlur={interactive ? () => setHoveredId((prev) => (prev === seg.id ? null : prev)) : undefined}
+              className={cx('anim-ring', interactive && 'cursor-pointer outline-none')}
+              style={{
+                '--ring-from': dashLen,
+                transition: 'opacity 0.22s ease, stroke-width 0.22s cubic-bezier(0.22, 1, 0.36, 1), filter 0.22s ease',
+                filter: isActive ? `drop-shadow(0 0 6px color-mix(in srgb, ${segColor} 55%, transparent))` : undefined
+              }}
+            />
+          );
+        })}
+      </svg>
+      {children && <div className="absolute inset-0 flex items-center justify-center pointer-events-none">{children}</div>}
     </div>
   );
 });

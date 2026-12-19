@@ -172,17 +172,19 @@ export default function Import() {
 
   if (done) {
     return (
-      <div className="space-y-5 pt-2">
-        <Card className="p-6 text-center">
-          <span className="w-14 h-14 rounded-full glass-badge-good inline-flex items-center justify-center"><Check size={28} /></span>
-          <h2 className="text-xl font-semibold mt-3">Added {done.count} {done.count === 1 ? 'entry' : 'entries'}</h2>
-          <p className="text-sm text-muted mt-1">
+      <div className="space-y-5 pt-2 max-w-[740px] mx-auto">
+        <section className="bg-hero hero-shine rounded-[26px] p-6 text-center contain-card">
+          <div className="w-16 h-16 rounded-full p-1 glass-ring-well inline-flex items-center justify-center">
+            <span className="w-full h-full rounded-full glass-badge-good inline-flex items-center justify-center"><Check size={28} strokeWidth={2.75} /></span>
+          </div>
+          <h2 className="font-display text-2xl font-extrabold tracking-[-0.025em] text-hero-fg mt-3.5">Added {done.count} {done.count === 1 ? 'entry' : 'entries'}</h2>
+          <p className="text-sm text-hero-muted mt-1 tabular">
             {money(done.spend)} spent{done.credits ? ` · ${money(done.credits)} refunds/credits` : ''}
             {done.learned ? ` · ${done.learned} merchant${done.learned === 1 ? '' : 's'} learned` : ''}
           </p>
-          {done.historyOnly > 0 && <p className="text-xs text-subtle mt-2">{done.historyOnly} older {done.historyOnly === 1 ? 'entry was' : 'entries were'} added to history only, so current budgets weren't changed by them.</p>}
-        </Card>
-        <Card className="divide-y divide-[var(--glass-divider)]">
+          {done.historyOnly > 0 && <p className="text-xs text-hero-muted/85 mt-2">{done.historyOnly} older {done.historyOnly === 1 ? 'entry was' : 'entries were'} added to history only, so current budgets weren't changed by them.</p>}
+        </section>
+        <Card className="divide-y divide-[var(--glass-divider)] overflow-hidden">
           {Object.entries(done.byBudget).sort((a, b) => b[1].spent - a[1].spent).map(([id, t]) => {
             const c = state.categories.find((x) => x.id === id);
             return (
@@ -213,23 +215,35 @@ export default function Import() {
       {/* File picker */}
       <section
         className={cx(
-          'bg-hero hero-shine rounded-[26px] p-5 sm:p-6 transition',
-          dragging && 'ring-4 ring-brand/25'
+          'bg-hero hero-shine rounded-[26px] p-5 sm:p-6 transition contain-card',
+          dragging && 'ring-4 ring-brand/30'
         )}
         onDragOver={(e) => { e.preventDefault(); setDragging(true); }}
         onDragLeave={() => setDragging(false)}
         onDrop={(e) => { e.preventDefault(); setDragging(false); addFiles(e.dataTransfer.files); }}
       >
         <div className="flex items-center gap-4">
-          <span className="w-12 h-12 rounded-2xl bg-brand-grad flex items-center justify-center shrink-0"><Upload size={22} /></span>
+          <div className="w-14 h-14 rounded-[20px] p-1 glass-ring-well shrink-0 flex items-center justify-center">
+            <span className="w-full h-full rounded-[16px] bg-brand-grad flex items-center justify-center"><Upload size={22} /></span>
+          </div>
           <div className="flex-1 min-w-0">
-            <p className="font-display text-base font-bold text-hero-fg">{files.length ? 'Add more statements' : 'Import bank & card statements'}</p>
-            <p className="text-[13.5px] text-hero-muted mt-0.5">CSV, OFX, QFX or QBO from any bank. You can pick several files at once.</p>
+            <p className="font-display text-[17px] sm:text-[18px] font-extrabold tracking-[-0.02em] text-hero-fg">{files.length ? 'Add more statements' : 'Import bank & card statements'}</p>
+            <p className="text-[13.5px] text-hero-muted mt-0.5 leading-snug">CSV, OFX, QFX or QBO from any bank. You can pick several files at once.</p>
           </div>
         </div>
-        <Button className="w-full mt-5" onClick={() => inputRef.current?.click()}><FileText size={18} /> Choose files</Button>
-        <input ref={inputRef} type="file" multiple hidden onChange={(e) => addFiles(e.target.files)} data-testid="import-input" />
-        <p className="text-xs text-hero-muted mt-3 flex items-center gap-1.5"><ShieldCheck size={14} className="text-accent shrink-0" /> Files are read on this device. Nothing is uploaded.</p>
+        <div className={cx('mt-4 rounded-[20px] p-3.5 glass-stage transition', dragging && 'ring-2 ring-brand/40')} style={{ '--stage-tint': 'var(--brand)' }}>
+          <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <div className="flex flex-wrap gap-1.5" aria-hidden="true">
+              {['CSV', 'OFX', 'QFX', 'QBO'].map((fmt) => (
+                <span key={fmt} className="h-6 px-2.5 rounded-full hero-chip text-[11px] font-bold tracking-wide inline-flex items-center">{fmt}</span>
+              ))}
+            </div>
+            <span className="text-xs text-hero-muted">Drop files or browse</span>
+          </div>
+          <Button className="w-full" onClick={() => inputRef.current?.click()}><FileText size={18} /> Choose files</Button>
+          <input ref={inputRef} type="file" multiple hidden onChange={(e) => addFiles(e.target.files)} data-testid="import-input" />
+        </div>
+        <p className="text-xs text-hero-muted mt-3.5 flex items-center gap-1.5"><ShieldCheck size={14} className="text-accent shrink-0" /> Files are read on this device. Nothing is uploaded.</p>
       </section>
 
       {!files.length && <PasteCode onDone={(r) => setDone(r)} />}
@@ -251,9 +265,9 @@ export default function Import() {
                 role="tab"
                 aria-selected={tab === id}
                 onClick={() => { setTab(id); setLimit(PAGE); }}
-                className={cx('press rounded-2xl py-2 px-1 text-center', tab === id ? 'glass-thumb text-ink' : 'border border-transparent text-muted hover:text-ink')}
+                className={cx('press rounded-2xl py-2 px-1 text-center transition', tab === id ? 'glass-thumb text-ink' : 'border border-transparent text-muted hover:text-ink')}
               >
-                <span className={cx('block text-lg font-semibold tabular leading-tight', id === 'needs' && n > 0 && 'text-warn')}>{n}</span>
+                <span className={cx('block num text-lg font-bold leading-tight', id === 'needs' && n > 0 && 'text-warn')}>{n}</span>
                 <span className="block text-[11px] font-medium">{label}</span>
               </button>
             ))}
@@ -361,13 +375,16 @@ function PasteCode({ onDone }) {
     }
   };
   return (
-    <Card className="p-4">
-      <button type="button" onClick={() => setOpen((o) => !o)} className="w-full flex items-center justify-between h-9 text-left" aria-expanded={open}>
-        <span className="font-medium">Have an import code or link?</span>
-        {open ? <ChevronDown size={18} /> : <ChevronRight size={18} />}
+    <Card className="p-4 sm:p-5">
+      <button type="button" onClick={() => setOpen((o) => !o)} className="w-full flex items-center justify-between gap-3 min-h-9 text-left" aria-expanded={open}>
+        <span className="inline-flex items-center gap-2.5 min-w-0">
+          <span className="w-8 h-8 rounded-[11px] glass-badge-brand inline-flex items-center justify-center shrink-0" aria-hidden="true"><Sparkles size={15} /></span>
+          <span className="font-semibold text-[15px] text-ink">Have an import code or link?</span>
+        </span>
+        {open ? <ChevronDown size={18} className="text-muted shrink-0" /> : <ChevronRight size={18} className="text-muted shrink-0" />}
       </button>
       {open && (
-        <div className="mt-2 space-y-3">
+        <div className="mt-3 pt-3 border-t border-[var(--glass-divider)] space-y-3 anim-fade">
           <p className="text-sm text-muted">Paste the whole link or code. Entries already in BudgetFlow are skipped.</p>
           <textarea value={code} onChange={(e) => setCode(e.target.value)} rows={4} aria-label="Import code" placeholder="https://…#/import?pack=…"
             className="w-full px-4 py-3 rounded-2xl glass-input text-ink text-sm font-mono resize-none transition" />
@@ -382,14 +399,14 @@ function NamePrompt() {
   const actions = useStoreActions();
   const [name, setName] = useState('');
   return (
-    <Card className="p-4">
-      <p className="font-medium">What's your name?</p>
-      <p className="text-sm text-muted mt-0.5">E-transfers to and from yourself (between your own banks) are then skipped instead of counted as spending.</p>
-      <div className="flex gap-2 mt-3">
+    <section className="glass-envelope rounded-[24px] p-4 sm:p-5 contain-card" style={{ '--env-tint': 'var(--info)' }}>
+      <p className="font-display font-bold text-[15.5px] text-ink">What's your name?</p>
+      <p className="text-sm text-muted mt-0.5 leading-snug">E-transfers to and from yourself (between your own banks) are then skipped instead of counted as spending.</p>
+      <div className="flex gap-2 mt-3.5">
         <TextInput value={name} onChange={(e) => setName(e.target.value)} placeholder="First and last name" aria-label="Your name" />
         <Button variant="secondary" onClick={() => name.trim() && actions.setPrefs({ name: name.trim() })} disabled={!name.trim()}>Save</Button>
       </div>
-    </Card>
+    </section>
   );
 }
 
@@ -406,24 +423,29 @@ function BudgetIdeas({ ideas }) {
   };
   const total = ideas.reduce((s, i) => s + i.count, 0);
   return (
-    <Card className="p-4">
-      <p className="font-medium">Add budgets for {total} unsorted entries?</p>
-      <p className="text-sm text-muted mt-0.5">Amounts are based on what you spent in these statements. You can change them later.</p>
-      <div className="mt-3 divide-y divide-[var(--glass-divider)]">
+    <section className="glass-envelope rounded-[24px] p-4 sm:p-5 contain-card" style={{ '--env-tint': 'var(--accent)' }}>
+      <div className="flex items-start gap-3">
+        <span className="w-9 h-9 rounded-2xl glass-badge-good inline-flex items-center justify-center shrink-0 mt-0.5" aria-hidden="true"><Sparkles size={17} /></span>
+        <div className="min-w-0">
+          <p className="font-display font-bold text-[15.5px] text-ink">Add budgets for {total} unsorted entries?</p>
+          <p className="text-sm text-muted mt-0.5">Amounts are based on what you spent in these statements. You can change them later.</p>
+        </div>
+      </div>
+      <div className="mt-3.5 rounded-2xl glass-well px-3 divide-y divide-[var(--glass-divider)]">
         {ideas.map((i) => (
           <label key={i.concept} className="flex items-center gap-3 py-2.5 cursor-pointer">
-            <input type="checkbox" checked={picked.has(i.concept)} onChange={() => toggle(i.concept)} className="w-5 h-5 accent-[var(--brand)]" />
+            <input type="checkbox" checked={picked.has(i.concept)} onChange={() => toggle(i.concept)} className="w-5 h-5 accent-[var(--brand)] shrink-0" />
             <CategoryBadge category={{ icon: i.icon, color: i.color, name: i.name }} size={32} iconSize={16} />
             <span className="flex-1 min-w-0">
-              <span className="block text-[15px] font-medium">{i.name}</span>
+              <span className="block text-[15px] font-semibold text-ink truncate">{i.name}</span>
               <span className="block text-xs text-muted">{i.count} {i.count === 1 ? 'entry' : 'entries'}</span>
             </span>
-            <span className="text-sm text-muted tabular">{money(i.limit)}/{i.frequency === 'weekly' ? 'wk' : 'mo'}</span>
+            <span className="num text-sm font-semibold text-muted">{money(i.limit)}/{i.frequency === 'weekly' ? 'wk' : 'mo'}</span>
           </label>
         ))}
       </div>
-      <Button className="w-full mt-3" onClick={create} disabled={!picked.size}>Add {picked.size} budget{picked.size === 1 ? '' : 's'}</Button>
-    </Card>
+      <Button className="w-full mt-3.5" onClick={create} disabled={!picked.size}>Add {picked.size} budget{picked.size === 1 ? '' : 's'}</Button>
+    </section>
   );
 }
 
@@ -492,31 +514,31 @@ function FileCard({ file, onChange, onRemove }) {
   const p = file.parsed;
   if (p.error) {
     return (
-      <Card className="p-4">
+      <article className="glass-envelope rounded-[24px] p-4 sm:p-5 contain-card" style={{ '--env-tint': 'var(--danger)' }}>
         <div className="flex items-start gap-3">
-          <CircleAlert size={20} className="text-danger shrink-0 mt-0.5" />
+          <span className="w-10 h-10 rounded-2xl glass-badge-bad flex items-center justify-center shrink-0"><CircleAlert size={19} /></span>
           <div className="flex-1 min-w-0">
-            <p className="font-medium truncate">{file.name}</p>
+            <p className="font-semibold text-ink truncate">{file.name}</p>
             <p className="text-sm text-danger mt-0.5">{p.error}</p>
             <p className="text-xs text-muted mt-1">Make sure it's a CSV or OFX/QFX export of transactions (not a PDF statement). If your bank offers several CSV styles, try another.</p>
           </div>
           <IconButton label={`Remove ${file.name}`} size={36} onClick={onRemove}><X size={18} /></IconButton>
         </div>
-      </Card>
+      </article>
     );
   }
   const dateLabel = p.from && p.to ? `${formatShortDate(dateFromDayKey(p.from))} – ${formatShortDate(dateFromDayKey(p.to))}` : '';
   return (
-    <Card className="p-4">
+    <article className="glass-envelope rounded-[24px] p-4 sm:p-5 contain-card" style={{ '--env-tint': 'var(--brand)' }}>
       <div className="flex items-start gap-3">
-        <span className="w-10 h-10 rounded-2xl glass-tile text-muted flex items-center justify-center shrink-0"><FileText size={18} /></span>
+        <span className="w-10 h-10 rounded-2xl glass-badge-brand flex items-center justify-center shrink-0"><FileText size={18} /></span>
         <div className="flex-1 min-w-0">
-          <p className="font-medium truncate">{file.name}</p>
+          <p className="font-semibold text-ink truncate">{file.name}</p>
           <p className="text-xs text-muted mt-0.5">{p.bank ? `${p.bank} · ` : ''}{p.format} · {p.rows.length} entries{dateLabel ? ` · ${dateLabel}` : ''}{p.declined ? ` · ${p.declined} declined left out` : ''}</p>
         </div>
         <IconButton label={`Remove ${file.name}`} size={36} onClick={onRemove}><X size={18} /></IconButton>
       </div>
-      <label className="block mt-3">
+      <label className="block mt-3.5">
         <span className="block text-[13px] font-medium text-muted mb-1.5">Which card or account is this?</span>
         <TextInput value={file.account} onChange={(e) => onChange({ account: e.target.value.slice(0, 30) })} placeholder="e.g. Amex Cobalt" aria-label={`Card name for ${file.name}`} />
       </label>
@@ -531,7 +553,7 @@ function FileCard({ file, onChange, onRemove }) {
         {open ? <ChevronDown size={16} /> : <ChevronRight size={16} />} Amounts look wrong?
       </button>
       {open && (
-        <div className="mt-1 space-y-2">
+        <div className="mt-1 space-y-2 anim-fade">
           <p className="text-xs text-muted">If purchases show up as refunds (green, with +), flip the signs for this file. BudgetFlow remembers it for this bank.</p>
           <Toggle checked={!!p.flipped} onChange={(flip) => onChange({ options: { flip } })} label="Flip money in / money out" />
           {p.dateOrder && !p.warnings?.includes('dates-ambiguous') && (
@@ -541,7 +563,7 @@ function FileCard({ file, onChange, onRemove }) {
           {p.dropped > 0 && <p className="text-xs text-subtle">{p.dropped} row{p.dropped === 1 ? '' : 's'} without a date or amount (like headers or totals) were ignored.</p>}
         </div>
       )}
-    </Card>
+    </article>
   );
 }
 
@@ -615,24 +637,27 @@ function HowTo({ profiles }) {
   return (
     <>
       {recent.length > 0 && (
-        <Card className="divide-y divide-[var(--glass-divider)]">
-          <p className="px-4 pt-3 pb-2 text-[13px] font-semibold uppercase tracking-wide text-subtle">Last imported</p>
+        <Card className="divide-y divide-[var(--glass-divider)] overflow-hidden">
+          <p className="px-4 pt-3.5 pb-2.5 text-[12.5px] font-semibold uppercase tracking-[0.07em] text-subtle">Last imported</p>
           {recent.map((p) => (
-            <div key={`${p.label}-${p.lastImport}`} className="flex justify-between px-4 py-3 text-[15px]">
-              <span className="font-medium">{p.label}</span>
-              <span className="text-muted text-sm">up to {p.lastTo ? formatShortDate(dateFromDayKey(p.lastTo)) : '—'} · imported {formatShortDate(dateFromDayKey(p.lastImport))}</span>
+            <div key={`${p.label}-${p.lastImport}`} className="flex justify-between gap-3 px-4 py-3 text-[15px]">
+              <span className="font-semibold text-ink truncate">{p.label}</span>
+              <span className="text-muted text-sm tabular shrink-0">up to {p.lastTo ? formatShortDate(dateFromDayKey(p.lastTo)) : '—'} · imported {formatShortDate(dateFromDayKey(p.lastImport))}</span>
             </div>
           ))}
           <p className="px-4 py-3 text-xs text-subtle">Downloading overlapping dates is fine. Entries already imported are skipped automatically.</p>
         </Card>
       )}
-      <Card className="p-4">
-        <button type="button" onClick={() => setOpen((o) => !o)} className="w-full flex items-center justify-between h-9 text-left" aria-expanded={open}>
-          <span className="font-medium">How do I get the file?</span>
-          {open ? <ChevronDown size={18} /> : <ChevronRight size={18} />}
+      <Card className="p-4 sm:p-5">
+        <button type="button" onClick={() => setOpen((o) => !o)} className="w-full flex items-center justify-between gap-3 min-h-9 text-left" aria-expanded={open}>
+          <span className="inline-flex items-center gap-2.5 min-w-0">
+            <span className="w-8 h-8 rounded-[11px] glass-badge-info inline-flex items-center justify-center shrink-0" aria-hidden="true"><FileText size={15} /></span>
+            <span className="font-semibold text-[15px] text-ink">How do I get the file?</span>
+          </span>
+          {open ? <ChevronDown size={18} className="text-muted shrink-0" /> : <ChevronRight size={18} className="text-muted shrink-0" />}
         </button>
         {open && (
-          <div className="text-sm text-muted space-y-3 mt-2 leading-relaxed">
+          <div className="text-sm text-muted space-y-3 mt-3 pt-3 border-t border-[var(--glass-divider)] leading-relaxed anim-fade">
             <ol className="list-decimal pl-5 space-y-1.5">
               <li>Sign in to your bank or card <b className="text-ink">website</b> (banking apps usually can't export).</li>
               <li>Open the card or account and find <b className="text-ink">Download</b>, <b className="text-ink">Export</b> or the download icon near your transactions.</li>

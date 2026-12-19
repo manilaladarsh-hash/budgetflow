@@ -6,11 +6,13 @@ import { useFeedback } from '../ui/feedback.jsx';
 import { parseAmount, roundMoney } from '../lib/money.js';
 import { localDayKey, formatShortDate, dateFromDayKey } from '../lib/dates.js';
 import { billsWithStatus, totalMonthlySubscriptions, subscriptionMonthly, goalPlan, overview } from '../lib/analytics.js';
-import { Card, Button, Sheet, Field, TextInput, MoneyInput, Segmented, Toggle, Badge, EmptyState, IconButton, Chip, Ring, cx } from '../ui/primitives.jsx';
+import { Card, Button, Sheet, Field, TextInput, MoneyInput, Segmented, Toggle, Badge, EmptyState, IconButton, Chip, Ring, DonutRing, cx } from '../ui/primitives.jsx';
 import { CatIcon, GOAL_ICON_CHOICES, PALETTE, PALETTE_CHOICES } from '../ui/icons.jsx';
 import { CategoryPicker, useCategoryMap, useMoney, useSortedCategories } from './shared.jsx';
 
 const monthLongFmt = new Intl.DateTimeFormat(undefined, { month: 'long' });
+const monthShortFmt = new Intl.DateTimeFormat(undefined, { month: 'short' });
+const shortMonthLabel = (date) => monthShortFmt.format(date).replace(/\.$/, '').slice(0, 3).toUpperCase();
 
 const SECTIONS = [
   { id: 'goals', label: 'Goals', Icon: Target },
@@ -21,6 +23,38 @@ const SECTIONS = [
 ];
 
 const goalColor = (g) => PALETTE[g.color] || (typeof g.color === 'string' && g.color.startsWith('#') ? g.color : PALETTE.emerald);
+
+const CAL_TONES = {
+  bad: { tint: 'var(--danger)', topFg: 'var(--danger-strong)', dayFg: 'var(--danger-strong)' },
+  warn: { tint: 'var(--warn)', topFg: 'var(--warn)', dayFg: 'var(--text)' },
+  good: { tint: 'var(--accent)', topFg: 'var(--accent-strong)', dayFg: 'var(--accent-strong)' },
+  brand: { tint: 'var(--brand)', topFg: 'var(--brand-strong)', dayFg: 'var(--text)' },
+  neutral: { tint: 'var(--subtle)', topFg: 'var(--muted)', dayFg: 'var(--muted)' }
+};
+
+const CalendarBadge = memo(function CalendarBadge({ top, day, tone = 'neutral' }) {
+  const t = CAL_TONES[tone] || CAL_TONES.neutral;
+  return (
+    <div
+      className="glass-cal-badge w-12 h-12 shrink-0 select-none"
+      style={{ '--cal-tint': t.tint }}
+      aria-hidden="true"
+    >
+      <span
+        className="h-[17px] w-full flex items-center justify-center text-[9.5px] font-bold uppercase tracking-[0.08em] leading-none"
+        style={{ color: t.topFg }}
+      >
+        {top}
+      </span>
+      <span
+        className="flex-1 w-full flex items-center justify-center num text-[17px] font-extrabold leading-none"
+        style={{ color: t.dayFg }}
+      >
+        {day}
+      </span>
+    </div>
+  );
+});
 
 export default function Plan() {
   const state = useStoreState();
@@ -93,16 +127,16 @@ export default function Plan() {
 const SummaryCard = memo(function SummaryCard({ label, value, sub, action, ring, footer }) {
   return (
     <section className="bg-hero hero-shine rounded-[26px] p-5 sm:p-6 contain-card">
-      <div className="flex items-center justify-between gap-4">
-        <div className="flex items-center gap-4 min-w-0">
-          {ring}
-          <div className="min-w-0">
-            <p className="text-[12.5px] font-medium text-hero-muted">{label}</p>
-            <p className="num text-[34px] leading-[1.06] font-extrabold text-hero-fg mt-1 truncate">{value}</p>
-            {sub && <p className="text-[13px] text-hero-muted mt-1 truncate">{sub}</p>}
-          </div>
-        </div>
+      <div className="flex items-center justify-between gap-3">
+        <p className="text-[13px] font-medium text-hero-muted truncate">{label}</p>
         {action && <div className="shrink-0">{action}</div>}
+      </div>
+      <div className="flex items-center gap-4 mt-3">
+        {ring}
+        <div className="min-w-0 flex-1">
+          <p className="num text-[34px] sm:text-[38px] leading-[1.04] font-extrabold text-hero-fg truncate">{value}</p>
+          {sub && <p className="text-[13.5px] text-hero-muted mt-1.5 leading-snug">{sub}</p>}
+        </div>
       </div>
       {footer}
     </section>
@@ -134,8 +168,8 @@ function Goals() {
         sub={target ? `of ${money(Math.round(target))}` : 'Set a goal to start saving'}
         ring={target > 0 && (
           <div className="shrink-0 rounded-full p-1 glass-ring-well">
-            <Ring value={saved} max={target} size={64} stroke={5.5} color="var(--accent)" track="var(--hero-track)" label={`${totalPct}% of total goals saved`}>
-              <span className="num text-[14px] font-bold text-hero-fg">{totalPct}%</span>
+            <Ring value={saved} max={target} size={68} stroke={6} glow color="var(--accent)" track="var(--hero-track)" label={`${totalPct}% of total goals saved`}>
+              <span className="num text-[14px] font-extrabold text-hero-fg">{totalPct}%</span>
             </Ring>
           </div>
         )}
@@ -154,25 +188,39 @@ function Goals() {
             const deposits = g.deposits || [];
             const historyExpanded = openHistory === g.id;
             return (
-              <Card key={g.id} className="p-4 sm:p-5 contain-card flex flex-col justify-between">
+              <article
+                key={g.id}
+                className="glass-envelope rounded-[24px] p-4 sm:p-5 contain-card flex flex-col justify-between"
+                style={{ '--env-tint': color }}
+              >
                 <div>
                   <div className="flex items-start gap-3.5">
-                    <Ring value={g.saved} max={g.target || 1} size={54} stroke={5} color={color} track={`color-mix(in srgb, ${color} 18%, var(--glass-track))`}>
-                      <span style={{ color }}><CatIcon name={g.icon} size={21} /></span>
-                    </Ring>
+                    <div className="shrink-0 rounded-full p-1 glass-ring-well">
+                      <Ring
+                        value={g.saved}
+                        max={g.target || 1}
+                        size={58}
+                        stroke={5.5}
+                        glow={done}
+                        color={color}
+                        track={`color-mix(in srgb, ${color} 18%, var(--glass-track))`}
+                      >
+                        <span style={{ color }}><CatIcon name={g.icon} size={22} /></span>
+                      </Ring>
+                    </div>
                     <div className="flex-1 min-w-0 pt-0.5">
-                      <p className="font-display text-[15.5px] font-bold text-ink truncate">{g.name}</p>
-                      <p className="text-[13.5px] text-muted tabular mt-0.5">{money(g.saved)} of {money(g.target)}</p>
+                      <p className="font-display text-[16px] font-bold text-ink truncate">{g.name}</p>
+                      <p className="text-[13.5px] font-medium text-muted tabular mt-0.5">{money(g.saved)} of {money(g.target)}</p>
                       <p className="text-xs text-subtle mt-1 tabular">
                         {done ? 'Goal reached 🎉' : `${Math.round(pct)}% · ${money(remaining)} to go`}
                         {!done && plan.perWeek !== null ? ` · ${money(Math.ceil(plan.perWeek))}/wk by ${formatShortDate(`${g.deadline}T12:00:00`)}` : ''}
                       </p>
                     </div>
-                    <IconButton label={`Edit ${g.name}`} size={36} onClick={() => setEditing(g)}><Pencil size={15} /></IconButton>
+                    <IconButton label={`Edit ${g.name}`} size={34} onClick={() => setEditing(g)}><Pencil size={15} /></IconButton>
                   </div>
                 </div>
                 <div>
-                  <div className="grid grid-cols-2 gap-2 mt-4">
+                  <div className="grid grid-cols-2 gap-2.5 mt-4">
                     <Button size="sm" variant="secondary" onClick={() => setMoving({ goal: g, dir: 'out' })} disabled={g.saved <= 0}><ArrowUpFromLine size={15} /> Withdraw</Button>
                     <Button size="sm" variant="soft" onClick={() => setMoving({ goal: g, dir: 'in' })}><ArrowDownToLine size={15} /> Deposit</Button>
                   </div>
@@ -182,7 +230,7 @@ function Goals() {
                         type="button"
                         onClick={() => setOpenHistory((cur) => (cur === g.id ? null : g.id))}
                         aria-expanded={historyExpanded}
-                        className="w-full flex items-center justify-between text-xs font-medium text-muted hover:text-ink transition"
+                        className="w-full flex items-center justify-between text-xs font-semibold text-muted hover:text-ink transition"
                       >
                         <span className="inline-flex items-center gap-1.5"><History size={13} /> History ({deposits.length})</span>
                         {historyExpanded ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
@@ -202,7 +250,7 @@ function Goals() {
                     </div>
                   )}
                 </div>
-              </Card>
+              </article>
             );
           })}
         </div>
@@ -229,6 +277,7 @@ function Goals() {
           open={!!moving}
           title={moving?.dir === 'in' ? `Deposit to ${moving?.goal.name}` : `Withdraw from ${moving?.goal.name}`}
           cta={moving?.dir === 'in' ? 'Deposit' : 'Withdraw'}
+          tone={moving?.dir === 'in' ? 'var(--accent)' : 'var(--brand)'}
           max={moving?.dir === 'out' ? moving?.goal.saved : undefined}
           remaining={moving?.dir === 'in' ? Math.max(0, roundMoney((moving?.goal.target || 0) - (moving?.goal.saved || 0))) : undefined}
           onClose={() => setMoving(null)}
@@ -325,7 +374,7 @@ function GoalEditor({ goal, onClose, onSave, onDelete }) {
   );
 }
 
-function AmountSheet({ open, title, cta, onClose, onSubmit, max, remaining }) {
+function AmountSheet({ open, title, cta, tone = 'var(--brand)', onClose, onSubmit, max, remaining }) {
   const money = useMoney();
   const [value, setValue] = useState('');
   const [error, setError] = useState('');
@@ -342,18 +391,29 @@ function AmountSheet({ open, title, cta, onClose, onSubmit, max, remaining }) {
   const currentNum = parseAmount(value);
   return (
     <Sheet open={open} onClose={onClose} title={title} size="sm" footer={<Button className="w-full" onClick={submit}>{cta}</Button>}>
-      <form onSubmit={submit} className="space-y-3">
-        <MoneyInput symbol={money.symbol} value={value} onChange={(e) => { setValue(e.target.value); setError(''); }} placeholder="0.00" aria-label="Amount" data-autofocus inputClassName="h-14 text-2xl font-semibold" />
-        <div className="flex flex-wrap gap-2">
-          {presets.map((p) => (
-            <Chip key={p} active={currentNum === p} onClick={() => { setValue(String(p)); setError(''); }}>{money(p)}</Chip>
-          ))}
-          {remaining > 0 && (
-            <Chip active={currentNum === remaining} onClick={() => { setValue(String(remaining)); setError(''); }}>Finish ({money(remaining)})</Chip>
-          )}
-          {max > 0 && (
-            <Chip active={currentNum === max} onClick={() => { setValue(String(max)); setError(''); }}>All ({money(max)})</Chip>
-          )}
+      <form onSubmit={submit} className="space-y-3.5">
+        <div className="glass-stage rounded-[22px] p-3.5" style={{ '--stage-tint': tone }}>
+          <MoneyInput
+            symbol={money.symbol}
+            value={value}
+            onChange={(e) => { setValue(e.target.value); setError(''); }}
+            placeholder="0.00"
+            aria-label="Amount"
+            data-autofocus
+            inputClassName="h-14 num text-[28px] font-extrabold bg-none bg-transparent border-transparent shadow-none focus:bg-none focus:bg-transparent focus:border-transparent focus:shadow-none"
+            className="[&>span]:text-2xl [&>span]:font-bold [&>span]:font-display"
+          />
+          <div className="flex flex-wrap gap-2 mt-2">
+            {presets.map((p) => (
+              <Chip key={p} active={currentNum === p} onClick={() => { setValue(String(p)); setError(''); }}>{money(p)}</Chip>
+            ))}
+            {remaining > 0 && (
+              <Chip active={currentNum === remaining} onClick={() => { setValue(String(remaining)); setError(''); }}>Finish ({money(remaining)})</Chip>
+            )}
+            {max > 0 && (
+              <Chip active={currentNum === max} onClick={() => { setValue(String(max)); setError(''); }}>All ({money(max)})</Chip>
+            )}
+          </div>
         </div>
         {error && <p className="text-sm text-danger" role="alert">{error}</p>}
         <button type="submit" hidden aria-hidden="true" />
@@ -388,20 +448,46 @@ function Bills() {
 
   return (
     <>
-      <SummaryCard label={`Unpaid in ${monthName}`} value={money(Math.round(unpaid))} sub={`${paidCount} of ${list.length} paid`} action={<AddButton label="Bill" onClick={() => setEditing({})} />} />
+      <SummaryCard
+        label={`Unpaid in ${monthName}`}
+        value={money(Math.round(unpaid))}
+        sub={`${paidCount} of ${list.length} paid`}
+        ring={list.length > 0 && (
+          <div className="shrink-0 rounded-full p-1 glass-ring-well">
+            <Ring
+              value={paidCount}
+              max={list.length}
+              size={64}
+              stroke={5.5}
+              glow={paidCount === list.length}
+              color="var(--accent)"
+              track="var(--hero-track)"
+              label={`${paidCount} of ${list.length} bills paid`}
+            >
+              <span className="num text-[13px] font-extrabold text-hero-fg">{paidCount}/{list.length}</span>
+            </Ring>
+          </div>
+        )}
+        action={<AddButton label="Bill" onClick={() => setEditing({})} />}
+      />
       {list.length === 0 ? (
         <Card><EmptyState icon={<CalendarClock size={22} />} title="No bills yet" body="Add rent, utilities or loans with their due day and BudgetFlow will remind you each month." /></Card>
       ) : (
         <Card className="divide-y divide-[var(--glass-divider)] overflow-hidden">
           {list.map((b) => {
             const cat = catMap.get(b.categoryId);
+            const hasDate = b.dueDate instanceof Date && !Number.isNaN(b.dueDate.getTime());
+            const calTop = hasDate ? shortMonthLabel(b.dueDate) : 'DUE';
+            const calDay = hasDate ? b.dueDate.getDate() : b.dueDay;
+            const calTone = b.isPaid ? 'good' : b.isOverdue ? 'bad' : (b.daysUntilDue === 0 || b.isDueSoon) ? 'warn' : 'brand';
             return (
-              <div key={b.id} className="flex items-center gap-3 px-4 py-3 min-h-[64px] hover:bg-[var(--glass-hover)] transition">
+              <div key={b.id} className="flex items-center gap-3.5 px-4 py-3 min-h-[68px] hover:bg-[var(--glass-hover)] transition">
+                <CalendarBadge top={calTop} day={calDay} tone={calTone} />
                 <button type="button" onClick={() => setEditing(b)} className="flex-1 min-w-0 text-left">
-                  <span className={cx('block text-[15px] font-medium truncate', b.isPaid && 'text-muted line-through decoration-1')}>{b.name}</span>
+                  <span className={cx('block text-[15px] font-semibold truncate', b.isPaid ? 'text-muted line-through decoration-1' : 'text-ink')}>{b.name}</span>
                   <span className="flex items-center flex-wrap gap-x-2 gap-y-1 mt-1">
                     {status(b)}
-                    <span className="text-[13px] text-muted tabular">{money(b.amount)}</span>
+                    <span className="text-[13px] font-semibold text-muted tabular">{money(b.amount)}</span>
                     {cat && <span className="text-xs text-subtle truncate">· {cat.name}</span>}
                   </span>
                 </button>
@@ -469,9 +555,11 @@ function PaySheet({ item, onClose, onConfirm }) {
   return (
     <Sheet open onClose={onClose} title={`Mark ${item.name} paid`} size="sm" footer={<Button className="w-full" onClick={submit}>Mark paid</Button>}>
       <form onSubmit={submit} className="space-y-4">
-        <Field label="Amount paid" hint={effectiveAmount !== item.amount ? `Usual amount: ${money(item.amount)}` : undefined}>
-          <MoneyInput symbol={money.symbol} value={amountStr} onChange={(e) => setAmountStr(e.target.value)} placeholder={String(item.amount || 0)} inputClassName="text-lg font-semibold" />
-        </Field>
+        <div className="glass-stage rounded-[22px] p-3.5" style={{ '--stage-tint': 'var(--brand)' }}>
+          <Field label="Amount paid" hint={effectiveAmount !== item.amount ? `Usual amount: ${money(item.amount)}` : undefined}>
+            <MoneyInput symbol={money.symbol} value={amountStr} onChange={(e) => setAmountStr(e.target.value)} placeholder={String(item.amount || 0)} inputClassName="text-xl font-bold" />
+          </Field>
+        </div>
         {categories.length > 0 && (
           <div className="space-y-3">
             <Toggle
@@ -547,6 +635,8 @@ function BillEditor({ bill, onClose, onSave, onDelete }) {
 function Subscriptions() {
   const state = useStoreState();
   const actions = useStoreActions();
+  const dayKey = useStoreDay();
+  const dayDate = useMemo(() => dateFromDayKey(dayKey), [dayKey]);
   const { notify, ask } = useFeedback();
   const money = useMoney();
   const catMap = useCategoryMap();
@@ -554,32 +644,63 @@ function Subscriptions() {
   const [paying, setPaying] = useState(null);
   const monthly = useMemo(() => totalMonthlySubscriptions(state.subscriptions), [state.subscriptions]);
   const list = useMemo(() => [...state.subscriptions].sort((a, b) => (b.active - a.active) || String(a.nextDue).localeCompare(String(b.nextDue))), [state.subscriptions]);
+  const activeCount = useMemo(() => list.filter((s) => s.active).length, [list]);
   const freqLabel = { weekly: '/wk', monthly: '/mo', yearly: '/yr' };
 
   return (
     <>
-      <SummaryCard label="Subscriptions per month" value={money(Math.round(monthly))} sub={`${money(Math.round(monthly * 12))} a year`} action={<AddButton label="Subscription" onClick={() => setEditing({})} />} />
+      <SummaryCard
+        label="Subscriptions per month"
+        value={money(Math.round(monthly))}
+        sub={`${money(Math.round(monthly * 12))} a year`}
+        ring={list.length > 0 && (
+          <div className="shrink-0 rounded-full p-1 glass-ring-well">
+            <Ring
+              value={activeCount}
+              max={list.length}
+              size={64}
+              stroke={5.5}
+              glow={activeCount > 0}
+              color="var(--brand)"
+              track="var(--hero-track)"
+              label={`${activeCount} of ${list.length} active subscriptions`}
+            >
+              <span className="num text-[14px] font-extrabold text-hero-fg">{activeCount}</span>
+            </Ring>
+          </div>
+        )}
+        action={<AddButton label="Subscription" onClick={() => setEditing({})} />}
+      />
       {list.length === 0 ? (
         <Card><EmptyState icon={<Repeat size={22} />} title="No subscriptions" body="Track streaming, apps and memberships so renewals never surprise you." /></Card>
       ) : (
         <Card className="divide-y divide-[var(--glass-divider)] overflow-hidden">
-          {list.map((s) => (
-            <div key={s.id} className={cx('flex items-center gap-3 px-4 py-3 min-h-[64px] hover:bg-[var(--glass-hover)] transition', !s.active && 'opacity-55')}>
-              <button type="button" onClick={() => setEditing(s)} className="flex-1 min-w-0 text-left">
-                <span className="block text-[15px] font-medium truncate">{s.name}</span>
-                <span className="block text-[13px] text-muted tabular mt-0.5 truncate">
-                  {money(s.amount)}{freqLabel[s.frequency] || ''} · {s.active ? (s.nextDue ? `renews ${formatShortDate(`${s.nextDue}T12:00:00`)}` : 'no date') : 'paused'}
-                  {s.frequency !== 'monthly' && s.active ? ` · ≈${money(Math.round(subscriptionMonthly(s)))}/mo` : ''}
-                  {catMap.get(s.categoryId) ? ` · ${catMap.get(s.categoryId).name}` : ''}
-                </span>
-              </button>
-              {s.active ? (
-                <Button size="sm" variant="soft" onClick={() => setPaying(s)}>Paid</Button>
-              ) : (
-                <Button size="sm" variant="secondary" onClick={() => actions.subscriptions.toggle(s.id)}>Resume</Button>
-              )}
-            </div>
-          ))}
+          {list.map((s) => {
+            const dueDate = s.nextDue ? dateFromDayKey(s.nextDue) : null;
+            const validDate = dueDate && !Number.isNaN(dueDate.getTime());
+            const diffDays = validDate ? Math.round((dueDate.getTime() - dayDate.getTime()) / 86400000) : null;
+            const calTop = !s.active ? 'OFF' : validDate ? shortMonthLabel(dueDate) : 'SUB';
+            const calDay = !s.active || !validDate ? '—' : dueDate.getDate();
+            const calTone = !s.active ? 'neutral' : diffDays !== null && diffDays <= 3 ? 'warn' : 'brand';
+            return (
+              <div key={s.id} className={cx('flex items-center gap-3.5 px-4 py-3 min-h-[68px] hover:bg-[var(--glass-hover)] transition', !s.active && 'opacity-60')}>
+                <CalendarBadge top={calTop} day={calDay} tone={calTone} />
+                <button type="button" onClick={() => setEditing(s)} className="flex-1 min-w-0 text-left">
+                  <span className="block text-[15px] font-semibold text-ink truncate">{s.name}</span>
+                  <span className="block text-[13px] text-muted tabular mt-0.5 leading-snug">
+                    {money(s.amount)}{freqLabel[s.frequency] || ''} · {s.active ? (s.nextDue ? `renews ${formatShortDate(`${s.nextDue}T12:00:00`)}` : 'no date') : 'paused'}
+                    {s.frequency !== 'monthly' && s.active ? ` · ≈${money(Math.round(subscriptionMonthly(s)))}/mo` : ''}
+                    {catMap.get(s.categoryId) ? ` · ${catMap.get(s.categoryId).name}` : ''}
+                  </span>
+                </button>
+                {s.active ? (
+                  <Button size="sm" variant="soft" onClick={() => setPaying(s)}>Paid</Button>
+                ) : (
+                  <Button size="sm" variant="secondary" onClick={() => actions.subscriptions.toggle(s.id)}>Resume</Button>
+                )}
+              </div>
+            );
+          })}
         </Card>
       )}
       {paying && (
@@ -685,20 +806,32 @@ function NetWorth() {
   }, [state.netWorth]);
   const gross = totalA + totalL;
   const assetRatio = gross > 0 ? totalA / gross : 0;
-  const debtRatio = gross > 0 ? totalL / gross : 0;
   const assetPct = gross > 0 ? Math.round(assetRatio * 100) : 0;
+  const donutSegments = useMemo(() => [
+    totalA > 0 ? { id: 'assets', value: totalA, color: 'var(--accent)', label: 'Assets' } : null,
+    totalL > 0 ? { id: 'debts', value: totalL, color: 'var(--danger)', label: 'Debts' } : null
+  ].filter(Boolean), [totalA, totalL]);
 
-  const group = (title, items, total, tone) => items.length > 0 && (
-    <section className="contain-card">
-      <div className="flex justify-between px-1 mb-2 text-[13px] font-semibold uppercase tracking-wide text-subtle"><span>{title}</span><span className={cx('tabular', tone)}>{money(Math.round(total))}</span></div>
-      <Card className="divide-y divide-[var(--glass-divider)] overflow-hidden">
+  const vault = (title, items, total, tone, envTint, dotCls) => items.length > 0 && (
+    <section
+      className="glass-envelope rounded-[24px] overflow-hidden contain-card"
+      style={{ '--env-tint': envTint }}
+    >
+      <div className="flex items-center justify-between gap-3 px-4 py-3 border-b border-[var(--glass-divider)]">
+        <span className="inline-flex items-center gap-2 text-[12.5px] font-bold uppercase tracking-[0.07em] text-muted">
+          <span className={cx('w-2 h-2 rounded-full', dotCls)} aria-hidden="true" />
+          {title}
+        </span>
+        <span className={cx('num text-[15px] font-bold', tone)}>{money(Math.round(total))}</span>
+      </div>
+      <div className="divide-y divide-[var(--glass-divider)]">
         {items.map((i) => (
-          <button key={i.id} type="button" onClick={() => setEditing(i)} className="w-full flex items-center justify-between gap-3 px-4 py-3 min-h-[56px] text-left hover:bg-[var(--glass-hover)] transition">
-            <span className="text-[15px] font-medium truncate">{i.name}</span>
-            <span className="text-[15px] font-semibold tabular">{money(i.amount)}</span>
+          <button key={i.id} type="button" onClick={() => setEditing(i)} className="w-full flex items-center justify-between gap-3 px-4 py-3.5 min-h-[56px] text-left hover:bg-[var(--glass-hover)] transition">
+            <span className="text-[15px] font-medium text-ink truncate">{i.name}</span>
+            <span className="num text-[15px] font-semibold text-ink">{money(i.amount)}</span>
           </button>
         ))}
-      </Card>
+      </div>
     </section>
   );
 
@@ -708,39 +841,37 @@ function NetWorth() {
         label="Net worth"
         value={money(Math.round(totalA - totalL))}
         sub={state.netWorth.length ? `${money(Math.round(totalA))} assets · ${money(Math.round(totalL))} debts` : 'Add accounts, savings and debts'}
+        ring={gross > 0 && (
+          <div className="shrink-0 rounded-full p-1 glass-ring-well">
+            <DonutRing
+              segments={donutSegments}
+              size={72}
+              stroke={7}
+              track="var(--hero-track)"
+              label={`Assets ${assetPct}%, Debts ${100 - assetPct}%`}
+            >
+              <span className="num text-[13.5px] font-extrabold text-hero-fg">{assetPct}%</span>
+            </DonutRing>
+          </div>
+        )}
         action={<AddButton label="Item" onClick={() => setEditing({ type: 'asset' })} />}
         footer={gross > 0 && (
-          <div className="mt-4 pt-3.5 border-t border-[var(--glass-divider)]">
-            <div className="relative h-2.5 rounded-full glass-well overflow-hidden" aria-hidden="true">
-              {totalA > 0 && (
-                <div
-                  className="absolute inset-y-0 left-0 w-full bg-accent rounded-full origin-left transition-transform duration-300 ease-out shadow-[inset_0_1px_0_rgba(255,255,255,0.40)]"
-                  style={{ transform: `scaleX(${assetRatio})` }}
-                />
-              )}
-              {totalL > 0 && (
-                <div
-                  className="absolute inset-y-0 right-0 w-full bg-danger rounded-full origin-right transition-transform duration-300 ease-out shadow-[inset_0_1px_0_rgba(255,255,255,0.40)]"
-                  style={{ transform: `scaleX(${debtRatio})` }}
-                />
-              )}
-              {totalA > 0 && totalL > 0 && (
-                <div className="absolute inset-y-0 w-0.5 bg-bg/85 -translate-x-1/2" style={{ left: `${assetRatio * 100}%` }} />
-              )}
-            </div>
-            <div className="flex items-center justify-between text-xs text-muted mt-2 tabular">
-              <span className="inline-flex items-center gap-1.5"><span className="w-2 h-2 rounded-full bg-accent" />Assets {assetPct}%</span>
-              <span className="inline-flex items-center gap-1.5"><span className="w-2 h-2 rounded-full bg-danger" />Debts {100 - assetPct}%</span>
-            </div>
+          <div className="mt-4 pt-3.5 border-t border-[var(--hero-line)] flex flex-wrap items-center justify-between gap-2 text-xs tabular">
+            <span className="inline-flex items-center gap-2 px-2.5 py-1 rounded-full hero-chip font-semibold">
+              <span className="w-2 h-2 rounded-full bg-accent shadow-[0_0_6px_var(--accent)]" />Assets {assetPct}%
+            </span>
+            <span className="inline-flex items-center gap-2 px-2.5 py-1 rounded-full hero-chip font-semibold">
+              <span className="w-2 h-2 rounded-full bg-danger shadow-[0_0_6px_var(--danger)]" />Debts {100 - assetPct}%
+            </span>
           </div>
         )}
       />
       {state.netWorth.length === 0 ? (
         <Card><EmptyState icon={<Landmark size={22} />} title="Nothing tracked yet" body="Add bank accounts, investments and loans to see your net worth in one number." /></Card>
       ) : (
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 items-start">
-          {group('Assets', assets, totalA, 'text-accent-strong')}
-          {group('Debts', debts, totalL, 'text-danger')}
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 items-start">
+          {vault('Assets', assets, totalA, 'text-accent-strong', 'var(--accent)', 'bg-accent')}
+          {vault('Debts', debts, totalL, 'text-danger', 'var(--danger)', 'bg-danger')}
         </div>
       )}
       {editing && (
@@ -818,6 +949,7 @@ function Wishlist() {
   }).safeToSpend, [state.categories, state.transactions, state.bills, state.cycleStartDate, dayDate]);
   const list = useMemo(() => [...state.wishlist].sort((a, b) => (a.purchased - b.purchased) || (PRIORITY_ORDER[a.priority] ?? 1) - (PRIORITY_ORDER[b.priority] ?? 1)), [state.wishlist]);
   const open = useMemo(() => list.filter((w) => !w.purchased).reduce((s, w) => s + w.price, 0), [list]);
+  const affordPct = open > 0 ? Math.min(100, Math.max(0, Math.round((Math.max(0, safe) / open) * 100))) : 0;
 
   const toggleBought = (w) => {
     actions.wishlist.togglePurchased(w.id);
@@ -836,7 +968,28 @@ function Wishlist() {
 
   return (
     <>
-      <SummaryCard label="Wishlist total" value={money(Math.round(open))} sub={`${money(Math.round(safe))} safe to spend right now`} action={<AddButton label="Wish" onClick={() => setEditing({})} />} />
+      <SummaryCard
+        label="Wishlist total"
+        value={money(Math.round(open))}
+        sub={`${money(Math.round(safe))} safe to spend right now`}
+        ring={open > 0 && (
+          <div className="shrink-0 rounded-full p-1 glass-ring-well">
+            <Ring
+              value={Math.max(0, Math.min(safe, open))}
+              max={open}
+              size={64}
+              stroke={5.5}
+              glow={safe >= open}
+              color="var(--accent)"
+              track="var(--hero-track)"
+              label={`${affordPct}% of wishlist covered by safe-to-spend`}
+            >
+              <span className="num text-[13.5px] font-extrabold text-hero-fg">{affordPct}%</span>
+            </Ring>
+          </div>
+        )}
+        action={<AddButton label="Wish" onClick={() => setEditing({})} />}
+      />
       {list.length === 0 ? (
         <Card><EmptyState icon={<Star size={22} />} title="Wishlist is empty" body="Park things you want here and buy them when your budget says it's safe." /></Card>
       ) : (
@@ -844,35 +997,35 @@ function Wishlist() {
           {list.map((w) => {
             const affordable = w.price <= safe;
             return (
-              <div key={w.id} className={cx('flex items-center gap-3 px-4 py-3 min-h-[64px] hover:bg-[var(--glass-hover)] transition', w.purchased && 'opacity-55')}>
+              <div key={w.id} className={cx('flex items-center gap-3.5 px-4 py-3.5 min-h-[68px] hover:bg-[var(--glass-hover)] transition', w.purchased && 'opacity-55')}>
                 <button
                   type="button"
                   onClick={() => toggleBought(w)}
                   aria-label={w.purchased ? `Mark ${w.name} not bought` : `Mark ${w.name} bought`}
                   className={cx(
-                    'press w-7 h-7 rounded-full inline-flex items-center justify-center shrink-0 transition',
+                    'press w-8 h-8 rounded-full inline-flex items-center justify-center shrink-0 transition',
                     w.purchased
-                      ? 'bg-accent border border-accent text-accent-fg shadow-[inset_0_1px_0_rgba(255,255,255,0.42),0_4px_10px_-3px_rgba(12,159,110,0.45)]'
-                      : 'glass-well border-[1.5px] border-line-strong hover:border-brand'
+                      ? 'bg-accent border border-accent text-accent-fg shadow-[inset_0_1px_0_rgba(255,255,255,0.48),0_4px_12px_-3px_rgba(12,159,110,0.5)]'
+                      : 'glass-tile hover:border-brand'
                   )}
                 >
-                  {w.purchased && <Check size={15} strokeWidth={3} />}
+                  {w.purchased ? <Check size={15} strokeWidth={3} /> : <span className="w-2.5 h-2.5 rounded-full bg-[var(--glass-handle)]/45" aria-hidden="true" />}
                 </button>
                 <button type="button" onClick={() => setEditing(w)} className="flex-1 min-w-0 text-left">
-                  <span className={cx('block text-[15px] font-medium truncate', w.purchased && 'line-through decoration-1')}>{w.name}</span>
-                  <span className="flex items-center gap-2 mt-1">
+                  <span className={cx('block text-[15px] font-semibold text-ink truncate', w.purchased && 'line-through decoration-1 text-muted')}>{w.name}</span>
+                  <span className="flex items-center flex-wrap gap-2 mt-1">
                     <Badge tone={PRIORITY[w.priority]?.tone || 'neutral'}>{PRIORITY[w.priority]?.label || 'Medium'}</Badge>
                     {!w.purchased && (
-                      <span className={cx('text-xs tabular', affordable ? 'text-accent-strong' : 'text-subtle')}>
+                      <span className={cx('text-xs font-medium tabular', affordable ? 'text-accent-strong' : 'text-subtle')}>
                         {affordable ? 'Affordable now' : `Need ${money(Math.ceil(w.price - safe))} more`}
                       </span>
                     )}
                   </span>
                 </button>
                 {w.url && /^https?:\/\//i.test(w.url) && (
-                  <a href={w.url} target="_blank" rel="noopener noreferrer" aria-label={`Open link for ${w.name}`} className="press w-10 h-10 rounded-full inline-flex items-center justify-center glass-btn-ghost transition"><ExternalLink size={17} /></a>
+                  <a href={w.url} target="_blank" rel="noopener noreferrer" aria-label={`Open link for ${w.name}`} className="press w-9 h-9 rounded-full inline-flex items-center justify-center glass-btn-ghost transition"><ExternalLink size={16} /></a>
                 )}
-                <span className="text-[15px] font-semibold tabular">{money(w.price)}</span>
+                <span className="num text-[15.5px] font-bold text-ink">{money(w.price)}</span>
               </div>
             );
           })}

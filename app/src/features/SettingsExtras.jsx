@@ -1,15 +1,36 @@
 import { useMemo, useState } from 'react';
-import { Upload, Trash2, Plus, Copy, Check, Smartphone, Wand2, ChevronDown, ChevronRight, Info, Search, X } from 'lucide-react';
+import { Upload, Trash2, Plus, Copy, Check, Smartphone, Wand2, ChevronDown, ChevronRight, Info, Search, X, Landmark } from 'lucide-react';
 import { useStoreActions, useStoreState } from '../state/store.jsx';
 import { useNav } from '../state/nav.js';
 import { useFeedback } from '../ui/feedback.jsx';
 import { quickAddTemplate } from '../lib/quickadd.js';
-import { Card, SectionHeader, Button, Sheet, TextInput, Field, IconButton, Segmented, EmptyState } from '../ui/primitives.jsx';
+import { Card, Button, Sheet, TextInput, Field, IconButton, Segmented, EmptyState } from '../ui/primitives.jsx';
 import { CategoryBadge, CategoryPicker, useCategoryMap, useSortedCategories } from './shared.jsx';
 
 const pretty = (key) => key.toLowerCase().replace(/\b[a-z]/g, (c) => c.toUpperCase());
 
-export function ImportSection() {
+function PanelHeader({ icon, tone = 'brand', title, action }) {
+  const badgeCls = {
+    brand: 'glass-badge-brand',
+    info: 'glass-badge-info',
+    good: 'glass-badge-good',
+    warn: 'glass-badge-warn',
+    bad: 'glass-badge-bad'
+  }[tone] || 'glass-badge-brand';
+  return (
+    <div className="flex items-center justify-between gap-2 px-1 mb-3 min-h-8">
+      <div className="flex items-center gap-2.5 min-w-0">
+        <span className={`w-7 h-7 rounded-[10px] inline-flex items-center justify-center shrink-0 ${badgeCls}`} aria-hidden="true">
+          {icon}
+        </span>
+        <h2 className="font-display text-[17px] sm:text-[18px] font-bold tracking-[-0.02em] text-ink truncate">{title}</h2>
+      </div>
+      {action}
+    </div>
+  );
+}
+
+export function ImportSection({ id }) {
   const state = useStoreState();
   const actions = useStoreActions();
   const nav = useNav();
@@ -48,14 +69,14 @@ export function ImportSection() {
 
   return (
     <>
-      <section className="contain-card">
-        <SectionHeader title="Bank & card import" />
-        <Card className="p-4 space-y-3">
-          <p className="text-sm text-muted">Download CSV or QFX files from your banks and cards and import them together. Duplicates and card payments are skipped automatically.</p>
+      <section id={id} className="scroll-mt-20 contain-card">
+        <PanelHeader icon={<Landmark size={15} />} tone="brand" title="Bank & card import" />
+        <div className="glass-envelope rounded-[24px] p-4 sm:p-5 space-y-3.5" style={{ '--env-tint': 'var(--brand)' }}>
+          <p className="text-sm text-muted leading-relaxed">Download CSV or QFX files from your banks and cards and import them together. Duplicates and card payments are skipped automatically.</p>
           <Button className="w-full" onClick={() => nav.go('import')} onPointerEnter={() => nav.prefetch?.('import')}><Upload size={17} /> Import statements</Button>
-        </Card>
+        </div>
         <div className="flex items-center justify-between px-1 mt-5 mb-2.5">
-          <h3 className="text-[13px] font-semibold uppercase tracking-wide text-subtle">Auto-sort rules ({rules.length})</h3>
+          <h3 className="text-[12.5px] font-semibold uppercase tracking-[0.07em] text-subtle">Auto-sort rules ({rules.length})</h3>
           <Button size="sm" variant="soft" onClick={() => setAdding(true)}><Plus size={16} /> Rule</Button>
         </div>
         {rules.length > 6 && (
@@ -137,17 +158,14 @@ export function ApplePaySection() {
 
   return (
     <section className="contain-card">
-      <SectionHeader title="Apple Pay auto-log (iPhone)" />
-      <Card className="p-4 space-y-3">
-        <div className="flex gap-3">
-          <span className="w-10 h-10 rounded-2xl glass-badge-info flex items-center justify-center shrink-0"><Smartphone size={19} /></span>
-          <p className="text-sm text-muted">Every time you pay with Apple Pay, your iPhone can send the amount and merchant straight to BudgetFlow, sorted into the right budget. Set it up once with the Shortcuts app (iOS 17 or later).</p>
-        </div>
-        <button type="button" onClick={() => setOpen((o) => !o)} className="press w-full flex items-center justify-between h-11 px-3.5 rounded-2xl glass-tile font-medium text-ink transition" aria-expanded={open}>
-          Set-up steps {open ? <ChevronDown size={18} /> : <ChevronRight size={18} />}
+      <PanelHeader icon={<Smartphone size={15} />} tone="info" title="Apple Pay auto-log (iPhone)" />
+      <Card className="p-4 sm:p-5 space-y-3.5">
+        <p className="text-sm text-muted leading-relaxed">Every time you pay with Apple Pay, your iPhone can send the amount and merchant straight to BudgetFlow, sorted into the right budget. Set it up once with the Shortcuts app (iOS 17 or later).</p>
+        <button type="button" onClick={() => setOpen((o) => !o)} className="press w-full flex items-center justify-between h-11 px-4 rounded-2xl glass-tile font-semibold text-sm text-ink transition" aria-expanded={open}>
+          Set-up steps {open ? <ChevronDown size={17} /> : <ChevronRight size={17} />}
         </button>
         {open && (
-          <div className="space-y-4 text-sm text-muted leading-relaxed">
+          <div className="space-y-4 text-sm text-muted leading-relaxed anim-fade">
             <ol className="list-decimal pl-5 space-y-2">
               <li>Open <b className="text-ink">Shortcuts</b> → <b className="text-ink">Automation</b> tab → <b className="text-ink">+</b> → choose <b className="text-ink">Transaction</b>.</li>
               <li>Select the cards you pay with (leave merchants and categories as <i>Any</i>), choose <b className="text-ink">Run Immediately</b>, then <b className="text-ink">Next</b> → <b className="text-ink">New Blank Automation</b>.</li>

@@ -7,7 +7,7 @@ import { useNav } from '../state/nav.js';
 import { wasmHomeDashboard, wasmCategoryDetail } from '../lib/wasm.js';
 import { formatShortDate, dateFromDayKey } from '../lib/dates.js';
 import { formatMoneyCompact } from '../lib/money.js';
-import { Card, Button, SectionHeader, Badge, EmptyState, Sheet, Ring, cx } from '../ui/primitives.jsx';
+import { Card, Button, SectionHeader, Badge, EmptyState, Sheet, Ring, DonutRing, cx } from '../ui/primitives.jsx';
 import { CatIcon, tintFor } from '../ui/icons.jsx';
 import { TxRow, useMoney, useSortedCategories, useCategoryMap, StatTile } from './shared.jsx';
 
@@ -56,6 +56,7 @@ export default function Home() {
     [state.categories, state.transactions, state.bills, state.subscriptions, state.cycleStartDate, now]
   );
   const { overview: o, flow, recent, dueBills, dueSubs } = dashboard;
+  const hasDue = dueBills.length > 0 || dueSubs.length > 0;
 
   const openInsights = useCallback(() => nav.go('insights'), [nav]);
   const openBills = useCallback(() => nav.go('plan', { section: 'bills' }), [nav]);
@@ -72,6 +73,28 @@ export default function Home() {
   const prefetchAdd = useCallback(() => nav.prefetch?.('add'), [nav]);
   const prefetchInsights = useCallback(() => nav.prefetch?.('insights'), [nav]);
 
+  const recentSection = (
+    <section className={cx(hasDue && 'lg:col-span-8 order-2 lg:order-1 min-w-0')}>
+      <SectionHeader title="Recent" action={<LinkButton onClick={openActivity} onPrefetch={prefetchActivity}>See all</LinkButton>} />
+      <Card className="divide-y divide-[var(--glass-divider)] overflow-hidden">
+        {recent.length === 0 ? (
+          <EmptyState
+            title="Nothing logged yet"
+            body="Add your first expense or import a bank statement to populate your budget."
+            action={(
+              <div className="flex items-center gap-2">
+                <Button size="sm" onClick={() => nav.openAdd({ type: 'expense' })}><Plus size={15} /> Add expense</Button>
+                <Button size="sm" variant="secondary" onClick={() => nav.go('import')}><Upload size={15} /> Import</Button>
+              </div>
+            )}
+          />
+        ) : recent.map((t) => (
+          <TxRow key={t.id} tx={t} category={catMap.get(t.categoryId) || null} money={money} onSelect={nav.openTransaction} showDate />
+        ))}
+      </Card>
+    </section>
+  );
+
   return (
     <div className="space-y-6 pt-1 stagger">
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
@@ -84,40 +107,6 @@ export default function Home() {
       </div>
 
       <QuickActions nav={nav} />
-
-      {(dueBills.length > 0 || dueSubs.length > 0) && (
-        <section>
-          <SectionHeader title="Coming up" action={<LinkButton onClick={dueBills.length ? openBills : openSubs} onPrefetch={prefetchPlan}>Plan</LinkButton>} />
-          <div className="flex gap-3 overflow-x-auto no-scrollbar -mx-4 px-4 sm:mx-0 sm:px-0 pb-1 snap-x">
-            {dueBills.map((b) => (
-              <DueCard
-                key={`b${b.id}`}
-                onClick={openBills}
-                onPrefetch={prefetchPlan}
-                tone={b.isOverdue ? 'danger' : 'warn'}
-                kind="bill"
-                name={b.name}
-                when={b.isOverdue ? `Overdue ${-b.daysUntilDue}d` : b.daysUntilDue === 0 ? 'Due today' : `Due in ${b.daysUntilDue}d`}
-                amount={b.amount}
-                money={money}
-              />
-            ))}
-            {dueSubs.map((s) => (
-              <DueCard
-                key={`s${s.id}`}
-                onClick={openSubs}
-                onPrefetch={prefetchPlan}
-                tone="info"
-                kind="sub"
-                name={s.name}
-                when={`Renews ${formatShortDate(`${s.nextDue}T12:00:00`)}`}
-                amount={s.amount}
-                money={money}
-              />
-            ))}
-          </div>
-        </section>
-      )}
 
       <section>
         <SectionHeader
@@ -155,25 +144,42 @@ export default function Home() {
         )}
       </section>
 
-      <section>
-        <SectionHeader title="Recent" action={<LinkButton onClick={openActivity} onPrefetch={prefetchActivity}>See all</LinkButton>} />
-        <Card className="divide-y divide-[var(--glass-divider)] overflow-hidden">
-          {recent.length === 0 ? (
-            <EmptyState
-              title="Nothing logged yet"
-              body="Add your first expense or import a bank statement to populate your budget."
-              action={(
-                <div className="flex items-center gap-2">
-                  <Button size="sm" onClick={() => nav.openAdd({ type: 'expense' })}><Plus size={15} /> Add expense</Button>
-                  <Button size="sm" variant="secondary" onClick={() => nav.go('import')}><Upload size={15} /> Import</Button>
-                </div>
-              )}
-            />
-          ) : recent.map((t) => (
-            <TxRow key={t.id} tx={t} category={catMap.get(t.categoryId) || null} money={money} onSelect={nav.openTransaction} showDate />
-          ))}
-        </Card>
-      </section>
+      {hasDue ? (
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+          {recentSection}
+          <section className="lg:col-span-4 order-1 lg:order-2 min-w-0">
+            <SectionHeader title="Coming up" action={<LinkButton onClick={dueBills.length ? openBills : openSubs} onPrefetch={prefetchPlan}>Plan</LinkButton>} />
+            <div className="flex gap-3 overflow-x-auto no-scrollbar -mx-4 px-4 sm:mx-0 sm:px-0 pb-1 snap-x lg:flex-col lg:overflow-visible lg:mx-0 lg:px-0 lg:pb-0 lg:gap-2.5">
+              {dueBills.map((b) => (
+                <DueCard
+                  key={`b${b.id}`}
+                  onClick={openBills}
+                  onPrefetch={prefetchPlan}
+                  tone={b.isOverdue ? 'danger' : 'warn'}
+                  kind="bill"
+                  name={b.name}
+                  when={b.isOverdue ? `Overdue ${-b.daysUntilDue}d` : b.daysUntilDue === 0 ? 'Due today' : `Due in ${b.daysUntilDue}d`}
+                  amount={b.amount}
+                  money={money}
+                />
+              ))}
+              {dueSubs.map((s) => (
+                <DueCard
+                  key={`s${s.id}`}
+                  onClick={openSubs}
+                  onPrefetch={prefetchPlan}
+                  tone="info"
+                  kind="sub"
+                  name={s.name}
+                  when={`Renews ${formatShortDate(`${s.nextDue}T12:00:00`)}`}
+                  amount={s.amount}
+                  money={money}
+                />
+              ))}
+            </div>
+          </section>
+        </div>
+      ) : recentSection}
 
       {state.achievements.length > 0 && (
         <section className="flex flex-wrap gap-2 px-1">
@@ -199,27 +205,27 @@ const Hero = memo(function Hero({ o, streak, money, nav }) {
   const weekRemaining = Math.max(0, o.pace.budget - o.pace.spent);
   const balText = money(o.balance);
   return (
-    <section className="bg-hero hero-shine rounded-[26px] px-4 py-4 sm:px-5 sm:py-5 h-full flex flex-col justify-between" aria-label="Overview">
+    <section className="bg-hero hero-shine rounded-[28px] px-4 py-4 sm:px-5 sm:py-5 h-full flex flex-col justify-between" aria-label="Overview">
       <div>
         <div className="flex items-center justify-between gap-2">
           <p className="text-[12.5px] font-medium text-hero-muted">Left in your budgets</p>
           <span className="inline-flex items-center gap-1.5 text-[11.5px] font-semibold text-hero-fg px-2.5 py-0.5 rounded-full hero-chip">
-            <span className="w-1.5 h-1.5 rounded-full" style={{ background: paceColor }} />
+            <span className="w-1.5 h-1.5 rounded-full" style={{ background: paceColor, boxShadow: `0 0 8px ${paceColor}` }} aria-hidden="true" />
             {paceLabel}
           </span>
         </div>
 
-        <div className="flex items-center justify-between gap-3 mt-2">
+        <div className="flex items-center justify-between gap-3 mt-2.5">
           <div className="min-w-0">
-            <p className="num leading-[1.02] font-extrabold truncate" style={{ fontSize: heroSize(balText) }}>{balText}</p>
+            <p className="num leading-[1.02] font-extrabold tracking-[-0.035em] truncate" style={{ fontSize: heroSize(balText) }}>{balText}</p>
             <button
               type="button"
               onClick={() => setShowSafeInfo((v) => !v)}
               aria-expanded={showSafeInfo}
-              className="mt-1.5 inline-flex items-center gap-1.5 text-[13px] text-hero-muted hover:text-hero-fg transition text-left"
+              className="mt-2 inline-flex items-center gap-1.5 text-[13px] text-hero-muted hover:text-hero-fg transition text-left"
             >
               <span><span className="font-semibold text-hero-fg tabular">{money(o.safeToSpend)}</span> safe to spend</span>
-              <Info size={13} className="shrink-0 opacity-70" aria-hidden="true" />
+              <Info size={13} className="shrink-0 opacity-75" aria-hidden="true" />
             </button>
           </div>
           <button
@@ -227,21 +233,26 @@ const Hero = memo(function Hero({ o, streak, money, nav }) {
             onClick={nav.openCycle}
             onPointerEnter={() => nav.prefetch?.('cycle')}
             onTouchStart={() => nav.prefetch?.('cycle')}
-            className="press shrink-0 rounded-full p-1 glass-ring-well transition hover:brightness-105"
+            className="press shrink-0 rounded-full p-1.5 glass-ring-well transition hover:brightness-105"
             aria-label={`This week: ${Math.round(used * 100)}% used, ${money(Math.round(o.pace.perDayLeft))} per day, ${o.pace.daysLeft} days left. Open cycle details`}
           >
             <Ring
               value={o.pace.spent}
               max={o.pace.budget || 1}
-              size={76}
+              size={82}
               stroke={6.5}
               color={paceColor}
               track="var(--hero-track)"
               marker={o.pace.budget > 0 ? o.pace.elapsed : null}
+              innerValue={o.pace.budget > 0 ? o.pace.elapsed : 0}
+              innerMax={1}
+              innerColor="var(--hero-marker)"
+              innerTrack="var(--hero-track)"
+              glow
             >
               <span className="text-center leading-none">
-                <span className="num block text-[16px] font-bold text-hero-fg">{Math.round(used * 100)}%</span>
-                <span className="block text-[9px] font-semibold uppercase tracking-[0.06em] text-hero-muted mt-0.5">of week</span>
+                <span className="num block text-[15px] font-extrabold text-hero-fg">{Math.round(used * 100)}%</span>
+                <span className="block text-[8.5px] font-semibold uppercase tracking-[0.06em] text-hero-muted mt-0.5">of week</span>
               </span>
             </Ring>
           </button>
@@ -300,7 +311,7 @@ const Hero = memo(function Hero({ o, streak, money, nav }) {
   );
 });
 
-const heroSize = (text) => (text.length > 11 ? 26 : text.length > 9 ? 32 : 38);
+const heroSize = (text) => (text.length > 11 ? 26 : text.length > 9 ? 32 : 40);
 
 const QuickActions = memo(function QuickActions({ nav }) {
   const items = useMemo(() => [
@@ -310,29 +321,32 @@ const QuickActions = memo(function QuickActions({ nav }) {
     { label: 'Import', Icon: Upload, color: 'var(--brand)', chunk: 'import', onClick: () => nav.go('import') }
   ], [nav]);
   return (
-    <section className="grid grid-cols-4 gap-2.5 sm:gap-3 no-print" aria-label="Quick actions">
-      {items.map(({ label, Icon, color, chunk, onClick }) => (
-        <button
-          key={label}
-          type="button"
-          onClick={onClick}
-          onPointerEnter={() => nav.prefetch?.(chunk)}
-          onTouchStart={() => nav.prefetch?.(chunk)}
-          className="group press glass-tile rounded-[20px] py-2.5 px-2 sm:py-3 sm:px-3.5 flex flex-col sm:flex-row items-center justify-center gap-1.5 sm:gap-2.5 transition"
-        >
-          <span
-            className="w-9 h-9 sm:w-8 sm:h-8 rounded-full inline-flex items-center justify-center shrink-0 transition group-hover:scale-105"
-            style={{
-              backgroundColor: `color-mix(in srgb, ${color} 15%, transparent)`,
-              boxShadow: 'var(--glass-icon-rim)',
-              color
-            }}
+    <section className="no-print" aria-label="Quick actions">
+      <div className="glass-stage rounded-[24px] p-1.5 grid grid-cols-4 gap-1 sm:gap-1.5">
+        {items.map(({ label, Icon, color, chunk, onClick }) => (
+          <button
+            key={label}
+            type="button"
+            onClick={onClick}
+            onPointerEnter={() => nav.prefetch?.(chunk)}
+            onTouchStart={() => nav.prefetch?.(chunk)}
+            className="group press rounded-[18px] py-2.5 px-1.5 sm:py-2.5 sm:px-3 flex flex-col sm:flex-row items-center justify-center gap-1.5 sm:gap-2.5 transition duration-200 hover:bg-[var(--glass-hover)] hover:-translate-y-0.5"
           >
-            <Icon size={18} strokeWidth={2.4} />
-          </span>
-          <span className="text-[12px] sm:text-[13.5px] font-semibold text-ink">{label}</span>
-        </button>
-      ))}
+            <span
+              className="w-10 h-10 sm:w-8 sm:h-8 rounded-full inline-flex items-center justify-center shrink-0 transition-transform duration-200 group-hover:scale-105"
+              style={{
+                background: `radial-gradient(circle at 30% 25%, color-mix(in srgb, ${color} 28%, transparent), color-mix(in srgb, ${color} 12%, transparent) 72%)`,
+                border: `1px solid color-mix(in srgb, ${color} 24%, transparent)`,
+                boxShadow: `var(--glass-icon-rim), 0 6px 14px -6px color-mix(in srgb, ${color} 44%, transparent)`,
+                color
+              }}
+            >
+              <Icon size={18} strokeWidth={2.45} />
+            </span>
+            <span className="text-[12px] sm:text-[13.5px] font-semibold text-ink">{label}</span>
+          </button>
+        ))}
+      </div>
     </section>
   );
 });
@@ -340,7 +354,11 @@ const QuickActions = memo(function QuickActions({ nav }) {
 const MonthStrip = memo(function MonthStrip({ flow, monthName, money, onOpen, onPrefetch }) {
   const incoming = flow.income + flow.refunds;
   const sum = incoming + flow.spent;
-  const inShare = sum > 0 ? Math.round((incoming / sum) * 100) : 50;
+  const inShare = sum > 0 ? Math.round((incoming / sum) * 100) : 0;
+  const segments = useMemo(() => [
+    { id: 'in', value: Math.max(0, incoming), color: 'var(--accent)', label: 'Money in' },
+    { id: 'out', value: Math.max(0, flow.spent), color: 'var(--danger)', label: 'Money out' }
+  ], [incoming, flow.spent]);
   return (
     <section className="contain-card h-full">
       <button
@@ -348,7 +366,7 @@ const MonthStrip = memo(function MonthStrip({ flow, monthName, money, onOpen, on
         onClick={onOpen}
         onPointerEnter={onPrefetch}
         onTouchStart={onPrefetch}
-        className="press w-full h-full text-left glass-card rounded-[26px] px-4 py-4 sm:px-5 sm:py-5 flex flex-col justify-between transition"
+        className="press w-full h-full text-left glass-card rounded-[28px] px-4 py-4 sm:px-5 sm:py-5 flex flex-col justify-between transition"
         aria-label={`${monthName} so far: ${money(incoming)} in, ${money(flow.spent)} out. Open insights`}
       >
         <div className="flex items-center justify-between gap-2">
@@ -357,39 +375,46 @@ const MonthStrip = memo(function MonthStrip({ flow, monthName, money, onOpen, on
             {flow.net >= 0 ? '+' : '−'}{money(Math.abs(flow.net))} net
           </Badge>
         </div>
-        <div className="grid grid-cols-2 gap-4 mt-3">
-          <div className="min-w-0">
-            <p className="text-xs text-muted inline-flex items-center gap-1">
-              <ArrowDownLeft size={13} className="text-accent shrink-0" /> Money in
-            </p>
-            <p className="num text-[22px] font-extrabold text-ink mt-0.5 truncate">{money(Math.round(incoming))}</p>
+
+        <div className="flex items-center justify-between gap-3 mt-2.5">
+          <div className="min-w-0 flex-1 space-y-2">
+            <div className="min-w-0">
+              <p className="text-[11.5px] font-medium text-muted inline-flex items-center gap-1">
+                <ArrowDownLeft size={13} className="text-accent shrink-0" aria-hidden="true" /> Money in
+              </p>
+              <p className="num text-[19px] sm:text-[20px] font-extrabold text-ink leading-tight truncate">{money(Math.round(incoming))}</p>
+            </div>
+            <div className="min-w-0">
+              <p className="text-[11.5px] font-medium text-muted inline-flex items-center gap-1">
+                <ArrowUpRight size={13} className="text-danger shrink-0" aria-hidden="true" /> Money out
+              </p>
+              <p className="num text-[19px] sm:text-[20px] font-extrabold text-ink leading-tight truncate">{money(Math.round(flow.spent))}</p>
+            </div>
           </div>
-          <div className="min-w-0">
-            <p className="text-xs text-muted inline-flex items-center gap-1">
-              <ArrowUpRight size={13} className="text-danger shrink-0" /> Money out
-            </p>
-            <p className="num text-[22px] font-extrabold text-ink mt-0.5 truncate">{money(Math.round(flow.spent))}</p>
+
+          <div className="shrink-0 rounded-full p-1.5 glass-ring-well">
+            <DonutRing
+              segments={segments}
+              size={76}
+              stroke={7}
+              track="var(--hero-track)"
+              label={sum > 0 ? `${inShare}% money in, ${100 - inShare}% money out` : 'No cashflow yet'}
+            >
+              <span className="text-center leading-none">
+                <span className={cx('num block text-[14px] font-extrabold', sum > 0 ? (flow.net >= 0 ? 'text-accent-strong' : 'text-danger') : 'text-subtle')}>
+                  {sum > 0 ? `${inShare}%` : '—'}
+                </span>
+                <span className="block text-[8.5px] font-semibold uppercase tracking-[0.06em] text-subtle mt-0.5">
+                  {sum > 0 ? 'inflow' : 'quiet'}
+                </span>
+              </span>
+            </DonutRing>
           </div>
         </div>
-        <div className="mt-3.5">
-          <div className="h-2 rounded-full bg-[var(--glass-track)] p-[1.5px] flex gap-1 overflow-hidden" aria-hidden="true">
-            {incoming > 0 && (
-              <div
-                className="h-full rounded-full anim-grow shadow-[inset_0_1px_0_rgba(255,255,255,0.45)]"
-                style={{ width: `${Math.max(6, inShare)}%`, background: 'var(--accent)' }}
-              />
-            )}
-            {flow.spent > 0 && (
-              <div
-                className="h-full rounded-full anim-grow shadow-[inset_0_1px_0_rgba(255,255,255,0.45)]"
-                style={{ width: `${Math.max(6, 100 - inShare)}%`, background: 'var(--danger)' }}
-              />
-            )}
-          </div>
-          <div className="mt-2 flex items-center justify-between text-[11px] text-subtle">
-            <span className="tabular">{sum > 0 ? `${inShare}% in · ${100 - inShare}% out` : 'No cashflow yet'}</span>
-            <span className="inline-flex items-center gap-0.5 text-brand font-semibold">Insights <ChevronRight size={12} /></span>
-          </div>
+
+        <div className="mt-3.5 pt-2.5 border-t border-[var(--glass-divider)] flex items-center justify-between text-[11.5px] text-subtle">
+          <span className="tabular">{sum > 0 ? `${inShare}% in · ${100 - inShare}% out` : 'No cashflow yet'}</span>
+          <span className="inline-flex items-center gap-0.5 text-brand font-semibold">Insights <ChevronRight size={13} /></span>
         </div>
       </button>
     </section>
@@ -404,19 +429,30 @@ const DueCard = memo(function DueCard({ onClick, onPrefetch, tone, kind, name, w
       onClick={onClick}
       onPointerEnter={onPrefetch}
       onTouchStart={onPrefetch}
-      className="press snap-start shrink-0 w-[164px] text-left glass-tile rounded-[22px] p-3.5 transition"
+      className="group press snap-start shrink-0 w-[168px] lg:w-full text-left glass-envelope rounded-[22px] lg:rounded-[20px] p-3.5 lg:px-3.5 lg:py-3 transition flex flex-col lg:flex-row lg:items-center lg:gap-3"
+      style={{ '--env-tint': color }}
     >
-      <div className="flex items-center justify-between gap-2">
+      <div className="flex items-center justify-between gap-2 lg:contents">
         <span
-          className="w-8 h-8 rounded-full inline-flex items-center justify-center"
-          style={{ background: `color-mix(in srgb, ${color} 15%, transparent)`, color, boxShadow: 'var(--glass-icon-rim)' }}
+          className="w-8 h-8 lg:w-9 lg:h-9 rounded-full inline-flex items-center justify-center shrink-0 transition-transform duration-200 group-hover:scale-105"
+          style={{
+            background: `radial-gradient(circle at 30% 25%, color-mix(in srgb, ${color} 26%, transparent), color-mix(in srgb, ${color} 11%, transparent) 72%)`,
+            border: `1px solid color-mix(in srgb, ${color} 22%, transparent)`,
+            color,
+            boxShadow: 'var(--glass-icon-rim)'
+          }}
         >
           {kind === 'sub' ? <Repeat size={15} /> : <CalendarClock size={15} />}
         </span>
-        <span className="num text-[16px] font-bold text-ink">{money(amount)}</span>
+        <span className="num text-[16px] lg:text-[15px] font-bold text-ink lg:order-3 lg:shrink-0">{money(amount)}</span>
       </div>
-      <p className="text-[14px] font-semibold text-ink truncate mt-2.5">{name}</p>
-      <p className="text-[11.5px] font-medium truncate mt-0.5" style={{ color }}>{when}</p>
+      <div className="mt-2.5 lg:mt-0 min-w-0 lg:flex-1 lg:order-2">
+        <p className="text-[14px] font-semibold text-ink truncate">{name}</p>
+        <p className="text-[11.5px] font-medium truncate mt-0.5 flex items-center gap-1.5" style={{ color }}>
+          <span className="hidden lg:inline-block w-1.5 h-1.5 rounded-full shrink-0" style={{ background: color }} aria-hidden="true" />
+          <span className="truncate">{when}</span>
+        </p>
+      </div>
     </button>
   );
 });
@@ -424,23 +460,38 @@ const DueCard = memo(function DueCard({ onClick, onPrefetch, tone, kind, name, w
 const BudgetTileView = memo(function BudgetTileView({ category, money, onOpen, onQuickSpend, onPrefetchAdd }) {
   const limit = Number(category.limit) || 0;
   const left = Number(category.balance) || 0;
+  const isOver = left < 0;
   const ratio = limit > 0 ? left / limit : 0;
+  const pctLeft = limit > 0 ? Math.max(0, Math.min(100, Math.round(ratio * 100))) : 0;
   const tint = tintFor(category);
-  const ringColor = left < 0 ? 'var(--danger)' : ratio < 0.2 ? 'var(--warn)' : tint;
+  const ringColor = isOver ? 'var(--danger)' : ratio < 0.2 ? 'var(--warn)' : tint;
   return (
     <div
-      className="relative glass-tile rounded-[24px] p-3.5 sm:p-4 min-w-0"
-      style={left < 0 ? { borderColor: 'color-mix(in srgb, var(--danger) 28%, var(--glass-tile-border))' } : undefined}
+      className="relative glass-envelope rounded-[24px] p-3.5 sm:p-4 min-w-0 transition-transform duration-200 hover:-translate-y-0.5"
+      style={{
+        '--env-tint': isOver ? 'var(--danger)' : tint,
+        ...(isOver ? {
+          borderColor: 'color-mix(in srgb, var(--danger) 36%, var(--glass-tile-border))',
+          boxShadow: 'var(--glass-tile-shadow), inset 0 0 28px -12px color-mix(in srgb, var(--danger) 28%, transparent)'
+        } : undefined)
+      }}
     >
       <button
         type="button"
         onClick={() => onOpen(category.id)}
         className="press absolute inset-0 rounded-[24px] hover:bg-[var(--glass-hover)] transition"
-        aria-label={`${category.name}: ${money(left)} ${left < 0 ? 'over' : 'left'}. Open details`}
+        aria-label={`${category.name}: ${money(left)} ${isOver ? 'over' : 'left'}. Open details`}
       />
       <div className="relative flex items-start justify-between pointer-events-none">
-        <Ring value={Math.max(0, left)} max={limit || 1} size={48} stroke={5} color={ringColor} track={`color-mix(in srgb, ${tint} 16%, var(--glass-track))`}>
-          <span style={{ color: tint }}><CatIcon name={category.icon} size={19} /></span>
+        <Ring
+          value={Math.max(0, left)}
+          max={limit || 1}
+          size={50}
+          stroke={5}
+          color={ringColor}
+          track={`color-mix(in srgb, ${isOver ? 'var(--danger)' : tint} 16%, var(--glass-track))`}
+        >
+          <span style={{ color: isOver ? 'var(--danger)' : tint }}><CatIcon name={category.icon} size={20} /></span>
         </Ring>
         <button
           type="button"
@@ -448,18 +499,23 @@ const BudgetTileView = memo(function BudgetTileView({ category, money, onOpen, o
           onPointerEnter={onPrefetchAdd}
           onTouchStart={onPrefetchAdd}
           aria-label={`Add expense to ${category.name}`}
-          className="press pointer-events-auto w-9 h-9 -mr-0.5 -mt-0.5 rounded-full glass-btn-secondary text-muted hover:text-danger inline-flex items-center justify-center transition"
+          className="press pointer-events-auto w-9 h-9 -mr-0.5 -mt-0.5 rounded-full glass-btn-secondary text-muted hover:text-danger hover:scale-105 inline-flex items-center justify-center transition"
         >
           <Minus size={17} strokeWidth={2.4} />
         </button>
       </div>
       <div className="relative pointer-events-none mt-3 min-w-0">
-        <p className="flex items-center gap-1 text-[13.5px] font-semibold text-ink">
-          <span className="truncate">{category.name}</span>
-          {category.pinned && <Pin size={11} className="text-subtle shrink-0" aria-label="Pinned" />}
-        </p>
-        <p className={cx('num text-[22px] font-extrabold leading-tight mt-0.5 truncate', left < 0 ? 'text-danger' : 'text-ink')}>{money(left)}</p>
-        <p className="text-[11.5px] text-muted truncate tabular mt-0.5">{left < 0 ? 'over' : 'left'} of {money(limit)} · {category.frequency === 'monthly' ? 'mo' : 'wk'}</p>
+        <div className="flex items-center justify-between gap-1.5">
+          <p className="flex items-center gap-1 text-[13.5px] font-semibold text-ink min-w-0">
+            <span className="truncate">{category.name}</span>
+            {category.pinned && <Pin size={11} className="text-subtle shrink-0" aria-label="Pinned" />}
+          </p>
+          <span className={cx('text-[10.5px] font-semibold tabular shrink-0', isOver ? 'text-danger' : ratio < 0.2 ? 'text-warn' : 'text-subtle')}>
+            {isOver ? 'Over' : `${pctLeft}%`}
+          </span>
+        </div>
+        <p className={cx('num text-[22px] font-extrabold leading-tight mt-0.5 truncate', isOver ? 'text-danger' : 'text-ink')}>{money(left)}</p>
+        <p className="text-[11.5px] text-muted truncate tabular mt-0.5">{isOver ? 'over' : 'left'} of {money(limit)} · {category.frequency === 'monthly' ? 'mo' : 'wk'}</p>
       </div>
     </div>
   );
@@ -507,13 +563,26 @@ function CategoryDetail({ id, onClose }) {
   return (
     <>
       <Sheet open={!!id && !editing} onClose={onClose} title={category.name}>
-        <div className="flex items-center gap-4 mb-5">
-          <Ring value={Math.max(0, left)} max={limit || 1} size={76} stroke={7} color={left < 0 ? 'var(--danger)' : tint} track={`color-mix(in srgb, ${tint} 18%, var(--glass-track))`}>
-            <span style={{ color: tint }}><CatIcon name={category.icon} size={28} /></span>
-          </Ring>
-          <div>
-            <p className={cx('num text-3xl font-extrabold', left < 0 ? 'text-danger' : 'text-ink')}>{money(left)}</p>
-            <p className="text-sm text-muted">{left < 0 ? 'over' : 'left'} of {money(limit)} · {category.frequency}</p>
+        <div
+          className="glass-stage rounded-[24px] p-4 flex items-center gap-4 mb-4"
+          style={{ '--stage-tint': left < 0 ? 'var(--danger)' : tint }}
+        >
+          <div className="shrink-0 rounded-full p-1.5 glass-ring-well">
+            <Ring
+              value={Math.max(0, left)}
+              max={limit || 1}
+              size={76}
+              stroke={7}
+              color={left < 0 ? 'var(--danger)' : tint}
+              track={`color-mix(in srgb, ${left < 0 ? 'var(--danger)' : tint} 18%, var(--glass-track))`}
+              glow
+            >
+              <span style={{ color: left < 0 ? 'var(--danger)' : tint }}><CatIcon name={category.icon} size={28} /></span>
+            </Ring>
+          </div>
+          <div className="min-w-0">
+            <p className={cx('num text-3xl font-extrabold truncate', left < 0 ? 'text-danger' : 'text-ink')}>{money(left)}</p>
+            <p className="text-sm text-muted truncate">{left < 0 ? 'over' : 'left'} of {money(limit)} · {category.frequency}</p>
           </div>
         </div>
         {left < 0 && donor && (
@@ -528,7 +597,7 @@ function CategoryDetail({ id, onClose }) {
             </button>
           </div>
         )}
-        <div className="grid grid-cols-2 gap-2 mb-4">
+        <div className="grid grid-cols-2 gap-2.5 mb-4">
           <StatTile label="Spent this month" value={money(Math.round(monthSpent))} />
           <StatTile label="Last rollover" value={category.lastRollover !== undefined && category.lastRollover !== null ? money(category.lastRollover, { signed: true }) : '—'} />
         </div>
