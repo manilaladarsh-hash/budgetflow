@@ -16,17 +16,17 @@ const DayGroup = memo(function DayGroup({ group, index, catMap, money, onSelect 
   return (
     <section
       className={virtualizeGroup ? 'cv-group' : 'contain-card'}
-      style={virtualizeGroup ? { containIntrinsicSize: `auto ${34 + group.items.length * 64}px` } : undefined}
+      style={virtualizeGroup ? { containIntrinsicSize: `auto ${32 + group.items.length * 64}px` } : undefined}
     >
-      <div className="flex items-center justify-between px-1 mb-2">
-        <h2 className="text-[13px] font-semibold text-muted">{group.label || relativeDayLabel(group.key)}</h2>
+      <div className="flex items-center justify-between px-1.5 mb-1.5">
+        <h2 className="text-[12.5px] font-semibold text-muted">{group.label || relativeDayLabel(group.key)}</h2>
         {group.net !== 0 && (
-          <span className={cx('text-[13px] font-medium tabular', group.net > 0 ? 'text-accent-strong' : 'text-muted')}>
+          <span className={cx('text-[12.5px] font-semibold tabular', group.net > 0 ? 'text-accent-strong' : 'text-subtle')}>
             {money(Math.round(group.net * 100) / 100, { signed: true })}
           </span>
         )}
       </div>
-      <div className="glass-tile rounded-[26px] divide-y divide-[var(--glass-divider)] overflow-hidden">
+      <div className="glass-tile rounded-[22px] divide-y divide-[var(--glass-divider)] overflow-hidden">
         {group.items.map((t, i) => (
           <TxRow key={t.id} tx={t} category={catMap.get(t.categoryId) || null} money={money} onSelect={onSelect} className={i >= 12 ? 'cv-row' : undefined} />
         ))}
@@ -107,10 +107,10 @@ export default function Activity() {
   const closeFilter = useCallback(() => setFilterOpen(false), []);
 
   return (
-    <div className="space-y-4 pt-2">
-      <div className="flex gap-2">
+    <div className="space-y-4 pt-1">
+      <div className="flex items-center gap-2">
         <div className="relative flex-1">
-          <Search size={18} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-subtle pointer-events-none z-[1]" />
+          <Search size={17} className="absolute left-4 top-1/2 -translate-y-1/2 text-subtle pointer-events-none z-[1]" />
           <input
             ref={searchRef}
             type="search"
@@ -119,21 +119,21 @@ export default function Activity() {
             onKeyDown={(e) => { if (e.key === 'Escape' && query) { e.stopPropagation(); setQuery(''); } }}
             placeholder="Search notes, budgets…"
             aria-label="Search activity"
-            className={cx('w-full h-11 pl-10 rounded-2xl glass-input text-ink placeholder:text-subtle transition', query ? 'pr-10' : 'pr-3.5')}
+            className={cx('w-full h-11 pl-10 rounded-full glass-input text-ink placeholder:text-subtle transition', query ? 'pr-10' : 'pr-4')}
           />
           {query && (
             <button type="button" aria-label="Clear search" onClick={() => setQuery('')} className="press absolute right-1.5 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full inline-flex items-center justify-center glass-btn-ghost"><X size={16} /></button>
           )}
         </div>
-        <IconButton label="Filters" variant="secondary" onClick={() => setFilterOpen(true)} className="rounded-2xl relative">
+        <IconButton label="Filters" variant={activeCount > 0 ? 'soft' : 'secondary'} onClick={() => setFilterOpen(true)} className="relative">
           <SlidersHorizontal size={18} />
           {activeCount > 0 && <span className="absolute -top-1 -right-1 min-w-5 h-5 px-1 rounded-full bg-brand-grad text-[11px] font-semibold inline-flex items-center justify-center">{activeCount}</span>}
         </IconButton>
-        <IconButton label="Import statements" variant="secondary" onClick={() => nav.go('import')} onPointerEnter={() => nav.prefetch?.('import')} className="rounded-2xl"><Upload size={18} /></IconButton>
-        <span className="hidden sm:inline-flex"><IconButton label="Export as CSV" variant="secondary" onClick={exportCsv} className="rounded-2xl"><Download size={18} /></IconButton></span>
+        <IconButton label="Import statements" variant="secondary" onClick={() => nav.go('import')} onPointerEnter={() => nav.prefetch?.('import')}><Upload size={18} /></IconButton>
+        <span className="hidden sm:inline-flex"><IconButton label="Export as CSV" variant="secondary" onClick={exportCsv}><Download size={18} /></IconButton></span>
       </div>
 
-      <div className="flex gap-2 overflow-x-auto no-scrollbar -mx-4 px-4 py-1">
+      <div className="flex gap-2 overflow-x-auto no-scrollbar -mx-4 px-4 sm:mx-0 sm:px-0 py-1">
         {[['all', 'All'], ['expense', 'Expenses'], ['income', 'Income'], ['transfer', 'Transfers']].map(([v, l]) => (
           <Chip key={v} active={filters.type === v} onClick={() => setFilters((f) => ({ ...f, type: v }))}>{l}</Chip>
         ))}
@@ -151,32 +151,40 @@ export default function Activity() {
         )}
       </div>
 
-      <div className="grid grid-cols-3 gap-2">
-        <div className="rounded-2xl glass-tile px-3.5 py-2.5">
-          <p className="text-xs text-muted">Entries</p>
-          <p className="font-semibold tabular">
+      <div className="glass-card rounded-[20px] grid grid-cols-3 divide-x divide-[var(--glass-divider)]">
+        <div className="px-3.5 py-2.5 sm:px-4">
+          <p className="text-[11px] font-medium text-muted">Entries</p>
+          <p className="num text-[16px] font-bold text-ink mt-0.5 truncate">
             {totalCount}
-            {hasQueryOrFilters && totalAll > totalCount && <span className="text-xs font-normal text-subtle"> of {totalAll}</span>}
+            {hasQueryOrFilters && totalAll > totalCount && <span className="text-xs font-medium text-subtle"> of {totalAll}</span>}
           </p>
         </div>
-        <div className="rounded-2xl glass-tile px-3.5 py-2.5"><p className="text-xs text-muted">Spent</p><p className="font-semibold tabular truncate">{money(Math.round(spent))}</p></div>
-        <div className="rounded-2xl glass-tile px-3.5 py-2.5"><p className="text-xs text-muted">Income</p><p className="font-semibold tabular text-accent-strong truncate">{money(Math.round(income))}</p></div>
+        <div className="px-3.5 py-2.5 sm:px-4">
+          <p className="text-[11px] font-medium text-muted">Spent</p>
+          <p className="num text-[16px] font-bold text-ink mt-0.5 truncate">{money(Math.round(spent))}</p>
+        </div>
+        <div className="px-3.5 py-2.5 sm:px-4">
+          <p className="text-[11px] font-medium text-muted">Income</p>
+          <p className="num text-[16px] font-bold text-accent-strong mt-0.5 truncate">{money(Math.round(income))}</p>
+        </div>
       </div>
 
-      {groups.length === 0 ? (
-        <Card>
-          <EmptyState
-            icon={<Receipt size={22} />}
-            title={totalAll ? 'No matches' : 'No activity yet'}
-            body={totalAll ? 'Try a different search or clear the filters.' : 'Entries you add will show up here, grouped by day.'}
-            action={totalAll
-              ? <Button size="sm" variant="secondary" onClick={clearAll}>Clear all</Button>
-              : <Button size="sm" onClick={() => nav.openAdd({ type: 'expense' })}>Add an entry</Button>}
-          />
-        </Card>
-      ) : groups.map((g, i) => (
-        <DayGroup key={g.key} group={g} index={i} catMap={catMap} money={money} onSelect={nav.openTransaction} />
-      ))}
+      <div className="space-y-4">
+        {groups.length === 0 ? (
+          <Card>
+            <EmptyState
+              icon={<Receipt size={22} />}
+              title={totalAll ? 'No matches' : 'No activity yet'}
+              body={totalAll ? 'Try a different search or clear the filters.' : 'Entries you add will show up here, grouped by day.'}
+              action={totalAll
+                ? <Button size="sm" variant="secondary" onClick={clearAll}>Clear all</Button>
+                : <Button size="sm" onClick={() => nav.openAdd({ type: 'expense' })}>Add an entry</Button>}
+            />
+          </Card>
+        ) : groups.map((g, i) => (
+          <DayGroup key={g.key} group={g} index={i} catMap={catMap} money={money} onSelect={nav.openTransaction} />
+        ))}
+      </div>
 
       {totalCount > limit && (
         <Button variant="secondary" className="w-full" onClick={() => setLimit((l) => l + PAGE)}>Show more ({totalCount - limit} left)</Button>

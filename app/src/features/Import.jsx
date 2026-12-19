@@ -207,16 +207,15 @@ export default function Import() {
   }
 
   return (
-    <div className="space-y-5 pt-2 pb-28">
+    <div className="space-y-5 pt-1 pb-28 max-w-[740px] mx-auto">
       <button type="button" onClick={() => nav.go('activity')} className="press inline-flex items-center gap-1.5 text-sm font-semibold text-muted hover:text-ink h-9 px-3.5 rounded-full glass-pill transition"><ArrowLeft size={16} /> Activity</button>
 
       {/* File picker */}
-      <Card
+      <section
         className={cx(
-          'p-5 border-dashed border-2 transition',
-          dragging ? 'border-brand ring-4 ring-brand/15' : 'border-line-strong'
+          'bg-hero hero-shine rounded-[26px] p-5 sm:p-6 transition',
+          dragging && 'ring-4 ring-brand/25'
         )}
-        style={dragging ? { background: 'var(--glass-tile-active-bg)' } : undefined}
         onDragOver={(e) => { e.preventDefault(); setDragging(true); }}
         onDragLeave={() => setDragging(false)}
         onDrop={(e) => { e.preventDefault(); setDragging(false); addFiles(e.dataTransfer.files); }}
@@ -224,14 +223,14 @@ export default function Import() {
         <div className="flex items-center gap-4">
           <span className="w-12 h-12 rounded-2xl bg-brand-grad flex items-center justify-center shrink-0"><Upload size={22} /></span>
           <div className="flex-1 min-w-0">
-            <p className="font-semibold">{files.length ? 'Add more statements' : 'Import bank & card statements'}</p>
-            <p className="text-sm text-muted">CSV, OFX, QFX or QBO from any bank. You can pick several files at once.</p>
+            <p className="font-display text-base font-bold text-hero-fg">{files.length ? 'Add more statements' : 'Import bank & card statements'}</p>
+            <p className="text-[13.5px] text-hero-muted mt-0.5">CSV, OFX, QFX or QBO from any bank. You can pick several files at once.</p>
           </div>
         </div>
-        <Button className="w-full mt-4" onClick={() => inputRef.current?.click()}><FileText size={18} /> Choose files</Button>
+        <Button className="w-full mt-5" onClick={() => inputRef.current?.click()}><FileText size={18} /> Choose files</Button>
         <input ref={inputRef} type="file" multiple hidden onChange={(e) => addFiles(e.target.files)} data-testid="import-input" />
-        <p className="text-xs text-subtle mt-3 flex items-center gap-1.5"><ShieldCheck size={14} /> Files are read on this device. Nothing is uploaded.</p>
-      </Card>
+        <p className="text-xs text-hero-muted mt-3 flex items-center gap-1.5"><ShieldCheck size={14} className="text-accent shrink-0" /> Files are read on this device. Nothing is uploaded.</p>
+      </section>
 
       {!files.length && <PasteCode onDone={(r) => setDone(r)} />}
       {!files.length && <HowTo profiles={state.importProfiles} />}
@@ -299,8 +298,8 @@ export default function Import() {
       )}
 
       {usable.length > 0 && (
-        <div className="fixed inset-x-0 lg:left-64 z-40 px-4 no-print bottom-[calc(env(safe-area-inset-bottom)+84px)] lg:bottom-6">
-          <div className="mx-auto max-w-[688px] glass rounded-[32px] p-2 border border-line-strong">
+        <div className="fixed inset-x-0 lg:left-[276px] z-40 px-4 no-print bottom-[calc(env(safe-area-inset-bottom)+84px)] lg:bottom-6">
+          <div className="mx-auto max-w-[688px] glass rounded-full p-2 border border-[var(--glass-card-border)]">
             <Button size="lg" className="w-full" onClick={confirm} disabled={!summary.included}>
               {summary.included ? `Add ${summary.included} ${summary.included === 1 ? 'entry' : 'entries'} · ${money(summary.spend)}` : 'Nothing selected'}
             </Button>

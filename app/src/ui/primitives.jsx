@@ -53,16 +53,19 @@ export function IconButton({ label, className, children, size = 44, variant = 'g
 
 export function Card({ className, children, as: As = 'section', ...rest }) {
   return (
-    <As className={cx('glass-card rounded-[26px]', className)} {...rest}>
+    <As className={cx('glass-card rounded-[24px]', className)} {...rest}>
       {children}
     </As>
   );
 }
 
-export function SectionHeader({ title, action, className }) {
+export function SectionHeader({ title, subtitle, action, className }) {
   return (
-    <div className={cx('flex items-center justify-between px-1 mb-3 min-h-9', className)}>
-      <h2 className="font-display text-[19px] font-bold tracking-tight text-ink">{title}</h2>
+    <div className={cx('flex items-center justify-between gap-2 px-1 mb-3 min-h-8', className)}>
+      <div className="min-w-0">
+        <h2 className="font-display text-[17px] sm:text-[18px] font-bold tracking-[-0.02em] text-ink truncate">{title}</h2>
+        {subtitle && <p className="text-xs text-muted mt-0.5 truncate">{subtitle}</p>}
+      </div>
       {action}
     </div>
   );

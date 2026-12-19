@@ -7,9 +7,9 @@ import {
 } from '../lib/analytics.js';
 import { wasmInsightsBundle } from '../lib/wasm.js';
 import { formatMonth, sameMonth, shiftMonth, daysInMonth, formatShortDate, dateFromDayKey } from '../lib/dates.js';
-import { Card, SectionHeader, Segmented, EmptyState, IconButton, Sheet, cx } from '../ui/primitives.jsx';
+import { Card, SectionHeader, Segmented, EmptyState, IconButton, Sheet, Ring, cx } from '../ui/primitives.jsx';
 import { tintFor, CatIcon } from '../ui/icons.jsx';
-import { useMoney, useCategoryMap, StatTile, TxRow } from './shared.jsx';
+import { useMoney, useCategoryMap, TxRow } from './shared.jsx';
 
 const weekdayDayFmt = new Intl.DateTimeFormat(undefined, { weekday: 'short', month: 'short', day: 'numeric' });
 const shortMonthDayFmt = new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric' });
@@ -55,6 +55,8 @@ export default function Insights() {
   const historyMax = useMemo(() => Math.max(...history.map((x) => x.total), 1), [history]);
   const dim = daysInMonth(month);
   const spent = flow.spent;
+  const budgetPct = budget > 0 ? Math.round((spent / budget) * 100) : 0;
+  const budgetRingColor = budget > 0 && spent > budget ? 'var(--danger)' : budget > 0 && spent / budget > 0.85 ? 'var(--warn)' : 'var(--accent)';
   const categoryIds = useMemo(() => state.categories.map((c) => c.id), [state.categories]);
 
   const rows = useMemo(() => {
@@ -118,13 +120,15 @@ export default function Insights() {
   }, [nav]);
 
   const monthLabel = formatMonth(month);
+  const dailyAvg = Math.round(spent / daysCounted);
+  const dailyTarget = Math.round(budget / dim);
 
   return (
-    <div className="space-y-7 pt-1 stagger">
-      <div className="flex items-center justify-between gap-2 glass-pill rounded-full p-1.5">
-        <IconButton label="Previous month" variant="secondary" size={40} onClick={() => setMonth((m) => shiftMonth(m, -1))}><ChevronLeft size={20} /></IconButton>
+    <div className="space-y-6 pt-1 stagger">
+      <div className="flex items-center justify-between gap-2 max-w-md mx-auto glass-pill rounded-full p-1">
+        <IconButton label="Previous month" variant="secondary" size={38} onClick={() => setMonth((m) => shiftMonth(m, -1))}><ChevronLeft size={19} /></IconButton>
         <div className="flex items-center gap-2 min-w-0">
-          <p className="font-display text-base font-bold truncate">{monthLabel}</p>
+          <p className="font-display text-[15px] font-bold truncate">{monthLabel}</p>
           {!isCurrent && (
             <button
               type="button"
@@ -135,174 +139,212 @@ export default function Insights() {
             </button>
           )}
         </div>
-        <IconButton label="Next month" variant="secondary" size={40} disabled={isCurrent} onClick={() => setMonth((m) => shiftMonth(m, 1))} className="disabled:opacity-30"><ChevronRight size={20} /></IconButton>
+        <IconButton label="Next month" variant="secondary" size={38} disabled={isCurrent} onClick={() => setMonth((m) => shiftMonth(m, 1))} className="disabled:opacity-30"><ChevronRight size={19} /></IconButton>
       </div>
 
-      {/* Money in vs out */}
-      <section className="bg-hero hero-shine rounded-[28px] p-5 sm:p-6" aria-label="Money in and out">
-        <p className="text-[13px] font-medium text-hero-muted">{flow.net >= 0 ? 'You kept' : 'You spent more than came in by'}</p>
-        <p className="num text-[40px] leading-[1.04] font-extrabold mt-1">{money(Math.abs(Math.round(flow.net)))}</p>
-        <p className="text-[13.5px] text-hero-muted mt-1">
-          {flow.savingsRate !== null
-            ? <><b className="text-hero-fg font-semibold">{Math.round(flow.savingsRate)}%</b> of your income saved</>
-            : flow.refunds > 0
-              ? 'From refunds & credits (no income logged)'
-              : 'No income recorded this month'}
-        </p>
-        <div className="mt-4 pt-4 border-t border-[var(--hero-line)] space-y-3">
-          <FlowRow icon={<ArrowDownLeft size={15} />} label="Money in" value={money(Math.round(flow.income + flow.refunds))} pct={(flow.income + flow.refunds) / Math.max(flow.income + flow.refunds, flow.spent, 1)} color="var(--accent)" sub={flow.refunds > 0 ? `incl. ${money(Math.round(flow.refunds))} refunds` : undefined} />
-          <FlowRow icon={<ArrowUpRight size={15} />} label="Money out" value={money(Math.round(flow.spent))} pct={flow.spent / Math.max(flow.income + flow.refunds, flow.spent, 1)} color="var(--danger)" sub={spentChange !== null ? `${spentChange > 0 ? '+' : ''}${Math.round(spentChange)}% vs ${monthShortFmt.format(prevMonth)}` : undefined} />
+      {/* Unified Cashflow & Budget Pace Hero */}
+      <section className="bg-hero hero-shine rounded-[26px] p-5 sm:p-6" aria-label="Money in and out">
+        <div className="flex items-center justify-between gap-4">
+          <div className="min-w-0">
+            <p className="text-[12.5px] font-medium text-hero-muted">{flow.net >= 0 ? 'You kept' : 'You spent more than came in by'}</p>
+            <p className="num text-[38px] leading-[1.03] font-extrabold mt-1 truncate">{money(Math.abs(Math.round(flow.net)))}</p>
+            <p className="text-[13px] text-hero-muted mt-1">
+              {flow.savingsRate !== null
+                ? <><b className="text-hero-fg font-semibold">{Math.round(flow.savingsRate)}%</b> of your income saved</>
+                : flow.refunds > 0
+                  ? 'From refunds & credits (no income logged)'
+                  : 'No income recorded this month'}
+            </p>
+          </div>
+          {budget > 0 && (
+            <div className="shrink-0 rounded-full p-1 glass-ring-well">
+              <Ring value={spent} max={budget} size={78} stroke={6.5} color={budgetRingColor} track="var(--hero-track)" label={`${budgetPct}% of monthly budget spent`}>
+                <span className="text-center leading-none">
+                  <span className="num block text-[16px] font-bold text-hero-fg">{budgetPct}%</span>
+                  <span className="block text-[8.5px] font-semibold uppercase tracking-[0.06em] text-hero-muted mt-0.5">budget</span>
+                </span>
+              </Ring>
+            </div>
+          )}
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mt-4 pt-4 border-t border-[var(--hero-line)]">
+          <FlowRow icon={<ArrowDownLeft size={14} />} label="Money in" value={money(Math.round(flow.income + flow.refunds))} pct={(flow.income + flow.refunds) / Math.max(flow.income + flow.refunds, flow.spent, 1)} color="var(--accent)" sub={flow.refunds > 0 ? `incl. ${money(Math.round(flow.refunds))} refunds` : undefined} />
+          <FlowRow icon={<ArrowUpRight size={14} />} label="Money out" value={money(Math.round(flow.spent))} pct={flow.spent / Math.max(flow.income + flow.refunds, flow.spent, 1)} color="var(--danger)" sub={spentChange !== null ? `${spentChange > 0 ? '+' : ''}${Math.round(spentChange)}% vs ${monthShortFmt.format(prevMonth)}` : undefined} />
+        </div>
+
+        <div className="grid grid-cols-2 gap-4 mt-4 pt-3.5 border-t border-[var(--hero-line)] text-xs">
+          <div>
+            <span className="text-hero-muted">Spent vs budget</span>
+            <p className="mt-0.5 tabular">
+              <b className={cx('num text-[15px] font-bold', budget && spent > budget ? 'text-danger' : 'text-hero-fg')}>{money(Math.round(spent))}</b>
+              {budget > 0 && <span className="text-hero-muted"> of ~{money(Math.round(budget))}</span>}
+            </p>
+          </div>
+          <div>
+            <span className="text-hero-muted">Daily average</span>
+            <p className="mt-0.5 tabular">
+              <b className={cx('num text-[15px] font-bold', dailyAvg > dailyTarget ? 'text-warn' : 'text-accent-strong')}>{money(dailyAvg)}</b>
+              <span className="text-hero-muted"> · target {money(dailyTarget)}/day</span>
+            </p>
+          </div>
         </div>
       </section>
 
-      <div className="grid grid-cols-2 gap-2.5">
-        <StatTile label="Spent vs budget" value={money(Math.round(spent))} sub={budget ? `of ~${money(Math.round(budget))}` : undefined} tone={budget && spent > budget ? 'bad' : undefined} />
-        <StatTile label="Daily average" value={money(Math.round(spent / daysCounted))} sub={`target ${money(Math.round(budget / dim))}/day`} tone={spent / daysCounted > budget / dim ? 'warn' : 'good'} />
-      </div>
-
-      {/* Where it went */}
-      <section className="contain-card">
-        <SectionHeader title="Where it went" />
-        <Card className="p-4 sm:p-5">
-          <Segmented
-            ariaLabel="Group spending by"
-            size="sm"
-            value={view}
-            onChange={setView}
-            options={[{ value: 'budgets', label: 'Budgets' }, { value: 'merchants', label: 'Merchants' }, { value: 'cards', label: 'Cards' }]}
-          />
-          {rows.length === 0 ? (
-            <EmptyState icon={<ChartPie size={24} />} title="No spending this month" body="Log expenses or import a statement to see where your money goes." />
-          ) : (
-            <>
-              {view === 'cards' && !hasAccounts && (
-                <p className="text-[13px] text-muted mt-3">Entries you add by hand have no card. Imported statements and Apple Pay entries are grouped by card here.</p>
-              )}
-              <div className="flex h-3.5 rounded-full overflow-hidden gap-[2px] mt-4" aria-hidden="true">
-                {rows.slice(0, 8).map((r) => <div key={r.id} className="anim-grow" style={{ width: `${r.percentage}%`, background: r.tint, minWidth: 3 }} />)}
-              </div>
-              <ul className="mt-3 -mx-2">
-                {rows.slice(0, 10).map((r) => (
-                  <li key={r.id}>
-                    <button type="button" onClick={() => setDrill(r)} className="press w-full flex items-center gap-3 px-2 py-2.5 rounded-2xl hover:bg-[var(--glass-hover)] transition text-left" aria-label={`${r.name}: ${money(Math.round(r.amount))}, ${Math.round(r.percentage)}%. Show entries`}>
-                      <span className="w-10 h-10 rounded-[14px] flex items-center justify-center shrink-0" style={{ background: `color-mix(in srgb, ${r.tint} 15%, transparent)`, color: r.tint, boxShadow: 'var(--glass-icon-rim)' }}><CatIcon name={r.icon} size={18} /></span>
-                      <span className="flex-1 min-w-0">
-                        <span className="flex items-baseline justify-between gap-2">
-                          <span className="text-[15px] font-semibold truncate">{r.name}</span>
-                          <span className="num text-[15px] font-bold shrink-0">{money(Math.round(r.amount))}</span>
-                        </span>
-                        <span className="flex items-center gap-2 mt-1.5">
-                          <span className="flex-1 h-1.5 rounded-full bg-[var(--glass-track)] overflow-hidden"><span className="block h-full rounded-full anim-grow" style={{ width: `${Math.max(2, r.percentage)}%`, background: r.tint }} /></span>
-                          <span className="text-xs text-muted tabular w-16 text-right">{Math.round(r.percentage)}% · {r.count}</span>
-                        </span>
-                      </span>
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            </>
-          )}
-        </Card>
-      </section>
-
-      <section className="contain-card">
-        <SectionHeader title="Daily spending" action={<Segmented size="sm" ariaLabel="Range" value={range} onChange={setRange} className="w-44" options={[{ value: 7, label: '7d' }, { value: 14, label: '14d' }, { value: 30, label: '30d' }]} />} />
-        <Card className="p-5">
-          <Bars key={range} series={series} money={money} />
-        </Card>
-      </section>
-
-      {notes.length > 0 && (
-        <section className="contain-card">
-          <SectionHeader title="Highlights" />
-          <div className="space-y-2.5">
-            {notes.map((n, i) => {
-              const Icon = n.tone === 'good' ? CircleCheck : n.tone === 'bad' ? TriangleAlert : n.tone === 'warn' ? TrendingUp : Info;
-              const color = { good: 'var(--accent)', bad: 'var(--danger)', warn: 'var(--warn)', info: 'var(--brand)' }[n.tone];
-              return (
-                <div key={i} className="flex items-start gap-3 glass-card rounded-[22px] px-4 py-3.5">
-                  <span className="w-9 h-9 rounded-[12px] inline-flex items-center justify-center shrink-0" style={{ background: `color-mix(in srgb, ${color} 15%, transparent)`, color, boxShadow: 'var(--glass-icon-rim)' }}><Icon size={18} /></span>
-                  <p className="text-[15px] text-ink leading-snug pt-1.5">{n.text}{n.amount !== undefined && <> <b className="font-bold tabular">{money(Math.round(n.amount))}</b>.</>}</p>
+      {/* Primary analytics bento: Where it went + Daily spending & Highlights */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+        <section className="contain-card lg:col-span-7">
+          <SectionHeader title="Where it went" />
+          <Card className="p-4 sm:p-5">
+            <Segmented
+              ariaLabel="Group spending by"
+              size="sm"
+              value={view}
+              onChange={setView}
+              options={[{ value: 'budgets', label: 'Budgets' }, { value: 'merchants', label: 'Merchants' }, { value: 'cards', label: 'Cards' }]}
+            />
+            {rows.length === 0 ? (
+              <EmptyState icon={<ChartPie size={24} />} title="No spending this month" body="Log expenses or import a statement to see where your money goes." />
+            ) : (
+              <>
+                {view === 'cards' && !hasAccounts && (
+                  <p className="text-[13px] text-muted mt-3">Entries you add by hand have no card. Imported statements and Apple Pay entries are grouped by card here.</p>
+                )}
+                <div className="flex h-2.5 rounded-full overflow-hidden gap-[2px] mt-4" aria-hidden="true">
+                  {rows.slice(0, 8).map((r) => <div key={r.id} className="anim-grow rounded-full" style={{ width: `${r.percentage}%`, background: r.tint, minWidth: 3 }} />)}
                 </div>
-              );
-            })}
-          </div>
-        </section>
-      )}
-
-      {comparison.rows.length > 0 && (
-        <section className="contain-card">
-          <SectionHeader title={`Compared with ${monthLongFmt.format(comparison.previousMonth)}`} />
-          <Card className="p-5 space-y-4">
-            {comparison.rows.slice(0, 8).map((r) => {
-              const max = Math.max(r.current, r.previous, 1);
-              return (
-                <div key={r.id}>
-                  <div className="flex items-center justify-between text-[15px]">
-                    <span className="flex items-center gap-2 min-w-0"><span style={{ color: tintFor(r) }}><CatIcon name={r.icon} size={16} /></span><span className="truncate font-medium">{r.name}</span></span>
-                    <span className="flex items-center gap-2 tabular">
-                      <span className="num font-bold">{money(Math.round(r.current))}</span>
-                      {r.change !== null && (
-                        <span className={cx('text-xs font-semibold inline-flex items-center gap-0.5 h-6 px-2 rounded-full', r.change > 0 ? 'glass-badge-bad' : 'glass-badge-good')}>
-                          {r.change > 0 ? <TrendingUp size={12} /> : <TrendingDown size={12} />}{Math.abs(Math.round(r.change))}%
+                <ul className="mt-3 -mx-2">
+                  {rows.slice(0, 10).map((r) => (
+                    <li key={r.id}>
+                      <button type="button" onClick={() => setDrill(r)} className="press w-full flex items-center gap-3 px-2 py-2.5 rounded-2xl hover:bg-[var(--glass-hover)] transition text-left" aria-label={`${r.name}: ${money(Math.round(r.amount))}, ${Math.round(r.percentage)}%. Show entries`}>
+                        <span className="w-9 h-9 rounded-full flex items-center justify-center shrink-0" style={{ background: `color-mix(in srgb, ${r.tint} 15%, transparent)`, color: r.tint, boxShadow: 'var(--glass-icon-rim)' }}><CatIcon name={r.icon} size={17} /></span>
+                        <span className="flex-1 min-w-0">
+                          <span className="flex items-baseline justify-between gap-2">
+                            <span className="text-[14.5px] font-semibold truncate">{r.name}</span>
+                            <span className="num text-[14.5px] font-bold shrink-0">{money(Math.round(r.amount))}</span>
+                          </span>
+                          <span className="flex items-center gap-2 mt-1">
+                            <span className="flex-1 h-1.5 rounded-full bg-[var(--glass-track)] overflow-hidden"><span className="block h-full rounded-full anim-grow" style={{ width: `${Math.max(2, r.percentage)}%`, background: r.tint }} /></span>
+                            <span className="text-[11.5px] text-muted tabular w-16 text-right">{Math.round(r.percentage)}% · {r.count}</span>
+                          </span>
                         </span>
-                      )}
-                    </span>
-                  </div>
-                  <div className="mt-2 space-y-1">
-                    <div className="h-2 rounded-full anim-grow shadow-[inset_0_1px_0_rgba(255,255,255,0.35)]" style={{ width: `${(r.current / max) * 100}%`, minWidth: r.current ? 4 : 0, background: tintFor(r) }} />
-                    <div className="h-2 rounded-full bg-[var(--glass-handle)]" style={{ width: `${(r.previous / max) * 100}%`, minWidth: r.previous ? 4 : 0 }} />
-                  </div>
-                </div>
-              );
-            })}
-            <p className="text-xs text-subtle">Coloured bar: this month · grey bar: last month</p>
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              </>
+            )}
           </Card>
         </section>
-      )}
 
-      <section className="contain-card">
-        <SectionHeader title="Calendar" />
-        <Card className="p-5">
-          <Heatmap key={monthLabel} heat={heat} money={money} todayKey={todayKey} onSelectDay={openDayDrill} />
-        </Card>
-      </section>
+        <div className="space-y-5 lg:col-span-5">
+          <section className="contain-card">
+            <SectionHeader title="Daily spending" action={<Segmented size="sm" ariaLabel="Range" value={range} onChange={setRange} className="w-40" options={[{ value: 7, label: '7d' }, { value: 14, label: '14d' }, { value: 30, label: '30d' }]} />} />
+            <Card className="p-4 sm:p-5">
+              <Bars key={range} series={series} money={money} />
+            </Card>
+          </section>
+
+          {notes.length > 0 && (
+            <section className="contain-card">
+              <SectionHeader title="Highlights" />
+              <Card className="divide-y divide-[var(--glass-divider)] overflow-hidden">
+                {notes.map((n, i) => {
+                  const Icon = n.tone === 'good' ? CircleCheck : n.tone === 'bad' ? TriangleAlert : n.tone === 'warn' ? TrendingUp : Info;
+                  const color = { good: 'var(--accent)', bad: 'var(--danger)', warn: 'var(--warn)', info: 'var(--brand)' }[n.tone];
+                  return (
+                    <div key={i} className="flex items-start gap-3 px-4 py-3">
+                      <span className="w-8 h-8 rounded-full inline-flex items-center justify-center shrink-0 mt-0.5" style={{ background: `color-mix(in srgb, ${color} 15%, transparent)`, color, boxShadow: 'var(--glass-icon-rim)' }}><Icon size={16} /></span>
+                      <p className="text-[13.5px] text-ink leading-snug pt-1">{n.text}{n.amount !== undefined && <> <b className="font-bold tabular">{money(Math.round(n.amount))}</b>.</>}</p>
+                    </div>
+                  );
+                })}
+              </Card>
+            </section>
+          )}
+        </div>
+      </div>
+
+      {/* Calendar + Month Comparison */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+        <section className="contain-card lg:col-span-6">
+          <SectionHeader title="Calendar" />
+          <Card className="p-4 sm:p-5">
+            <div className="max-w-[380px] mx-auto">
+              <Heatmap key={monthLabel} heat={heat} money={money} todayKey={todayKey} onSelectDay={openDayDrill} />
+            </div>
+          </Card>
+        </section>
+
+        <div className="space-y-5 lg:col-span-6">
+          {comparison.rows.length > 0 && (
+            <section className="contain-card">
+              <SectionHeader title={`Compared with ${monthLongFmt.format(comparison.previousMonth)}`} />
+              <Card className="p-4 sm:p-5 space-y-3.5">
+                {comparison.rows.slice(0, 8).map((r) => {
+                  const max = Math.max(r.current, r.previous, 1);
+                  return (
+                    <div key={r.id}>
+                      <div className="flex items-center justify-between text-[14px]">
+                        <span className="flex items-center gap-2 min-w-0"><span style={{ color: tintFor(r) }}><CatIcon name={r.icon} size={15} /></span><span className="truncate font-medium">{r.name}</span></span>
+                        <span className="flex items-center gap-2 tabular">
+                          <span className="num font-bold">{money(Math.round(r.current))}</span>
+                          {r.change !== null && (
+                            <span className={cx('text-[11px] font-semibold inline-flex items-center gap-0.5 h-5 px-2 rounded-full', r.change > 0 ? 'glass-badge-bad' : 'glass-badge-good')}>
+                              {r.change > 0 ? <TrendingUp size={11} /> : <TrendingDown size={11} />}{Math.abs(Math.round(r.change))}%
+                            </span>
+                          )}
+                        </span>
+                      </div>
+                      <div className="mt-1.5 space-y-1">
+                        <div className="h-1.5 rounded-full anim-grow shadow-[inset_0_1px_0_rgba(255,255,255,0.35)]" style={{ width: `${(r.current / max) * 100}%`, minWidth: r.current ? 4 : 0, background: tintFor(r) }} />
+                        <div className="h-1.5 rounded-full bg-[var(--glass-handle)]" style={{ width: `${(r.previous / max) * 100}%`, minWidth: r.previous ? 4 : 0 }} />
+                      </div>
+                    </div>
+                  );
+                })}
+                <p className="text-[11.5px] text-subtle">Coloured bar: this month · grey bar: last month</p>
+              </Card>
+            </section>
+          )}
+
+          {(history.length > 1 || state.cycleHistory.length > 0) && (
+            <section className="contain-card">
+              <SectionHeader title="History" />
+              <Card className="divide-y divide-[var(--glass-divider)]">
+                {history.map((h) => (
+                  <div key={h.key} className="px-4 py-3">
+                    <div className="flex justify-between text-[14.5px]"><span className="font-medium">{formatMonth(h.month)}</span><span className="num font-bold">{money(Math.round(h.total))}</span></div>
+                    <div className="h-1.5 mt-2 rounded-full bg-brand-grad anim-grow" style={{ width: `${(h.total / historyMax) * 100}%` }} />
+                  </div>
+                ))}
+                {state.cycleHistory.slice(-6).reverse().map((c) => (
+                  <div key={`${c.cycle}-${c.endDate}`} className="px-4 py-3 flex justify-between text-[14px]">
+                    <span className="text-muted">Cycle {c.cycle} · {formatShortDate(c.startDate)}–{formatShortDate(new Date(new Date(c.endDate) - 1))}</span>
+                    <span className="num font-bold">{money(Math.round(c.totalSpent || 0))}</span>
+                  </div>
+                ))}
+              </Card>
+            </section>
+          )}
+        </div>
+      </div>
 
       <section className="contain-card">
         <button
           type="button"
           onClick={() => nav.go(state.prefs.geminiKey ? 'assistant' : 'settings')}
           onPointerEnter={() => nav.prefetch?.(state.prefs.geminiKey ? 'assistant' : 'settings')}
-          className="press w-full text-left glass-card rounded-[26px] p-5 flex items-center gap-4 hover:brightness-[1.02] transition"
+          className="press w-full text-left glass-card rounded-[24px] p-4 sm:p-5 flex items-center gap-4 hover:brightness-[1.02] transition"
         >
-          <span className="w-12 h-12 rounded-[16px] bg-brand-grad flex items-center justify-center shrink-0"><Sparkles size={22} /></span>
+          <span className="w-11 h-11 rounded-2xl bg-brand-grad flex items-center justify-center shrink-0"><Sparkles size={20} /></span>
           <span className="flex-1 min-w-0">
             <span className="block font-display font-bold text-ink">Ask about your spending</span>
-            <span className="block text-sm text-muted">{state.prefs.geminiKey ? 'Chat, monthly report card and budget tune-up.' : 'Optional: add a Gemini key in Settings.'}</span>
+            <span className="block text-[13.5px] text-muted">{state.prefs.geminiKey ? 'Chat, monthly report card and budget tune-up.' : 'Optional: add a Gemini key in Settings.'}</span>
           </span>
-          <span className="h-8 px-3 rounded-full glass-btn-soft text-xs font-semibold inline-flex items-center gap-0.5 shrink-0">{state.prefs.geminiKey ? 'Open' : 'Set up'}<ChevronRight size={15} /></span>
+          <span className="h-8 px-3.5 rounded-full glass-btn-soft text-xs font-semibold inline-flex items-center gap-0.5 shrink-0">{state.prefs.geminiKey ? 'Open' : 'Set up'}<ChevronRight size={15} /></span>
         </button>
       </section>
-
-      {(history.length > 1 || state.cycleHistory.length > 0) && (
-        <section className="contain-card">
-          <SectionHeader title="History" />
-          <Card className="divide-y divide-[var(--glass-divider)]">
-            {history.map((h) => (
-              <div key={h.key} className="px-4 py-3">
-                <div className="flex justify-between text-[15px]"><span className="font-medium">{formatMonth(h.month)}</span><span className="num font-bold">{money(Math.round(h.total))}</span></div>
-                <div className="h-1.5 mt-2 rounded-full bg-brand-grad anim-grow" style={{ width: `${(h.total / historyMax) * 100}%` }} />
-              </div>
-            ))}
-            {state.cycleHistory.slice(-6).reverse().map((c) => (
-              <div key={`${c.cycle}-${c.endDate}`} className="px-4 py-3 flex justify-between text-[15px]">
-                <span className="text-muted">Cycle {c.cycle} · {formatShortDate(c.startDate)}–{formatShortDate(new Date(new Date(c.endDate) - 1))}</span>
-                <span className="num font-bold">{money(Math.round(c.totalSpent || 0))}</span>
-              </div>
-            ))}
-          </Card>
-        </section>
-      )}
 
       {drill && (
         <Sheet open onClose={() => setDrill(null)} title={drill.name}>

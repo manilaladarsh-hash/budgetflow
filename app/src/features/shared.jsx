@@ -38,7 +38,7 @@ export const CategoryBadge = memo(function CategoryBadge({ category, size = 40, 
   const tint = tintFor(category);
   return (
     <span
-      className="rounded-2xl flex items-center justify-center shrink-0"
+      className="rounded-full flex items-center justify-center shrink-0"
       style={{
         width: size,
         height: size,
@@ -85,7 +85,7 @@ export const CategoryRow = memo(function CategoryRow({ category, onOpen, onQuick
           type="button"
           onClick={onQuickSpend}
           aria-label={`Add expense to ${category.name}`}
-          className="press w-11 h-11 rounded-2xl glass-btn-secondary text-muted hover:text-danger inline-flex items-center justify-center transition"
+          className="press w-11 h-11 rounded-full glass-btn-secondary text-muted hover:text-danger inline-flex items-center justify-center transition"
         >
           <Minus size={20} />
         </button>
@@ -96,9 +96,9 @@ export const CategoryRow = memo(function CategoryRow({ category, onOpen, onQuick
 
 const txIcon = (tx, category) => {
   const t = txType(tx);
-  if (t === 'transfer') return <span className="w-10 h-10 rounded-2xl bg-info-soft text-info flex items-center justify-center shrink-0" style={{ boxShadow: 'var(--glass-icon-rim)' }}><ArrowLeftRight size={18} /></span>;
-  if (t === 'system' || tx.categoryId === 'system') return <span className="w-10 h-10 rounded-2xl glass-well text-muted flex items-center justify-center shrink-0"><RefreshCw size={17} /></span>;
-  if (tx.categoryId === 'income') return <span className="w-10 h-10 rounded-2xl bg-accent-soft text-accent-strong flex items-center justify-center shrink-0" style={{ boxShadow: 'var(--glass-icon-rim)' }}><HandCoins size={18} /></span>;
+  if (t === 'transfer') return <span className="w-10 h-10 rounded-full bg-info-soft text-info flex items-center justify-center shrink-0" style={{ boxShadow: 'var(--glass-icon-rim)' }}><ArrowLeftRight size={18} /></span>;
+  if (t === 'system' || tx.categoryId === 'system') return <span className="w-10 h-10 rounded-full glass-well text-muted flex items-center justify-center shrink-0"><RefreshCw size={17} /></span>;
+  if (tx.categoryId === 'income') return <span className="w-10 h-10 rounded-full bg-accent-soft text-accent-strong flex items-center justify-center shrink-0" style={{ boxShadow: 'var(--glass-icon-rim)' }}><HandCoins size={18} /></span>;
   return <CategoryBadge category={category || { name: tx.categoryName, icon: 'circle' }} />;
 };
 

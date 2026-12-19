@@ -115,52 +115,76 @@ export default function Settings() {
   };
 
   return (
-    <div className="space-y-7 pt-2">
-      <nav aria-label="Settings sections" className="flex gap-2 overflow-x-auto no-scrollbar -mx-4 px-4 py-1">
-        {QUICK_JUMPS.map(([id, label]) => (
-          <button
-            key={id}
-            type="button"
-            onClick={() => jumpTo(id)}
-            className="press h-8 px-3.5 rounded-full glass-pill text-xs font-semibold text-muted hover:text-ink transition whitespace-nowrap shrink-0"
-          >
-            {label}
-          </button>
-        ))}
+    <div className="space-y-6 pt-1">
+      <nav aria-label="Settings sections" className="overflow-x-auto no-scrollbar -mx-4 px-4 sm:mx-0 sm:px-0 py-1">
+        <div className="inline-flex gap-1 p-1 rounded-full glass-well">
+          {QUICK_JUMPS.map(([id, label]) => (
+            <button
+              key={id}
+              type="button"
+              onClick={() => jumpTo(id)}
+              className="press h-8 px-3.5 rounded-full text-xs font-semibold text-muted hover:text-ink hover:bg-[var(--glass-hover)] transition whitespace-nowrap shrink-0"
+            >
+              {label}
+            </button>
+          ))}
+        </div>
       </nav>
 
-      <section id="sec-profile" className="scroll-mt-20 contain-card">
-        <SectionHeader title="Profile" />
-        <Card className="p-4 space-y-4">
-          <Field label="Your name">
-            <TextInput value={state.prefs.name} onChange={(e) => actions.setPrefs({ name: e.target.value.slice(0, 30) })} placeholder="Optional" />
-          </Field>
-          <div>
-            <p className="text-[13px] font-medium text-muted mb-2">Currency</p>
-            <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Currency">
-              {CURRENCIES.map((c) => (
-                <Chip key={c} role="radio" aria-checked={state.prefs.currency === c} active={state.prefs.currency === c} onClick={() => actions.setPrefs({ currency: c })} className="min-w-12 justify-center">{c}</Chip>
-              ))}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
+        <section id="sec-profile" className="scroll-mt-20 contain-card">
+          <SectionHeader title="Profile" />
+          <Card className="p-4 sm:p-5 space-y-4">
+            <Field label="Your name">
+              <TextInput value={state.prefs.name} onChange={(e) => actions.setPrefs({ name: e.target.value.slice(0, 30) })} placeholder="Optional" />
+            </Field>
+            <div>
+              <p className="text-[13px] font-medium text-muted mb-2">Currency</p>
+              <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Currency">
+                {CURRENCIES.map((c) => (
+                  <Chip key={c} role="radio" aria-checked={state.prefs.currency === c} active={state.prefs.currency === c} onClick={() => actions.setPrefs({ currency: c })} className="min-w-12 justify-center">{c}</Chip>
+                ))}
+              </div>
             </div>
-          </div>
-        </Card>
-      </section>
+          </Card>
+        </section>
 
-      <section id="sec-appearance" className="scroll-mt-20 contain-card">
-        <SectionHeader title="Appearance" />
-        <Card className="p-4">
-          <Segmented
-            ariaLabel="Theme"
-            value={state.prefs.theme}
-            onChange={(theme) => actions.setPrefs({ theme })}
-            options={[
-              { value: 'system', label: 'Auto', icon: <Monitor size={16} /> },
-              { value: 'light', label: 'Light', icon: <Sun size={16} /> },
-              { value: 'dark', label: 'Dark', icon: <Moon size={16} /> }
-            ]}
-          />
-        </Card>
-      </section>
+        <div className="space-y-6">
+          <section id="sec-appearance" className="scroll-mt-20 contain-card">
+            <SectionHeader title="Appearance" />
+            <Card className="p-4 sm:p-5">
+              <Segmented
+                ariaLabel="Theme"
+                value={state.prefs.theme}
+                onChange={(theme) => actions.setPrefs({ theme })}
+                options={[
+                  { value: 'system', label: 'Auto', icon: <Monitor size={16} /> },
+                  { value: 'light', label: 'Light', icon: <Sun size={16} /> },
+                  { value: 'dark', label: 'Dark', icon: <Moon size={16} /> }
+                ]}
+              />
+            </Card>
+          </section>
+
+          <section id="sec-guards" className="scroll-mt-20 contain-card">
+            <SectionHeader title="Spending guards" />
+            <Card className="p-4 sm:p-5 space-y-4">
+              <div className="grid grid-cols-2 gap-3">
+                <Field label="Daily limit" hint="Warns before you go over">
+                  <MoneyInput symbol={money.symbol} value={limits.daily} onChange={(e) => setLimits((l) => ({ ...l, daily: e.target.value }))} placeholder="Off" />
+                </Field>
+                <Field label="Large expense alert" hint="Asks to confirm above this">
+                  <MoneyInput symbol={money.symbol} value={limits.alert} onChange={(e) => setLimits((l) => ({ ...l, alert: e.target.value }))} placeholder="Off" />
+                </Field>
+              </div>
+              <div className="flex items-center gap-3">
+                <Button variant={limitsDirty ? 'primary' : 'secondary'} size="sm" onClick={saveLimits} disabled={!limitsDirty}>Save limits</Button>
+                {!limitsDirty && <span className="text-xs text-subtle">Up to date</span>}
+              </div>
+            </Card>
+          </section>
+        </div>
+      </div>
 
       <section id="categories" className="scroll-mt-20 contain-card">
         <SectionHeader title="Budgets" action={<Button size="sm" variant="soft" onClick={() => setEditing(null)} onPointerEnter={loadCategoryEditor}><Plus size={16} /> New</Button>} />
@@ -188,112 +212,99 @@ export default function Settings() {
         <p className="text-xs text-subtle px-1 mt-2">Pinned budgets stay at the top. Weekly budgets refill every Sunday; monthly ones on the first cycle of each month. <button type="button" className="underline" onClick={nav.openCycle}>How cycles work</button></p>
       </section>
 
-      <section id="sec-guards" className="scroll-mt-20 contain-card">
-        <SectionHeader title="Spending guards" />
-        <Card className="p-4 space-y-4">
-          <div className="grid grid-cols-2 gap-3">
-            <Field label="Daily limit" hint="Warns before you go over">
-              <MoneyInput symbol={money.symbol} value={limits.daily} onChange={(e) => setLimits((l) => ({ ...l, daily: e.target.value }))} placeholder="Off" />
-            </Field>
-            <Field label="Large expense alert" hint="Asks to confirm above this">
-              <MoneyInput symbol={money.symbol} value={limits.alert} onChange={(e) => setLimits((l) => ({ ...l, alert: e.target.value }))} placeholder="Off" />
-            </Field>
-          </div>
-          <div className="flex items-center gap-3">
-            <Button variant={limitsDirty ? 'primary' : 'secondary'} size="sm" onClick={saveLimits} disabled={!limitsDirty}>Save limits</Button>
-            {!limitsDirty && <span className="text-xs text-subtle">Up to date</span>}
-          </div>
-        </Card>
-      </section>
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
+        <section id="sec-tags" className="scroll-mt-20 contain-card">
+          <SectionHeader title="Tags" />
+          <Card className="p-4 sm:p-5">
+            <div className="flex flex-wrap gap-2">
+              {state.tags.map((t) => (
+                <span key={t} className="inline-flex items-center h-9 pl-3.5 pr-1 rounded-full glass-chip text-sm font-medium text-ink">
+                  #{t}
+                  <button type="button" aria-label={`Remove tag ${t}`} onClick={() => actions.setTags(state.tags.filter((x) => x !== t))} className="press w-7 h-7 ml-0.5 rounded-full inline-flex items-center justify-center text-muted hover:text-danger hover:bg-danger-soft transition"><X size={14} /></button>
+                </span>
+              ))}
+            </div>
+            <div className="flex gap-2 mt-3.5">
+              <TextInput value={tagDraft} onChange={(e) => setTagDraft(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); addTag(); } }} placeholder="New tag" aria-label="New tag" />
+              <Button variant="secondary" onClick={addTag}>Add</Button>
+            </div>
+          </Card>
+        </section>
 
-      <section id="sec-tags" className="scroll-mt-20 contain-card">
-        <SectionHeader title="Tags" />
-        <Card className="p-4">
-          <div className="flex flex-wrap gap-2">
-            {state.tags.map((t) => (
-              <span key={t} className="inline-flex items-center h-9 pl-3.5 pr-1 rounded-full glass-chip text-sm font-medium text-ink">
-                #{t}
-                <button type="button" aria-label={`Remove tag ${t}`} onClick={() => actions.setTags(state.tags.filter((x) => x !== t))} className="press w-7 h-7 ml-0.5 rounded-full inline-flex items-center justify-center text-muted hover:text-danger hover:bg-danger-soft transition"><X size={14} /></button>
-              </span>
-            ))}
-          </div>
-          <div className="flex gap-2 mt-3">
-            <TextInput value={tagDraft} onChange={(e) => setTagDraft(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); addTag(); } }} placeholder="New tag" aria-label="New tag" />
-            <Button variant="secondary" onClick={addTag}>Add</Button>
-          </div>
-        </Card>
-      </section>
-
-      <section id="sec-ai" className="scroll-mt-20 contain-card">
-        <SectionHeader title="AI assistant (optional)" />
-        <Card className="p-4 space-y-4">
-          <p className="text-sm text-muted">Gemini can read receipts, turn a sentence into an entry, and answer questions about your spending. Your key stays in this browser and is only sent to Google.</p>
-          <Field label="Gemini API key">
-            <div className="flex gap-2">
-              <div className="relative flex-1">
-                <TextInput type={showKey ? 'text' : 'password'} value={keyDraft} onChange={(e) => setKeyDraft(e.target.value)} placeholder="Paste your key" autoComplete="off" spellCheck={false} className="pr-11" />
-                <button type="button" aria-label={showKey ? 'Hide key' : 'Show key'} onClick={() => setShowKey((s) => !s)} className="press absolute right-1.5 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full inline-flex items-center justify-center glass-btn-ghost">{showKey ? <EyeOff size={17} /> : <Eye size={17} />}</button>
+        <section id="sec-ai" className="scroll-mt-20 contain-card">
+          <SectionHeader title="AI assistant (optional)" />
+          <Card className="p-4 sm:p-5 space-y-4">
+            <p className="text-sm text-muted">Gemini can read receipts, turn a sentence into an entry, and answer questions about your spending. Your key stays in this browser and is only sent to Google.</p>
+            <Field label="Gemini API key">
+              <div className="flex gap-2">
+                <div className="relative flex-1">
+                  <TextInput type={showKey ? 'text' : 'password'} value={keyDraft} onChange={(e) => setKeyDraft(e.target.value)} placeholder="Paste your key" autoComplete="off" spellCheck={false} className="pr-11" />
+                  <button type="button" aria-label={showKey ? 'Hide key' : 'Show key'} onClick={() => setShowKey((s) => !s)} className="press absolute right-1.5 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full inline-flex items-center justify-center glass-btn-ghost">{showKey ? <EyeOff size={17} /> : <Eye size={17} />}</button>
+                </div>
+                <Button variant="secondary" onClick={() => { actions.setPrefs({ geminiKey: keyDraft.trim() }); notify(keyDraft.trim() ? 'Key saved' : 'Key removed'); }} disabled={keyDraft.trim() === state.prefs.geminiKey}>Save</Button>
               </div>
-              <Button variant="secondary" onClick={() => { actions.setPrefs({ geminiKey: keyDraft.trim() }); notify(keyDraft.trim() ? 'Key saved' : 'Key removed'); }} disabled={keyDraft.trim() === state.prefs.geminiKey}>Save</Button>
+            </Field>
+            <a href="https://aistudio.google.com/app/apikey" target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-sm font-medium text-brand">Get a free key <ExternalLink size={14} /></a>
+            <div>
+              <p className="text-[13px] font-medium text-muted mb-2">Model</p>
+              <div className="grid gap-2" role="radiogroup" aria-label="Model">
+                {GEMINI_MODELS.map((m) => {
+                  const active = state.prefs.aiModel === m.id;
+                  return (
+                    <button
+                      key={m.id}
+                      type="button"
+                      role="radio"
+                      aria-checked={active}
+                      onClick={() => actions.setPrefs({ aiModel: m.id })}
+                      className={cx('press flex items-center justify-between h-11 px-4 rounded-2xl text-left transition', active ? 'glass-tile-active' : 'glass-tile')}
+                    >
+                      <span className={cx('text-[14.5px] font-medium', active ? 'text-brand-strong' : 'text-ink')}>{m.label}</span>
+                      <span className="text-xs text-muted">{m.note}</span>
+                    </button>
+                  );
+                })}
+              </div>
             </div>
-          </Field>
-          <a href="https://aistudio.google.com/app/apikey" target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-sm font-medium text-brand">Get a free key <ExternalLink size={14} /></a>
-          <div>
-            <p className="text-[13px] font-medium text-muted mb-2">Model</p>
-            <div className="grid gap-2" role="radiogroup" aria-label="Model">
-              {GEMINI_MODELS.map((m) => {
-                const active = state.prefs.aiModel === m.id;
-                return (
-                  <button
-                    key={m.id}
-                    type="button"
-                    role="radio"
-                    aria-checked={active}
-                    onClick={() => actions.setPrefs({ aiModel: m.id })}
-                    className={cx('press flex items-center justify-between h-12 px-4 rounded-2xl text-left transition', active ? 'glass-tile-active' : 'glass-tile')}
-                  >
-                    <span className={cx('text-[15px] font-medium', active ? 'text-brand-strong' : 'text-ink')}>{m.label}</span>
-                    <span className="text-xs text-muted">{m.note}</span>
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-        </Card>
-      </section>
+          </Card>
+        </section>
+      </div>
 
-      <div id="sec-import" className="scroll-mt-20 space-y-7">
+      <div id="sec-import" className="scroll-mt-20 grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
         <ImportSection />
         <ApplePaySection />
       </div>
 
-      <section id="sec-data" className="scroll-mt-20 contain-card">
-        <SectionHeader title="Sync & data" />
-        <Card className="p-4 space-y-4">
-          <Toggle
-            checked={state.prefs.cloudSync}
-            onChange={(cloudSync) => actions.setPrefs({ cloudSync })}
-            label="Cloud backup"
-            description={SYNC_TEXT[syncStatus] || SYNC_TEXT.off}
-          />
-          <p className="text-xs text-subtle">Cloud backup uses an anonymous account tied to this browser. To move to another device, download a backup and restore it there.</p>
-          <div className="grid grid-cols-2 gap-2.5">
-            <Button variant="secondary" onClick={backup}><Download size={17} /> Backup</Button>
-            <Button variant="secondary" onClick={() => fileRef.current?.click()}><Upload size={17} /> Restore</Button>
-            <Button variant="secondary" onClick={() => downloadFile(`budgetflow-${localDayKey()}.csv`, transactionsToCsv(state.transactions), 'text/csv;charset=utf-8')}><FileSpreadsheet size={17} /> Export CSV</Button>
-            <Button variant="secondary" onClick={() => window.print()}><Printer size={17} /> Print</Button>
-          </div>
-          {lastBackup && <p className="text-xs text-subtle">Last local backup: {lastBackup === localDayKey() ? 'Today' : lastBackup}</p>}
-          <input ref={fileRef} type="file" accept="application/json,.json" hidden onChange={restore} />
-        </Card>
-      </section>
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        <section id="sec-data" className="scroll-mt-20 contain-card lg:col-span-8">
+          <SectionHeader title="Sync & data" />
+          <Card className="p-4 sm:p-5 space-y-4">
+            <Toggle
+              checked={state.prefs.cloudSync}
+              onChange={(cloudSync) => actions.setPrefs({ cloudSync })}
+              label="Cloud backup"
+              description={SYNC_TEXT[syncStatus] || SYNC_TEXT.off}
+            />
+            <p className="text-xs text-subtle">Cloud backup uses an anonymous account tied to this browser. To move to another device, download a backup and restore it there.</p>
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+              <Button variant="secondary" size="sm" onClick={backup}><Download size={15} /> Backup</Button>
+              <Button variant="secondary" size="sm" onClick={() => fileRef.current?.click()}><Upload size={15} /> Restore</Button>
+              <Button variant="secondary" size="sm" onClick={() => downloadFile(`budgetflow-${localDayKey()}.csv`, transactionsToCsv(state.transactions), 'text/csv;charset=utf-8')}><FileSpreadsheet size={15} /> Export CSV</Button>
+              <Button variant="secondary" size="sm" onClick={() => window.print()}><Printer size={15} /> Print</Button>
+            </div>
+            {lastBackup && <p className="text-xs text-subtle">Last local backup: {lastBackup === localDayKey() ? 'Today' : lastBackup}</p>}
+            <input ref={fileRef} type="file" accept="application/json,.json" hidden onChange={restore} />
+          </Card>
+        </section>
 
-      <section className="contain-card">
-        <SectionHeader title="Danger zone" />
-        <Card className="p-4">
-          <Button variant="danger-soft" className="w-full" onClick={reset}><Trash2 size={17} /> Erase all data</Button>
-        </Card>
-      </section>
+        <section className="contain-card lg:col-span-4">
+          <SectionHeader title="Danger zone" />
+          <Card className="p-4 sm:p-5">
+            <p className="text-xs text-muted mb-3">Permanently delete all local budgets, entries, goals, bills, and cloud backup data.</p>
+            <Button variant="danger-soft" className="w-full" onClick={reset}><Trash2 size={17} /> Erase all data</Button>
+          </Card>
+        </section>
+      </div>
 
       <p className="text-center text-xs text-subtle pb-4">BudgetFlow 5.0 · data saved on this device</p>
 

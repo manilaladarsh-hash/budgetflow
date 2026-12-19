@@ -66,10 +66,10 @@ export function FeedbackProvider({ children }) {
           onMouseLeave={() => scheduleHide(toast.id, 2200)}
           onFocus={() => clearTimeout(timer.current)}
           onBlur={() => scheduleHide(toast.id, 2200)}
-          className="fixed left-1/2 z-[80] anim-toast no-print w-[min(92vw,420px)]"
-          style={{ bottom: 'calc(env(safe-area-inset-bottom) + 96px)', transform: 'translate3d(-50%, 0, 0)' }}
+          className="fixed left-1/2 lg:left-[calc(50%+138px)] z-[80] anim-toast no-print w-[min(92vw,420px)]"
+          style={{ bottom: 'calc(env(safe-area-inset-bottom) + 92px)', transform: 'translate3d(-50%, 0, 0)' }}
         >
-          <div className="flex items-center gap-2.5 pl-4 pr-2 py-2 min-h-12 rounded-2xl glass-toast">
+          <div className="flex items-center gap-2.5 pl-4 pr-2 py-2 min-h-12 rounded-[22px] glass-toast">
             <ToneIcon size={18} className={cx('shrink-0', toneCls)} />
             <span className="flex-1 text-sm font-medium leading-snug text-ink">{toast.message}</span>
             {toast.actionLabel && (

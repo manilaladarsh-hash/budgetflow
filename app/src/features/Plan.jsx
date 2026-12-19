@@ -6,7 +6,7 @@ import { useFeedback } from '../ui/feedback.jsx';
 import { parseAmount, roundMoney } from '../lib/money.js';
 import { localDayKey, formatShortDate, dateFromDayKey } from '../lib/dates.js';
 import { billsWithStatus, totalMonthlySubscriptions, subscriptionMonthly, goalPlan, overview } from '../lib/analytics.js';
-import { Card, Button, Sheet, Field, TextInput, MoneyInput, Segmented, Toggle, Badge, EmptyState, ProgressBar, IconButton, Chip, cx } from '../ui/primitives.jsx';
+import { Card, Button, Sheet, Field, TextInput, MoneyInput, Segmented, Toggle, Badge, EmptyState, IconButton, Chip, Ring, cx } from '../ui/primitives.jsx';
 import { CatIcon, GOAL_ICON_CHOICES, PALETTE, PALETTE_CHOICES } from '../ui/icons.jsx';
 import { CategoryPicker, useCategoryMap, useMoney, useSortedCategories } from './shared.jsx';
 
@@ -40,44 +40,46 @@ export default function Plan() {
     wish: state.wishlist.filter((w) => !w.purchased).length
   }), [state.goals.length, billList, state.subscriptions, state.netWorth.length, state.wishlist]);
   return (
-    <div className="space-y-5 pt-2">
-      <div className="flex gap-2 overflow-x-auto no-scrollbar -mx-4 px-4 py-1" role="tablist" aria-label="Plan sections">
-        {SECTIONS.map((s) => {
-          const active = section === s.id;
-          const count = counts[s.id];
-          const urgent = s.id === 'bills' && dueBillCount > 0;
-          return (
-            <button
-              key={s.id}
-              type="button"
-              role="tab"
-              aria-selected={active}
-              onClick={() => setSection(s.id)}
-              className={cx(
-                'h-10 px-4 rounded-full inline-flex items-center gap-2 text-sm font-semibold whitespace-nowrap shrink-0',
-                active ? 'glass-btn-primary' : 'glass-chip hover:text-ink'
-              )}
-            >
-              <s.Icon size={16} />
-              {s.label}
-              {count > 0 && (
-                <span
-                  aria-hidden="true"
-                  className={cx(
-                    'min-w-5 h-5 px-1.5 rounded-full text-[11px] font-semibold inline-flex items-center justify-center tabular',
-                    active
-                      ? 'bg-white/22 text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.34)]'
-                      : urgent
-                        ? 'glass-badge-warn'
-                        : 'glass-well text-muted'
-                  )}
-                >
-                  {count}
-                </span>
-              )}
-            </button>
-          );
-        })}
+    <div className="space-y-5 pt-1">
+      <div className="overflow-x-auto no-scrollbar -mx-4 px-4 sm:mx-0 sm:px-0 py-1">
+        <div className="inline-flex gap-1 p-1 rounded-full glass-well" role="tablist" aria-label="Plan sections">
+          {SECTIONS.map((s) => {
+            const active = section === s.id;
+            const count = counts[s.id];
+            const urgent = s.id === 'bills' && dueBillCount > 0;
+            return (
+              <button
+                key={s.id}
+                type="button"
+                role="tab"
+                aria-selected={active}
+                onClick={() => setSection(s.id)}
+                className={cx(
+                  'press h-9 px-3.5 rounded-full inline-flex items-center gap-1.5 text-[13.5px] font-semibold whitespace-nowrap shrink-0 transition',
+                  active ? 'glass-btn-primary' : 'border border-transparent text-muted hover:text-ink'
+                )}
+              >
+                <s.Icon size={15} />
+                {s.label}
+                {count > 0 && (
+                  <span
+                    aria-hidden="true"
+                    className={cx(
+                      'min-w-[18px] h-[18px] px-1 rounded-full text-[10.5px] font-semibold inline-flex items-center justify-center tabular',
+                      active
+                        ? 'bg-white/22 text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.34)]'
+                        : urgent
+                          ? 'glass-badge-warn'
+                          : 'glass-chip text-muted'
+                    )}
+                  >
+                    {count}
+                  </span>
+                )}
+              </button>
+            );
+          })}
+        </div>
       </div>
       {section === 'goals' && <Goals />}
       {section === 'bills' && <Bills />}
@@ -88,19 +90,22 @@ export default function Plan() {
   );
 }
 
-const SummaryCard = memo(function SummaryCard({ label, value, sub, action, footer }) {
+const SummaryCard = memo(function SummaryCard({ label, value, sub, action, ring, footer }) {
   return (
-    <Card className="p-5 contain-card">
-      <div className="flex items-end justify-between gap-3">
-        <div className="min-w-0">
-          <p className="text-sm text-muted">{label}</p>
-          <p className="text-3xl font-semibold tabular mt-1 truncate">{value}</p>
-          {sub && <p className="text-sm text-muted mt-1">{sub}</p>}
+    <section className="bg-hero hero-shine rounded-[26px] p-5 sm:p-6 contain-card">
+      <div className="flex items-center justify-between gap-4">
+        <div className="flex items-center gap-4 min-w-0">
+          {ring}
+          <div className="min-w-0">
+            <p className="text-[12.5px] font-medium text-hero-muted">{label}</p>
+            <p className="num text-[34px] leading-[1.06] font-extrabold text-hero-fg mt-1 truncate">{value}</p>
+            {sub && <p className="text-[13px] text-hero-muted mt-1 truncate">{sub}</p>}
+          </div>
         </div>
-        {action}
+        {action && <div className="shrink-0">{action}</div>}
       </div>
       {footer}
-    </Card>
+    </section>
   );
 });
 
@@ -119,14 +124,27 @@ function Goals() {
   const [openHistory, setOpenHistory] = useState(null);
   const saved = useMemo(() => state.goals.reduce((s, g) => s + g.saved, 0), [state.goals]);
   const target = useMemo(() => state.goals.reduce((s, g) => s + g.target, 0), [state.goals]);
+  const totalPct = target > 0 ? Math.min(100, Math.round((saved / target) * 100)) : 0;
 
   return (
     <>
-      <SummaryCard label="Saved toward goals" value={money(Math.round(saved))} sub={target ? `of ${money(Math.round(target))}` : 'Set a goal to start saving'} action={<AddButton label="Goal" onClick={() => setEditing({})} />} />
+      <SummaryCard
+        label="Saved toward goals"
+        value={money(Math.round(saved))}
+        sub={target ? `of ${money(Math.round(target))}` : 'Set a goal to start saving'}
+        ring={target > 0 && (
+          <div className="shrink-0 rounded-full p-1 glass-ring-well">
+            <Ring value={saved} max={target} size={64} stroke={5.5} color="var(--accent)" track="var(--hero-track)" label={`${totalPct}% of total goals saved`}>
+              <span className="num text-[14px] font-bold text-hero-fg">{totalPct}%</span>
+            </Ring>
+          </div>
+        )}
+        action={<AddButton label="Goal" onClick={() => setEditing({})} />}
+      />
       {state.goals.length === 0 ? (
         <Card><EmptyState icon={<Target size={22} />} title="No goals yet" body="Saving for a trip, a laptop or a rainy-day fund? Add a goal and log deposits as you go." /></Card>
       ) : (
-        <div className="grid gap-3 sm:grid-cols-2">
+        <div className="grid gap-3.5 sm:grid-cols-2">
           {state.goals.map((g) => {
             const color = goalColor(g);
             const pct = g.target > 0 ? Math.min(100, (g.saved / g.target) * 100) : 0;
@@ -136,49 +154,54 @@ function Goals() {
             const deposits = g.deposits || [];
             const historyExpanded = openHistory === g.id;
             return (
-              <Card key={g.id} className="p-4 contain-card">
-                <div className="flex items-start gap-3">
-                  <span className="w-11 h-11 rounded-2xl flex items-center justify-center shrink-0" style={{ background: `color-mix(in srgb, ${color} 15%, transparent)`, color, boxShadow: 'var(--glass-icon-rim)' }}><CatIcon name={g.icon} size={20} /></span>
-                  <div className="flex-1 min-w-0">
-                    <p className="font-medium truncate">{g.name}</p>
-                    <p className="text-sm text-muted tabular">{money(g.saved)} of {money(g.target)}</p>
+              <Card key={g.id} className="p-4 sm:p-5 contain-card flex flex-col justify-between">
+                <div>
+                  <div className="flex items-start gap-3.5">
+                    <Ring value={g.saved} max={g.target || 1} size={54} stroke={5} color={color} track={`color-mix(in srgb, ${color} 18%, var(--glass-track))`}>
+                      <span style={{ color }}><CatIcon name={g.icon} size={21} /></span>
+                    </Ring>
+                    <div className="flex-1 min-w-0 pt-0.5">
+                      <p className="font-display text-[15.5px] font-bold text-ink truncate">{g.name}</p>
+                      <p className="text-[13.5px] text-muted tabular mt-0.5">{money(g.saved)} of {money(g.target)}</p>
+                      <p className="text-xs text-subtle mt-1 tabular">
+                        {done ? 'Goal reached 🎉' : `${Math.round(pct)}% · ${money(remaining)} to go`}
+                        {!done && plan.perWeek !== null ? ` · ${money(Math.ceil(plan.perWeek))}/wk by ${formatShortDate(`${g.deadline}T12:00:00`)}` : ''}
+                      </p>
+                    </div>
+                    <IconButton label={`Edit ${g.name}`} size={36} onClick={() => setEditing(g)}><Pencil size={15} /></IconButton>
                   </div>
-                  <IconButton label={`Edit ${g.name}`} size={36} onClick={() => setEditing(g)}><Pencil size={16} /></IconButton>
                 </div>
-                <ProgressBar value={pct} max={100} tone={color} className="mt-3" height={8} />
-                <div className="flex items-center justify-between gap-2 mt-2 text-xs text-muted">
-                  <span>{done ? 'Goal reached 🎉' : `${Math.round(pct)}% · ${money(remaining)} to go`}</span>
-                  {!done && plan.perWeek !== null && <span className="tabular shrink-0">{money(Math.ceil(plan.perWeek))}/wk by {formatShortDate(`${g.deadline}T12:00:00`)}</span>}
-                </div>
-                <div className="grid grid-cols-2 gap-2 mt-3">
-                  <Button size="sm" variant="secondary" onClick={() => setMoving({ goal: g, dir: 'out' })} disabled={g.saved <= 0}><ArrowUpFromLine size={15} /> Withdraw</Button>
-                  <Button size="sm" variant="soft" onClick={() => setMoving({ goal: g, dir: 'in' })}><ArrowDownToLine size={15} /> Deposit</Button>
-                </div>
-                {deposits.length > 0 && (
-                  <div className="mt-3 pt-2.5 border-t border-[var(--glass-divider)]">
-                    <button
-                      type="button"
-                      onClick={() => setOpenHistory((cur) => (cur === g.id ? null : g.id))}
-                      aria-expanded={historyExpanded}
-                      className="w-full flex items-center justify-between text-xs font-medium text-muted hover:text-ink transition"
-                    >
-                      <span className="inline-flex items-center gap-1.5"><History size={13} /> History ({deposits.length})</span>
-                      {historyExpanded ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
-                    </button>
-                    {historyExpanded && (
-                      <ul className="mt-2 rounded-2xl glass-well px-3 py-2 space-y-1.5 anim-fade">
-                        {[...deposits].reverse().slice(0, 6).map((d, idx) => (
-                          <li key={`${d.date}-${idx}`} className="flex items-center justify-between text-xs tabular">
-                            <span className="text-subtle">{formatShortDate(d.date)}</span>
-                            <span className={cx('font-semibold', d.amount >= 0 ? 'text-accent-strong' : 'text-muted')}>
-                              {money(d.amount, { signed: true })}
-                            </span>
-                          </li>
-                        ))}
-                      </ul>
-                    )}
+                <div>
+                  <div className="grid grid-cols-2 gap-2 mt-4">
+                    <Button size="sm" variant="secondary" onClick={() => setMoving({ goal: g, dir: 'out' })} disabled={g.saved <= 0}><ArrowUpFromLine size={15} /> Withdraw</Button>
+                    <Button size="sm" variant="soft" onClick={() => setMoving({ goal: g, dir: 'in' })}><ArrowDownToLine size={15} /> Deposit</Button>
                   </div>
-                )}
+                  {deposits.length > 0 && (
+                    <div className="mt-3 pt-2.5 border-t border-[var(--glass-divider)]">
+                      <button
+                        type="button"
+                        onClick={() => setOpenHistory((cur) => (cur === g.id ? null : g.id))}
+                        aria-expanded={historyExpanded}
+                        className="w-full flex items-center justify-between text-xs font-medium text-muted hover:text-ink transition"
+                      >
+                        <span className="inline-flex items-center gap-1.5"><History size={13} /> History ({deposits.length})</span>
+                        {historyExpanded ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
+                      </button>
+                      {historyExpanded && (
+                        <ul className="mt-2 rounded-2xl glass-well px-3 py-2 space-y-1.5 anim-fade">
+                          {[...deposits].reverse().slice(0, 6).map((d, idx) => (
+                            <li key={`${d.date}-${idx}`} className="flex items-center justify-between text-xs tabular">
+                              <span className="text-subtle">{formatShortDate(d.date)}</span>
+                              <span className={cx('font-semibold', d.amount >= 0 ? 'text-accent-strong' : 'text-muted')}>
+                                {money(d.amount, { signed: true })}
+                              </span>
+                            </li>
+                          ))}
+                        </ul>
+                      )}
+                    </div>
+                  )}
+                </div>
               </Card>
             );
           })}
@@ -715,10 +738,10 @@ function NetWorth() {
       {state.netWorth.length === 0 ? (
         <Card><EmptyState icon={<Landmark size={22} />} title="Nothing tracked yet" body="Add bank accounts, investments and loans to see your net worth in one number." /></Card>
       ) : (
-        <>
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 items-start">
           {group('Assets', assets, totalA, 'text-accent-strong')}
           {group('Debts', debts, totalL, 'text-danger')}
-        </>
+        </div>
       )}
       {editing && (
         <NetWorthEditor
