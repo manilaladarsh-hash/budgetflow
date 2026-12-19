@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-  <meta name="theme-color" content="#f5f2eb" />
+  <meta name="theme-color" content="#f4f5f7" />
   <meta name="color-scheme" content="light dark" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="mobile-web-app-capable" content="yes" />
@@ -15,32 +15,18 @@
   <link rel="apple-touch-icon" href="./icon-180.png" />
   <link rel="manifest" href="./manifest.webmanifest" />
   <script>
-    // Apply the saved theme and palette before first paint (no flash).
+    // Apply the saved theme before first paint (no flash).
     (function () {
       var pref = 'system';
-      var palette = 'sage';
-      var valid = {
-        sage: ['#f5f2eb', '#0c100e'],
-        slate: ['#f2f4f5', '#0b1014'],
-        terracotta: ['#f6f2eb', '#120e0c'],
-        cobalt: ['#f3f4f8', '#0b0e16'],
-        graphite: ['#f4f3ef', '#0d0d0c']
-      };
-      try {
-        pref = localStorage.getItem('theme_pref') || 'system';
-        var savedPalette = localStorage.getItem('theme_palette');
-        if (savedPalette && valid[savedPalette]) palette = savedPalette;
-      } catch (e) {}
+      try { pref = localStorage.getItem('theme_pref') || 'system'; } catch (e) {}
       var dark = pref === 'dark' || (pref === 'system' && window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches);
-      var root = document.documentElement;
-      root.setAttribute('data-theme', dark ? 'dark' : 'light');
-      root.setAttribute('data-palette', palette);
+      document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
       var m = document.querySelector('meta[name="theme-color"]');
-      if (m) m.setAttribute('content', valid[palette][dark ? 1 : 0]);
+      if (m) m.setAttribute('content', dark ? '#0b0d10' : '#f4f5f7');
     })();
   </script>
-  <script type="module" crossorigin src="./assets/index-CC2zmKZV.js"></script>
-  <link rel="stylesheet" crossorigin href="./assets/index-CN3-WFVk.css">
+  <script type="module" crossorigin src="./assets/index-htkTC3jQ.js"></script>
+  <link rel="stylesheet" crossorigin href="./assets/index-5r2Lv_KJ.css">
 </head>
 <body>
   <div id="root"></div>

@@ -31,29 +31,14 @@ export class ErrorBoundary extends Component {
     if (!this.state.error) return this.props.children;
     return (
       <div className="min-h-dvh flex items-center justify-center p-6 bg-bg text-ink">
-        <div className="max-w-sm w-full bg-surface border border-line rounded-[22px] p-6 shadow-elevated text-center">
-          <p className="eyebrow mb-1.5">Recovery</p>
-          <h1 className="font-serif-display text-[26px] font-semibold text-ink leading-tight">Something went wrong</h1>
-          <p className="text-[14px] text-muted mt-2.5 leading-relaxed">Your data is still saved on this device. You can reload, or download a backup first.</p>
-          <div className="grid gap-2.5 mt-6">
-            <button
-              type="button"
-              className="press h-11 rounded-[14px] bg-brand-grad text-brand-fg shadow-brand font-semibold"
-              onClick={() => window.location.reload()}
-            >
-              Reload
-            </button>
-            <button
-              type="button"
-              className="press h-11 rounded-[14px] bg-surface-2 border border-line hover:bg-surface-3 text-ink font-semibold"
-              onClick={this.download}
-            >
-              Download backup
-            </button>
+        <div className="max-w-sm w-full bg-surface border border-line rounded-3xl p-6 shadow-card text-center">
+          <h1 className="text-xl font-semibold">Something went wrong</h1>
+          <p className="text-sm text-muted mt-2">Your data is still saved on this device. You can reload, or download a backup first.</p>
+          <div className="grid gap-3 mt-6">
+            <button type="button" className="h-11 rounded-2xl bg-accent text-accent-fg font-semibold" onClick={() => window.location.reload()}>Reload</button>
+            <button type="button" className="h-11 rounded-2xl bg-surface-2 border border-line font-semibold" onClick={this.download}>Download backup</button>
           </div>
-          <p className="font-mono-num text-[11.5px] text-subtle bg-surface-2 border border-line rounded-[12px] px-3 py-2 mt-5 text-left break-words">
-            {String(this.state.error?.message || this.state.error)}
-          </p>
+          <p className="text-xs text-subtle mt-4 break-words">{String(this.state.error?.message || this.state.error)}</p>
         </div>
       </div>
     );

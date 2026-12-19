@@ -27,64 +27,11 @@ export const KEYS = {
   geminiKey: 'gemini_key',
   aiModel: 'ai_model',
   theme: 'theme_pref',
-  palette: 'theme_palette',
   cloudSync: 'cloud_sync',
   importRules: 'import_rules_v1',
   importProfiles: 'import_profiles_v1',
   snapshot: 'bf_pre_v4_snapshot'
 };
-
-export const DEFAULT_PALETTE = 'sage';
-
-export const THEME_PALETTES = [
-  {
-    id: 'sage',
-    name: 'Sage Ledger',
-    tagline: 'Forest ink & warm vellum',
-    swatches: {
-      light: { bg: '#f5f2eb', surface: '#ffffff', brand: '#0f7656', hero: '#163329' },
-      dark: { bg: '#0c100e', surface: '#141a17', brand: '#34d399', hero: '#183027' }
-    }
-  },
-  {
-    id: 'slate',
-    name: 'Nordic Slate',
-    tagline: 'Deep fjord & mineral paper',
-    swatches: {
-      light: { bg: '#f2f4f5', surface: '#ffffff', brand: '#0e6678', hero: '#172e3d' },
-      dark: { bg: '#0b1014', surface: '#131a20', brand: '#38bdf8', hero: '#192f40' }
-    }
-  },
-  {
-    id: 'terracotta',
-    name: 'Warm Terracotta',
-    tagline: 'Kiln sienna & raw linen',
-    swatches: {
-      light: { bg: '#f6f2eb', surface: '#fffdf9', brand: '#b54724', hero: '#382118' },
-      dark: { bg: '#120e0c', surface: '#1b1512', brand: '#f08358', hero: '#392219' }
-    }
-  },
-  {
-    id: 'cobalt',
-    name: 'Cobalt Ink',
-    tagline: 'Prussian ink & archival folio',
-    swatches: {
-      light: { bg: '#f3f4f8', surface: '#ffffff', brand: '#2350c6', hero: '#18264a' },
-      dark: { bg: '#0b0e16', surface: '#131826', brand: '#6ea0ff', hero: '#1c2b52' }
-    }
-  },
-  {
-    id: 'graphite',
-    name: 'Atelier Ink',
-    tagline: 'Carbon charcoal & bone',
-    swatches: {
-      light: { bg: '#f4f3ef', surface: '#ffffff', brand: '#1f1f1c', hero: '#242420' },
-      dark: { bg: '#0d0d0c', surface: '#161614', brand: '#e7e5dd', hero: '#272723' }
-    }
-  }
-];
-
-export const getPalette = (id) => THEME_PALETTES.find((p) => p.id === id) || THEME_PALETTES[0];
 
 export const GEMINI_MODELS = [
   { id: 'gemini-3.8-flash', label: 'Gemini 3.8 Flash', note: 'Best quality' },
@@ -210,7 +157,6 @@ export const normalizeState = (raw, now = new Date()) => {
       name: raw.prefs?.name || '',
       currency: raw.prefs?.currency && String(raw.prefs.currency).length <= 4 ? raw.prefs.currency : '$',
       theme: ['light', 'dark', 'system'].includes(raw.prefs?.theme) ? raw.prefs.theme : 'system',
-      palette: THEME_PALETTES.some((p) => p.id === raw.prefs?.palette) ? raw.prefs.palette : DEFAULT_PALETTE,
       dailyLimit: Math.max(0, num(raw.prefs?.dailyLimit)),
       alertThreshold: Math.max(0, num(raw.prefs?.alertThreshold)),
       geminiKey: raw.prefs?.geminiKey || '',
@@ -244,7 +190,6 @@ export const loadState = (now = new Date()) => {
       name: readString(KEYS.name, ''),
       currency: readString(KEYS.currency, '$') || '$',
       theme: readString(KEYS.theme, 'system'),
-      palette: readString(KEYS.palette, DEFAULT_PALETTE),
       dailyLimit: readNumber(KEYS.dailyLimit, 0),
       alertThreshold: readNumber(KEYS.alertThreshold, 0),
       geminiKey: readString(KEYS.geminiKey, ''),
@@ -280,7 +225,6 @@ const writers = {
     [KEYS.name, s.prefs.name],
     [KEYS.currency, s.prefs.currency],
     [KEYS.theme, s.prefs.theme],
-    [KEYS.palette, s.prefs.palette],
     [KEYS.dailyLimit, String(s.prefs.dailyLimit)],
     [KEYS.alertThreshold, String(s.prefs.alertThreshold)],
     [KEYS.geminiKey, s.prefs.geminiKey || null],
